@@ -50,6 +50,7 @@ export default function Navigation({ currentPage }: NavigationProps) {
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="md:hidden flex flex-col justify-center items-center w-10 h-10 space-y-1.5"
+            aria-expanded={mobileMenuOpen}
             aria-label="Toggle menu"
           >
             <span
@@ -73,6 +74,7 @@ export default function Navigation({ currentPage }: NavigationProps) {
 
       {/* Mobile Menu */}
       <div
+        inert={!mobileMenuOpen}
         className={`md:hidden overflow-hidden transition-all duration-300 ${
           mobileMenuOpen ? 'max-h-96' : 'max-h-0'
         }`}

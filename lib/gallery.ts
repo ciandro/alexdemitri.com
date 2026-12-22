@@ -1,82 +1,62 @@
-export interface GalleryImage {
-  id: string;
-  src: string;
-  alt: string;
-  category: 'portraits' | 'landscapes' | 'street' | 'abstract';
+export const collections = {
+  all: 'All',
+  landscapes: 'Travel',
+  street: 'Street',
+  portraits: 'Portraits',
+  abstract: 'Abstract',
+};
+
+export type Collection = keyof typeof collections;
+
+function photo(category: Exclude<Collection, 'all'>, path: string, width: number, height: number, alt: string, location: string) {
+  return { category, src: '/images/' + path, width, height, alt, location };
 }
 
-export interface GalleryCategory {
-  id: string;
-  name: string;
-  slug: string;
-  description: string;
-  coverImage: string;
-}
+export type GalleryPhoto = ReturnType<typeof photo>;
 
-export const galleryCategories: GalleryCategory[] = [
-  {
-    id: '1',
-    name: 'Portraits',
-    slug: 'portraits',
-    description: 'Capturing personality and emotion',
-    coverImage: '/images/gallery/portraits/cover.jpg',
-  },
-  {
-    id: '2',
-    name: 'Landscapes',
-    slug: 'landscapes',
-    description: 'Natural beauty and vast horizons',
-    coverImage: '/images/gallery/landscapes/cover.jpg',
-  },
-  {
-    id: '3',
-    name: 'Street',
-    slug: 'street',
-    description: 'Life and stories in urban spaces',
-    coverImage: '/images/gallery/street/cover.jpg',
-  },
-  {
-    id: '4',
-    name: 'Abstract',
-    slug: 'abstract',
-    description: 'Form, texture, and visual exploration',
-    coverImage: '/images/gallery/abstract/cover.jpg',
-  },
-];
+const photos = {
+  road: photo('landscapes', 'gallery/landscapes/3.jpg', 2048, 1152, 'A woman in a sun hat on an empty road between golden hills', 'Idaho, USA'),
+  neon: photo('street', 'gallery/street/cover.jpg', 2048, 1365, 'A silhouette passes a glowing red storefront', 'Melbourne, Australia'),
+  lake: photo('landscapes', 'portfolio/01.jpg', 2000, 1334, 'A lit boathouse below dark mountains reflected in the lake', 'Red Fish Lake, Idaho, USA'),
+  reflection: photo('street', 'blog/street-example.jpg', 1200, 1422, 'City traffic and a café overlap in a window reflection', 'Melbourne, Australia'),
+  kitchen: photo('portraits', 'gallery/portraits/6.jpg', 1365, 2048, 'A woman in profile beside a bright kitchen window', 'Eagle, Idaho, USA'),
+  canyon: photo('landscapes', 'journey/canyon.jpg', 1904, 2880, 'A hiker on the rim catches the last light above a winding river', 'Grand Canyon, Arizona, USA'),
+  passenger: photo('portraits', 'journey/passenger.jpg', 2880, 1922, 'A sliver of sunlight outlines a passenger in a dark car', 'Idaho, USA'),
+  diner: photo('street', 'journey/diner.jpg', 1083, 759, 'A solitary diner sits in a room of sunlit wood and empty chairs', 'Montana, USA'),
+  departures: photo('street', 'journey/departures.jpg', 1815, 2738, 'A traveler pulls a suitcase past a plane at the gate', 'Boise, Idaho, USA'),
+  rain: photo('street', 'journey/rain.jpg', 1920, 2880, 'A dark figure crosses a wall of rippling glass', 'Melbourne, Australia'),
+  shutter: photo('street', 'journey/shutter.jpg', 1920, 2880, 'Two pedestrians with bags pass an orange shutter', 'Melbourne, Australia'),
+  counter: photo('street', 'journey/counter.jpg', 2880, 1920, 'A lone figure at an illuminated market counter', 'Melbourne, Australia'),
+  alley: photo('street', 'journey/alley.jpg', 1920, 2880, 'A figure at the far end of an alley washed in blue light', 'Melbourne, Australia'),
+  gold: photo('street', 'journey/gold.jpg', 2880, 1919, 'Low sunlight catches a face and gold lettering on a window', 'Melbourne, Australia'),
+  booth: photo('portraits', 'journey/booth.jpg', 1924, 2880, 'A seated figure in a narrow pool of light', 'Tamarack, Idaho, USA'),
+  snow: photo('portraits', 'journey/snow.jpg', 2160, 2880, 'A child watches the snow from a deep window recess', 'Sun Valley, Idaho, USA'),
+  wading: photo('landscapes', 'journey/wading.jpg', 2160, 2880, 'A tiny figure in red wades into a mountain lake', 'Red Fish Lake, Idaho, USA'),
+  shore: photo('landscapes', 'journey/shore.jpg', 2048, 2048, 'Figures on the beach below the Golden Gate Bridge in mist', 'San Francisco, California, USA'),
+  seawall: photo('landscapes', 'journey/seawall.jpg', 2160, 2880, 'A woman walks through sunlight between two trees beside the sea', 'Trieste, Italy'),
+  mirror: photo('abstract', 'journey/mirror.jpg', 2880, 1920, 'The setting sun reflected in a car mirror', 'Idaho, USA'),
+};
 
-// Placeholder images - replace with your actual images
-export const galleryImages: GalleryImage[] = [
-  // Portraits
-  { id: 'p1', src: '/images/gallery/portraits/1.jpg', alt: 'Portrait 1', category: 'portraits' },
-  { id: 'p2', src: '/images/gallery/portraits/2.jpg', alt: 'Portrait 2', category: 'portraits' },
-  { id: 'p3', src: '/images/gallery/portraits/3.jpg', alt: 'Portrait 3', category: 'portraits' },
-  { id: 'p4', src: '/images/gallery/portraits/4.jpg', alt: 'Portrait 4', category: 'portraits' },
-  { id: 'p5', src: '/images/gallery/portraits/5.jpg', alt: 'Portrait 5', category: 'portraits' },
-  { id: 'p6', src: '/images/gallery/portraits/6.jpg', alt: 'Portrait 6', category: 'portraits' },
-    { id: 'p7', src: '/images/gallery/portraits/7.jpg', alt: 'Portrait 7', category: 'portraits' },
-    { id: 'p8', src: '/images/gallery/portraits/8.jpg', alt: 'Portrait 8', category: 'portraits' },
-    { id: 'p9', src: '/images/gallery/portraits/9.jpg', alt: 'Portrait 9', category: 'portraits' },
+export const featured = [photos.road, photos.neon, photos.lake];
 
-    // Landscapes
-  { id: 'l1', src: '/images/gallery/landscapes/1.jpg', alt: 'Landscape 1', category: 'landscapes' },
-  { id: 'l2', src: '/images/gallery/landscapes/2.jpg', alt: 'Landscape 2', category: 'landscapes' },
-  { id: 'l3', src: '/images/gallery/landscapes/3.jpg', alt: 'Landscape 3', category: 'landscapes' },
+// Each line is a spread. The same order carries through to the lightbox.
+const spreads: Record<Collection, (keyof typeof photos)[][]> = {
+  all: [
+    ['road', 'canyon'],
+    ['passenger', 'diner'],
+    ['departures', 'rain', 'reflection'],
+    ['shutter', 'neon'],
+    ['counter', 'alley', 'gold'],
+    ['booth', 'kitchen', 'snow'],
+    ['lake', 'wading'],
+    ['shore', 'seawall', 'mirror'],
+  ],
+  landscapes: [['road', 'canyon'], ['lake', 'wading'], ['shore', 'seawall']],
+  street: [['departures', 'rain', 'reflection'], ['shutter', 'neon'], ['counter', 'alley'], ['gold', 'diner']],
+  portraits: [['passenger', 'kitchen'], ['booth', 'snow']],
+  abstract: [['rain', 'mirror']],
+};
 
-  // Street
-  { id: 's1', src: '/images/gallery/street/1.jpg', alt: 'Street 1', category: 'street' },
-  { id: 's2', src: '/images/gallery/street/2.jpg', alt: 'Street 2', category: 'street' },
-  { id: 's3', src: '/images/gallery/street/3.jpg', alt: 'Street 3', category: 'street' },
-
-  // Abstract
-  { id: 'a1', src: '/images/gallery/abstract/1.jpg', alt: 'Abstract 1', category: 'abstract' },
-  { id: 'a2', src: '/images/gallery/abstract/2.jpg', alt: 'Abstract 2', category: 'abstract' },
-  { id: 'a3', src: '/images/gallery/abstract/3.jpg', alt: 'Abstract 3', category: 'abstract' },
-];
-
-export function getImagesByCategory(category: string): GalleryImage[] {
-  return galleryImages.filter(img => img.category === category);
-}
-
-export function getCategoryBySlug(slug: string): GalleryCategory | undefined {
-  return galleryCategories.find(cat => cat.slug === slug);
+export function getSpreads(collection: Collection) {
+  return spreads[collection].map(row => row.map(key => photos[key]));
 }
