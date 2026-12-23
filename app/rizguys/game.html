@@ -237,6 +237,16 @@ button,.panel{border-radius:10px;border-width:2px;box-shadow:0 3px 0 #101929,0 7
 #start{pointer-events:auto;touch-action:pan-y;box-sizing:border-box;padding-bottom:10px}
 #start .cards{margin:3.5vh 0}
 @media(max-width:600px),(max-height:600px){.familyNotice{font-size:11px;margin-top:10px;padding-top:8px}}
+@media(max-width:550px),(max-height:520px){
+ #ui .book{padding:9px;overflow-y:auto;max-height:94dvh}
+ #ui .book .row{gap:5px}
+ #ui .book h2{font-size:17px;margin:2px}
+ #ui .book .row button{padding:7px 8px;font-size:12px;min-height:34px}
+ #ui .book p{margin:6px 0;font-size:12px}
+ #ui .book .grid{gap:8px;margin:4px auto 6px;min-height:125px}
+ #ui .book .grid button{min-width:0;overflow-wrap:anywhere;font-size:13px}
+}
+@media(max-width:550px){#ui .book .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <svg id="sky" viewBox="0 0 1440 850" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -433,11 +443,62 @@ for(let j=0;j<50;j++){
  species[i-9]=[cosmicNames[j],move,c.slice(1),a.slice(1)]
 }
 
+const cityCount=()=>s.team.filter(i=>i>=115&&i<215).length
+const isleCount=()=>s.team.filter(i=>i>=215).length
+const boroughThemes=[
+ ['Marzi','Apricot','#ff8758','#ffeab3'],
+ ['Vellu','Velvet','#9867dd','#ffbcdc'],
+ ['Dewli','Rain','#39bdda','#c8fcfe'],
+ ['Pinni','Petal','#f26997','#fff496'],
+ ['Tazzo','Copper','#cc6940','#a1f1cd'],
+ ['Lushu','Fern','#78c95a','#fff7ae'],
+ ['Ombri','Dusk','#5369b3','#7cf5d4'],
+ ['Zinni','Honey','#f9b82e','#fffbe2'],
+ ['Quori','Quartz','#b8a4fa','#6346a0'],
+ ['Brini','Tide','#28bf9f','#caf8a6'],
+ ['Sakri','Orchid','#fd7baf','#a2ffac'],['Rullu','Lagoon','#10b5c4','#ffdc75'],['Aubri','Maple','#d64938','#ffb742'],['Hailu','Rime','#83bffa','#f8ffff'],['Kelvi','Reef','#7558ba','#65ffd4']
+]
+const cityKinds=[
+ ['lope','strider','Hop','Vault'],
+ ['clack','crusher','Pincer','Vice'],
+ ['puff','gale','Flutter','Typhoon'],
+ ['sprig','grove','Bud','Briar'],
+ ['fin','sail','Ripple','Torrent'],
+ ['tusk','rammer','Charge','Stampede'],
+ ['bell','chime','Echo','Anthem'],
+ ['drill','delver','Dig','Quake'],
+ ['plume','crest','Peck','Cyclone'],
+ ['wisp','lantern','Spark','Beacon']
+]
+function cityArt(f,t,c,a){
+ let back=[
+ p('M77 98Q14 -18 72 26Q98 45 103 92Z',c)+o(69,55,9,20,a,0),
+ p('M70 155L31 117',ink,14)+p('M52 130Q-3 135 18 69L35 95L49 67Q87 101 52 130Z',a),
+ o(54,83,38,52,a)+o(50,139,31,26,c)+o(43,78,15,18,c),
+ p('M115 90Q39 106 35 30Q104 36 115 90Z',a)+p('M58 54L108 89'),
+ p('M78 97L16 62L33 110L12 146L87 151Z',a)+p('M42 97L84 124L39 132'),
+ o(68,90,31,30,c)+o(63,88,17,15,a),
+ p('M89 141Q80 163 65 182L43 160L34 189L23 159L63 125Z',c)+o(57,176,13,13,a),
+ p('M78 123Q9 110 29 179L46 159L56 183L66 158L79 171Z',a),
+ p('M97 97Q8 58 75 19L74 48L98 41Z',c)+o(72,64,10,16,a),
+ p('M86 99Q23 106 52 42Q59 80 81 66Z',a)+o(40,45,10,11,c)
+ ][f]
+ let top=['','','',o(120,54,17,22,c),p('M100 82Q83 10 154 27L137 73Z',a),'',o(120,51,19,19,a),p('M94 82L120 15L146 82Z',a)+p('M109 46L137 56M102 63L142 72'),'',
+ p('M120 84Q72 63 127 9Q116 38 146 52Q159 71 120 84Z',c)+o(120,60,10,13,a,0)][f]
+ return (t>=10?both(p("M75 117Q8 84 29 43L57 67L51 26L89 89Z",a)+o(43,70,9,9,c)): "")+both(back+o(85,174,24,15,a))+top+o(120,120,69,59,c)+o(120,133,54,39,'#fff4dc',0)+
+ (f===5?both(p('M94 155Q68 168 61 117Q51 168 95 170Z',a)):'')+
+ (f===8?p('M106 137L120 126L134 137L120 150Z',a):'')+face(120,119,26)+
+ Array.from({length:1+t%3},(_,j)=>o(120+19*(j-(t%3)/2),81,6,6+t%5,a,0)).join('')
+}
+boroughThemes.forEach(([prefix,theme,c,a],t)=>cityKinds.forEach(([name,,hit],f)=>{
+ dex[115+10*t+f]=[prefix+name,theme+' '+hit,26+(t*3+f*5)%9,c,cityArt(f,t,c,a)]
+}))
 let tracking=-1
 function nearest(i){
  return wild.filter(a=>a.i===i&&a.until<=performance.now()).sort((a,b)=>dist(a)-dist(b))[0]
 }
-function track(i){if((i>=60)!==!!s.space){if(!s.champ)return menu('Space locked','<p>Defeat Jimmy to open the portal in Cedar Heights.</p>');goGate(true)}pin=null;tracking=i;explore()}
+function track(i){if(i>=115){if(i>=215&&!s.pact)return menu('Beacon Island','<p>'+(!s.ticket?'Catch the original 115 to earn Jimmy’s boat ticket.':'Meet Jimmy at Atlantic Beach and accept Finn’s mission in Tidefall.')+'</p>')
+ let a=(i>=215?islandWild:earthWild).find(v=>v.i===i);s.island=i>=215;s.space=false;s.car=-1;s.x=a.homeX;s.y=a.homeY+174;tracking=i;pin=null;engine?.street();save();explore();return}if((i>=60)!==!!s.space){if(!s.champ)return menu('Space locked','<p>Defeat Jimmy to open the portal in Cedar Heights.</p>');goGate(true)}pin=null;tracking=i;explore()}
 function compass(){
  let a=nearest(tracking),el=$('pointer')
  if(!el)return
@@ -445,14 +506,14 @@ function compass(){
  let angle=Math.atan2(a.y-s.y,a.x-s.x)-(overhead?0:heading*Math.PI/2)
  el.innerHTML='<span style="display:inline-block;font-size:21px;transform:rotate('+angle+'rad)">➜</span> '+base(tracking)[0]+' · '+Math.ceil(dist(a)/40)+' m &nbsp; ×'
 }
-function collection(){
+function collection(city=s.island?2:0){
  state='collection';ui.className=''
  let cards=dex.map(([n,m,d,c],i)=>{
- let owned=s.team.includes(i);if(evolved(i)){n=form(i)[0];m=form(i)[1];d=form(i)[2]}
- let places=i>=60?zones[planetOf(i)]:[...new Set(earthWild.filter(a=>a.i===i).map(a=>inCity(a.x,a.y)?'City':'Forest'))].join(' / ')
+ if((i>=215?2:i>=115?1:0)!==Number(city))return;let owned=s.team.includes(i);if(evolved(i)){n=form(i)[0];m=form(i)[1];d=form(i)[2]}
+ let places=i>=215?['Spring','Summer','Autumn','Winter','Winter coast'][Math.floor((i-215)/10)]:city?districts[Math.floor((i-115)/10)].name:i>=60?zones[planetOf(i)]:[...new Set(earthWild.filter(a=>a.i===i).map(a=>inCity(a.x,a.y)?'City':'Forest'))].join(' / ')
  return btn('<div style="background:'+c+'66;border-radius:12px">'+artwork(i)+'</div>'+n+'<br><small>'+(owned?(evolved(i)?'★ '+dex[i][0]+'<br>':'Evolves next level<br>')+m+' · '+d:'Track · '+places)+'</small>',owned?'lead('+i+')':'track('+i+')').replace('<button','<button style="background:'+(s.lead===i?'#ffda57':owned?'#d7f8c5':'#fff9ed')+'"')
  })
- ui.innerHTML='<div class="panel modal book"><div class="row"><h2>Collection '+regularCount()+'/50 • Space '+spaceCount()+'/50 • Bosses '+bossCount()+'/15</h2>'+(engine?btn('3D viewer','inspect3D(s.lead)'):'')+btn('Back','explore()')+'</div><p>Level '+level()+' • '+s.caught+' catches<br>Pick a teammate to lead, or track a missing Rizguy.</p><div class="grid">'+bosses.map((b,j)=>bossCard(j)).join('')+s.team.filter(i=>!isBoss(i)).map(i=>cards[i]).join('')+cards.filter((c,i)=>!s.team.includes(i)).join('')+'</div>'+'<div class="row">'+btn('Edit trainer','creator(true)','big')+btn('New game','resetGame()')+'</div>'+familyNotice+'</div>'+speaker()
+ ui.innerHTML='<div class="panel modal book"><div class="row"><h2>Collection '+s.team.length+'/'+rosterSize+'</h2>'+btn('Original '+(s.team.length-cityCount()-isleCount())+'/115','collection(0)',city?'':'big')+btn('City '+cityCount()+'/100','collection(1)',city===1?'big':'')+btn('Island '+isleCount()+'/50','collection(2)',city===2?'big':'')+''+(engine?btn('3D viewer','inspect3D(s.lead)'):'')+btn('Back','explore()')+'</div><p>Level '+level()+' • '+s.caught+' catches<br>'+(city===2?(s.pact?'Tap a missing island Rizguy to travel to its habitat.':'Catch the original 115 and meet Finn on Beacon Island.') :city?'Tap a missing city Rizguy to travel near it. Each district has ten.':'Wild '+regularCount()+'/50 • Space '+spaceCount()+'/50 • Bosses '+bossCount()+'/15<br>Catch the original 115 for Jimmy’s ticket. Tap a teammate to lead or track a missing Rizguy.')+'</p><div class="grid">'+(city?'':bosses.map((b,j)=>bossCard(j)).join(''))+s.team.filter(i=>!isBoss(i)).map(i=>cards[i]).join('')+cards.filter((c,i)=>!s.team.includes(i)).join('')+'</div>'+'<div class="row">'+btn('Edit trainer','creator(true)','big')+btn('New game','resetGame()')+'</div>'+familyNotice+'</div>'+speaker()
 }
 
 dex.forEach((d,i)=>{
@@ -475,6 +536,10 @@ const evolutions=[
 ['Regalion','Royal Decree'],['Marshlord','Swamp Surge'],['Solstice Owl','Daybreak'],['Rubystorm','Gem Shower'],['Cosmohound','Starfall'],['Auroray','Polar Lights'],['Quartzite','Prism Blast'],['Maplehorn','Autumn Gale']
 ].map(([n,m],i)=>[n,m,dex[i][2]+15+i%6])
 cosmicEvos.forEach((n,j)=>{let i=60+j;evolutions[i]=[n,['Glacier','Sun','Nova','Thunder','Eclipse'][Math.floor(j/10)]+' '+['Surge','Crash','Storm','Spiral','Bite','Strike','Flare','Blast','Sword','Pulse'][j%10],dex[i][2]+25]})
+boroughThemes.forEach(([prefix,theme],t)=>cityKinds.forEach(([,,hit,fin],f)=>{
+ let i=115+10*t+f
+ evolutions[i]=[prefix+cityKinds[f][1],theme+' '+fin,dex[i][2]+20]
+}))
 function evolved(i){return !!s&&s.team.includes(i)&&level()>(s.joined?.[i]??1)}
 function base(i){return isBoss(i)?bosses[bossIndex(i)]:dex[i]}function life(i){return isBoss(i)?base(i)[3]:100}function form(i){return evolved(i)?(isBoss(i)?ascended[bossIndex(i)]:evolutions[i]):base(i)}
 function artwork(i){return evolved(i)?(isBoss(i)?ascendedArt(bossIndex(i)):grownArt(i)):portrait(i)}
@@ -510,7 +575,7 @@ function reveal(){
 let pin=null
 const avenues=['9th Ave','8th Ave','Broadway','7th Ave','6th Ave'],lanes=['50th St','46th St','42nd St','38th St','34th St']
 // Scale the geography, keeping characters, buildings and interaction distances life-size.
-const islandScale=10,beacon={x:-2300,z:85000,rx:4800*islandScale,rz:20*1840*1580*islandScale/(Math.PI*4800)}
+const islandScale=2,beacon={x:-2300,z:85000,rx:4800*islandScale,rz:20*1840*1580*islandScale/(Math.PI*4800)}
 const townZ=beacon.z+3300*islandScale
 const islandRadius=(x,y)=>Math.hypot((x-beacon.x)/beacon.rx,(y-beacon.z)/beacon.rz)
 const isleBosses=[
@@ -550,7 +615,7 @@ function storyTick(t){
  draw(t,kind==='climb')
  if(u<1)return true
  movie=null
- if(kind==='ticket')storyBox('Jimmy • Boat ticket','All 115! You actually caught every Rizguy. Here’s your boat ticket. Meet me at the shore. Our ship leaves from Atlantic Beach.','Take the ticket','s.ticket=true;save();explore()')
+ if(kind==='ticket')storyBox('Jimmy • Boat ticket','You caught all 115 original Rizguys! Here’s your boat ticket. Meet me at the shore. Our ship leaves from Atlantic Beach.','Take the ticket','s.ticket=true;save();explore()')
  if(kind==='sail')islandTrip()
  if(kind==='town')storyBox('Finn • Tidefall','Will you be willing to stop the 7 bosses roaming the land? They’ve driven everyone indoors. There are only ten of us left.','I’ll help','s.pact=true;save();explore();atlas()')
  if(kind==='climb'){s.summit=true;save();storyBox('Jimmy • The crater','Pyroclast is breaking through! I’ll send Spinner in beside you. Every time you attack, I’ll hit it too.','Fight together','islandFight(7)')}
@@ -578,16 +643,17 @@ function islandMap(){
  state='menu';keys={};target=null
  let map='<svg viewBox="-5200 -4200 10400 8400" style="width:100%;max-height:46vh;background:#24668b;border-radius:16px"><clipPath id="land"><ellipse rx="4800" ry="'+(beacon.rz/islandScale)+'"/></clipPath><g clip-path="url(#land)"><path fill="#bc6631" d="M-4800 -3900H0V0H-4800Z"/><path fill="#9dc7e7" d="M0 -3900H4800V0H0Z"/><path fill="#79af61" d="M-4800 0H0V3900H-4800Z"/><path fill="#e7c266" d="M0 0H4800V3900H0Z"/><circle r="1300" fill="#644d46"/><circle r="540" fill="'+(erupting()?'#ff5211':'#302735')+'"/></g><g font-size="300" font-weight="bold" fill="white" text-anchor="middle">'
  for(let [x,y,label] of [[-2200,-520,'AUTUMN'],[2200,-520,'WINTER'],[-2200,580,'SPRING'],[2200,580,'SUMMER'],[0,3350,'Tidefall'],[0,80,'Crater']])map+='<text x="'+x+'" y="'+y+'">'+label+'</text>'
+ for(let a of islandWild)if(!s.team.includes(a.i))map+='<circle cx="'+((a.homeX-beacon.x)/islandScale)+'" cy="'+((a.homeY-beacon.z)/islandScale)+'" r="61" fill="#fff9ab" stroke="#304052" stroke-width="22"/>'
  for(let a of giants.slice(0,7))map+='<g transform="translate('+((a.x-beacon.x)/islandScale)+' '+((a.y-beacon.z)/islandScale)+')"><circle r="295" fill="'+(s.fallen.includes(a.beacon)?'#176345':'#411c40')+'"/><text y="105">'+(s.fallen.includes(a.beacon)?'✓':a.beacon+1)+'</text></g>'
  map+='<circle cx="'+((s.x-beacon.x)/islandScale)+'" cy="'+((s.y-beacon.z)/islandScale)+'" r="140" fill="#165fff" stroke="white" stroke-width="60"/></g></svg>'
- ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>Beacon Island • '+s.fallen.length+'/7</h2>'+btn('Town','islandTrip()')+btn('Sail home','beachTrip()')+btn('Back','explore()')+'</div>'+map+'<div class="row">'+['Spring Falls','Summer Falls','Autumn Ridge','Winter Peaks'].map((name,j)=>btn(name,'seasonTrip('+j+')')).join('')+'</div><p>'+(s.savedIsland?'Tidefall is safe. Mount Ember is dormant again.':erupting()?'Jimmy is waiting at the crater.':'Choose a trail to travel near a roaming boss.')+'</p><div class="row">'+giants.filter(a=>a.beacon===7?erupting():!s.fallen.includes(a.beacon)).map(a=>btn((a.beacon===7?'Summit':a.beacon+1)+' · '+isleBosses[a.beacon][0],'trailTrip('+a.beacon+')')).join('')+'</div></div>'
+ ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>Beacon Island • '+s.fallen.length+'/7</h2>'+btn('Wild '+isleCount()+'/50','collection(2)')+''+btn('Town','islandTrip()')+btn('Sail home','beachTrip()')+btn('Back','explore()')+'</div>'+map+'<div class="row">'+['Spring Falls','Summer Falls','Autumn Ridge','Winter Peaks','Winter Coast'].map((name,j)=>btn(name+' · '+s.team.filter(i=>i>=215+j*10&&i<225+j*10).length+'/10','seasonTrip('+j+')')).join('')+'</div><p>'+(s.savedIsland?'Tidefall is safe. Mount Ember is dormant again.':erupting()?'Jimmy is waiting at the crater.':'Gold dots show missing Rizguys. Choose a trail to visit a habitat.')+'</p><div class="row">'+giants.filter(a=>a.beacon===7?erupting():!s.fallen.includes(a.beacon)).map(a=>btn((a.beacon===7?'Summit':a.beacon+1)+' · '+isleBosses[a.beacon][0],'trailTrip('+a.beacon+')')).join('')+'</div></div>'
 }
-function seasonTrip(j){
- let [a,b]=ridges[[3,4,0,1][j]]
+function seasonTrip(j){tracking=-1;pin=null;
+ let [a,b]=ridges[[3,4,0,1,2][j]]
  s.x=beacon.x+a;s.y=beacon.z+b+940
  engine?.street();save();explore();engine?.rotate(0,-.14)
 }
-function trailTrip(j){
+function trailTrip(j){pin=null;tracking=-1;
  let a=giants[j];s.x=a.x;s.y=a.y+300;engine?.street();save();explore()
 }
 function islandPrompt(){
@@ -867,6 +933,10 @@ for(let x=926;x<2700;x+=82)for(let z=-1835;z<-615;z+=81){
  trees.push([a,b,.85+noise(a)*.52])
 }
 for(let [x,y,i] of [[1830,-1490,8],[1580,-1090,17],[2100,-1120,27],[1550,-790,32],[1090,3690,46]])wild.push({x,y,i,until:0})
+for(let d of districts)for(let f=0;f<10;f++){
+ let x=d.x+[-1320,-440,0,440,1320][f%5],y=d.y+(f<5?-800:800)-90
+ wild.push({x,y,i:115+d.id*10+f,until:0,homeX:x,homeY:y})
+}
 const earthWild=wild,SW=7800,SH=3600,landing={x:3900,y:1800}
 const spaceWild=Array.from({length:100},(_,j)=>{
  let k=j%50,col=Math.floor(k/10)*4+(k%2)+2*Math.floor(j/50),row=Math.floor(k%10/2)
@@ -916,7 +986,7 @@ function spaceAtlas(){
  for(let a of spaceWild)if(a.i<110)map+='<circle onclick="track('+a.i+')" style="cursor:pointer" cx="'+a.x+'" cy="'+a.y+'" r="'+(tracking===a.i?108:63)+'" fill="'+(tracking===a.i?'#ffdc59':s.team.includes(a.i)?'#867d9d':tones[planetOf(a.i)])+'" stroke="#192244" stroke-width="15"/>'
  for(let a of sentinels)map+='<g onclick="track('+a.i+')" style="cursor:pointer" transform="translate('+a.x+' '+a.y+')"><path d="M0 -168L160 0L0 168L-160 0Z" stroke="white" stroke-width="17" fill="'+(tracking===a.i?'#ffb513':'#ad245d')+'"/><text y="55" fill="white" font-size="175" text-anchor="middle">'+(s.team.includes(a.i)?'✓':'♛')+'</text><text y="338" text-anchor="middle" font-size="130" stroke="#100c27" stroke-width="32" paint-order="stroke" fill="#fff">'+base(a.i)[0]+'</text></g>'
  map+='<circle cx="3900" cy="1800" r="112" fill="#411884" stroke="#7dffff" stroke-width="37"/><circle cx="'+s.x+'" cy="'+s.y+'" r="85" fill="white" stroke="#1261fa" stroke-width="45"/></svg>'
- menu('Astra · '+spaceCount()+'/50 · Bosses '+s.team.filter(i=>i>=110).length+'/5',map+'<p>Blue ring · You &nbsp; Purple ring · Portal<br>Tap a crown to track a boss or a dot to track a Rizguy. Gray dots are already caught.</p>'+btn('Return to portal','goGate()'))
+ menu('Astra · '+spaceCount()+'/50 · Bosses '+s.team.filter(i=>i>=110&&i<115).length+'/5',map+'<p>Blue ring · You &nbsp; Purple ring · Portal<br>Tap a crown to track a boss or a dot to track a Rizguy. Gray dots are already caught.</p>'+btn('Return to portal','goGate()'))
 }
 
 function rect(x,y,w,h,c,r=0,line=0){
@@ -1058,6 +1128,11 @@ function makeLandscape(){
  ctx=screen
 }
 const ridges=[[-2320,-1910],[1240,-2390],[2630,-1170],[-2750,1560],[2360,1400]].map(([x,y])=>[x*islandScale,y*islandScale])
+const islandWild=Array.from({length:50},(_,k)=>{
+ let [u,v]=ridges[[3,4,0,1,2][Math.floor(k/10)]]
+ let x=beacon.x+u+(k%5-2)*330,y=beacon.z+v+(k%10<5?540:1130)
+ return {x,y,homeX:x,homeY:y,i:215+k,until:0}
+})
 const cottages=locals.map((v,j)=>({x:beacon.x+(j%2?1:-1)*524,y:v.y-64}))
 function wanderBosses(t){
  giants.slice(0,7).forEach((a,j)=>{
@@ -1150,9 +1225,9 @@ function roam(t){
  for(let [i,a] of wild.entries()){
  if(!s.space&&Math.abs(a.x-s.x)>1800)continue
  a.homeX??=a.x;a.homeY??=a.y
- if(a.i>=110||a.until>t||dist(a)<68)continue
+ if((a.i>=110&&a.i<115)||a.until>t||dist(a)<68)continue
  let x=a.homeX+Math.sin(t/1590+i*42)*42,y=a.homeY+Math.sin(t/2110+i*13)*32
- if(s.space||!blocked(x,y)&&!blocked(x,y-22)&&inCity(x,y)===inCity(a.homeX,a.homeY)){a.x=x;a.y=y}
+ if(s.space||s.island||!blocked(x,y)&&!blocked(x,y-22)&&inCity(x,y)===inCity(a.homeX,a.homeY)){a.x=x;a.y=y}
  }
 }
 function ground(){
@@ -1343,9 +1418,9 @@ if(s.car>=0){ctx.save();ctx.translate(s.x,s.y);ctx.scale(facing,1);ctx.drawImage
 }
 function level(){return 1+Math.floor(progress()/2)}
 function explore(){resetMotion();if(s.champ&&!s.rift)return openRift()
-wild=s.island?[]:s.space?spaceWild:earthWild;near=-1;roomID=-1;
+wild=s.island?islandWild:s.space?spaceWild:earthWild;near=-1;roomID=-1;
 ui.className='';initCity();run=false;state='map';sky.hidden=true;canvas.hidden=false;target=null;keys={};cool=performance.now()+1100
-ui.innerHTML='<div class="hud"><div class="panel">'+form(s.lead)[0]+' &nbsp; • &nbsp; Lv. '+level()+'<div class="bar"><div style="width:'+progress()%2*50+'%"></div></div>'+ (100-progress()%2*50)+' XP to level up</div><div class="row">'+(s.island?btn('Bosses • '+s.fallen.length+'/7','atlas()'):btn('Missions '+(ready()||''),'book()'))+(s.island?btn('Tidefall','islandTrip()'):btn('League • '+s.beaten.length+'/15','league()'))+(s.island?btn('Sail home','beachTrip()'):s.space?btn('Portal','goGate()'):btn('City Shop •'+wallet(),'garage()'))+btn('Collection '+s.team.length+'/115','collection()')+'</div>'+'</div><div id="notice" hidden class="panel"></div><div class="foot"><div id="district" class="panel"></div><div class="panel tips">'+(s.car>=0?'WASD · Space to brake':'WASD · Drag to orbit')+'</div>'+btn('Map','atlas()')+(engine?btn('3D View','inspect3D(s.lead)'):'')+btn(sound?'♫ On':'♫ Off','toggleSound();explore()')+btn('↶ Q','camera(-1)')+btn('View M','camera(0)')+btn('E ↷','camera(1)')+''+(s.car>=0?btn('Park '+cars[s.car][0],'s.car=-1;save();explore()'):btn('Run &nbsp; ○',"toggleRun(this)"))+'</div>'
+ui.innerHTML='<div class="hud"><div class="panel">'+form(s.lead)[0]+' &nbsp; • &nbsp; Lv. '+level()+'<div class="bar"><div style="width:'+progress()%2*50+'%"></div></div>'+ (100-progress()%2*50)+' XP to level up</div><div class="row">'+(s.island?btn('Bosses • '+s.fallen.length+'/7','atlas()'):btn('Missions '+(ready()||''),'book()'))+(s.island?btn('Tidefall','islandTrip()'):btn('League • '+s.beaten.length+'/15','league()'))+(s.island?btn('Sail home','beachTrip()'):s.space?btn('Portal','goGate()'):btn('City Shop •'+wallet(),'garage()'))+btn('Collection '+s.team.length+'/'+rosterSize,'collection()')+'</div>'+'</div><div id="notice" hidden class="panel"></div><div class="foot"><div id="district" class="panel"></div><div class="panel tips">'+(s.car>=0?'WASD · Space to brake':'WASD · Drag to orbit')+'</div>'+btn('Map','atlas()')+(engine?btn('3D View','inspect3D(s.lead)'):'')+btn(sound?'♫ On':'♫ Off','toggleSound();explore()')+btn('↶ Q','camera(-1)')+btn('View M','camera(0)')+btn('E ↷','camera(1)')+''+(s.car>=0?btn('Park '+cars[s.car][0],'s.car=-1;save();explore()'):btn('Run &nbsp; ○',"toggleRun(this)"))+'</div>'
 ui.insertAdjacentHTML('beforeend',missionHUD());if(pin)ui.insertAdjacentHTML('beforeend',btn('Directions','pin=null;explore()').replace('<button','<button id="route"'));if(tracking>=0)ui.insertAdjacentHTML('beforeend',btn('Tracking','tracking=-1;explore()').replace('<button','<button id="pointer"'))
 draw(performance.now(),false)
 }
@@ -1522,7 +1597,7 @@ if(x||y)sideDrive=Math.abs(x*rightX+y*rightY)>Math.abs(y*rightX-x*rightY);if(ove
 let moving=advance(s,x,y,dt,false)
 if(t>noticeUntil)$('notice').hidden=true
 nearby();draw(t,moving)
-if(t>cool){let a=wild.find(a=>a.until<t&&dist(a)<(a.i>=110?107:near<0?53:37));if(a)battle(a)}
+if(t>cool){let a=wild.find(a=>a.until<t&&dist(a)<((a.i>=110&&a.i<115)?107:near<0?53:37));if(a)battle(a)}
 }
 
 function resetGame(){
@@ -1603,7 +1678,7 @@ wardens.forEach(([name,move,power,hp,next,ult,p2,badge],k)=>{
  let body=both(p(wings,c)+p('M80 112L31 69L50 110L37 126Z',a,2))+p('M66 90L120 39L174 90L151 158L120 196L89 158Z',d)+both(p('M86 103L63 30L110 75L116 122Z',c)+p('M84 88L114 108L94 108Z',a,0))+p('M120 116L139 140L120 174L101 140Z',a)+o(120,46,17,17,d)+o(120,46,9,9,a,0)
  bosses.push([name,move,power,hp,body]);ascended.push([next,ult,p2,a]);seals.push(badge)
 })
-const rosterSize=115
+const rosterSize=dex.length
 
 function ascendedArt(j){
  if(j>=5)return portrait(bossId(j)).replace(bosses[j][4],o(120,100,92,91,ascended[j][3]+'45',0)+bosses[j][4]+p('M93 58L79 18L107 36L120 9L133 36L161 18L147 58Z','#ffc651')+o(120,43,7,9,ascended[j][3]))
@@ -1726,7 +1801,7 @@ function fighter(i,h,total,title,id){
 }
 function showBattle(msg){ui.classList.toggle('giantView',giant&&!engine);
  odds=foe/full<=.34?100:boss?Math.min(95,Math.round(5+110*(1-foe/full)+(skill(1)?10:0)+Math.min(10,level()-1))):Math.min(100,Math.round(15+(skill(1)?10:0)+90*(1-foe/full)+5*(level()-1)))
- ui.innerHTML='<div class="arena"><div class="banner">'+(enemy.beacon!=null?(enemy.beacon===7?'CRATER • YOU + JIMMY':'BEACON ISLAND'):enemy.i>=110?zones[enemy.i-110].toUpperCase():boss?'SHADOW CITADEL':cpu?'STARLIGHT ARENA':s.space?'ASTRA':'WINDMILL MEADOW')+' &nbsp; • &nbsp; '+(line.length+1)+' on team'+(championship?' • Jimmy · Round '+(round+1)+'/6':'')+'</div><div class="duel">'+fighter(active,hp,maxhp,'Lv. '+level(),'ally')+fighter(enemy.i,foe,full,boss?'Boss':championship?'Jimmy’s':owner,'wild')+'</div><div class="panel"><p>'+msg+'</p>'+controls()+'</div></div>'
+ ui.innerHTML='<div class="arena"><div class="banner">'+(enemy.beacon!=null?(enemy.beacon===7?'CRATER • YOU + JIMMY':'BEACON ISLAND'):enemy.i>=110&&enemy.i<115?zones[enemy.i-110].toUpperCase():boss?'SHADOW CITADEL':cpu?'STARLIGHT ARENA':s.island?'BEACON ISLAND':s.space?'ASTRA':'WINDMILL MEADOW')+' &nbsp; • &nbsp; '+(line.length+1)+' on team'+(championship?' • Jimmy · Round '+(round+1)+'/6':'')+'</div><div class="duel">'+fighter(active,hp,maxhp,'Lv. '+level(),'ally')+fighter(enemy.i,foe,full,boss?'Boss':championship?'Jimmy’s':owner,'wild')+'</div><div class="panel"><p>'+msg+'</p>'+controls()+'</div></div>'
 }
 function payWin(){
  if(cpu){s.cash+=100;s.wins++}
@@ -1745,6 +1820,8 @@ function captureOpponent(){
  save();beep(740);setTimeout(()=>beep(990),140)
  let text=fresh?n+' joined your team. ':'Repeat catches count too! '
  if(boss)text+=(bossCount()===bosses.length?'All 15 bosses caught! ':'')+'You earned $100 and the '+seals[bossIndex(i)]+' badge for this battle. '
+ else if(fresh&&i>=215)text+=isleCount()===50?'All 50 island Rizguys caught! ':isleCount()+'/50 island Rizguys caught. '
+ else if(fresh&&i>=115)text+=cityCount()===100?'All 100 city newcomers caught! ':cityCount()+'/100 city newcomers caught. '
  else if(fresh&&i>=60)text+=spaceCount()===50?'All 50 space Rizguys caught! ':spaceCount()+'/50 space Rizguys caught. '
  else if(fresh&&regularCount()===50)text+='All 50 wild Rizguys collected! '
  result('Caught '+n+'!',text+(progress()%2?'50 XP to level up.':'Level up! Your team is now level '+level()+'.'),true)
@@ -1800,10 +1877,11 @@ function leave(msg='',long=true){if(newForms.length)return reveal();
 function initCity(){
  if(s.beaconScale!==islandScale){
  if(s.island){
- let u=s.x+2300,v=s.y-38500
- if(Math.abs(u)<850&&v>1980)s.y=townZ+v-3300
+ let old=s.beaconScale||1,u=s.x-beacon.x,v=s.y-(old===1?38500:beacon.z)
+ if(Math.abs(u)<850&&Math.abs(v-3300*old+500)<900)s.y=townZ+v-3300*old
  else if(Math.hypot(u,v)<1700)s.y=beacon.z+v
- else {s.x=beacon.x+u*islandScale;s.y=beacon.z+v*islandScale}
+ else {s.x=beacon.x+u*islandScale/old;s.y=beacon.z+v*islandScale/old}
+ if(islandRadius(s.x,s.y)>.97||cottages.some(h=>Math.abs(s.x-h.x)<145&&Math.abs(s.y-h.y)<130)){s.x=beacon.x;s.y=townZ}
  if(ridges.some(([a,b])=>Math.abs(s.x-beacon.x-a)<350&&Math.abs(s.y-beacon.z-b)<280)){s.x=beacon.x;s.y=townZ}
  }
  s.beaconScale=islandScale
@@ -2338,8 +2416,42 @@ function eyes(g,y,z,gap=12,r=4){
  ball(g,0,y-6,z+1.5,4,3.1,2.2,'#621d33')
  ball(g,0,y-7,z+3,2.9,1.7,1,'#ff7789')
 }
+function boroughModel(g,i,e){
+ let t=Math.floor((i-115)/10),f=(i-115)%10,[,,c,a]=boroughThemes[t]
+ if(t>=10)bothSides(d=>{for(let j=0;j<3;j++)rod(g,[d*15,32,-11],[d*(36-j*7),43+j*10,-19],7,j===1?c:a,.04,6)})
+ if(e){
+  bothSides(d=>{
+   for(let j=0;j<3;j++)rod(g,[d*13,25,-10],[d*(43-j*6),37+12*j,-16],7,j===1?gold:a,.03,6)
+  })
+  ring(g,0,37,-18,35,gold)
+ }
+ bothSides(d=>{
+  ball(g,d*12,6,4,10,6,13,a)
+  let fin=(x,y,z,w,h,l,color,tilt=0)=>{let part=ball(g,x*d,y,z,w,h,l,color);part.rotation.z=d*tilt}
+  let spike=(x,y,z,u,v,w,r,color)=>rod(g,[d*x,y,z],[d*u,v,w],r,color,.02,7)
+  switch(f){
+   case 0:fin(17,54,0,9,23,8,c,-.38);fin(18,56,6,5,17,3,a,-.38);break
+   case 1:rod(g,[17*d,20,0],[36*d,33,5],4,c);fin(36,36,6,11,10,9,a);for(let j of [-1,1])spike(36+j*5,39,6,36+j*8,55,7,6,a);break
+   case 2:fin(28,44,-9,15,23,6,a,-.6);fin(34,47,-4,8,10,3,c);fin(29,20,-9,14,13,6,c);break
+   case 3:fin(15,54,0,10,22,6,a,-.95);fin(23,23,0,6,11,7,a,-.6);break
+   case 4:for(let j of [-1,1])spike(19,29,0,42,30+18*j,-7,10,a);break
+   case 5:fin(20,45,0,12,12,7,c);fin(21,46,5,7,7,4,a);spike(14,21,16,21,36,24,6,ivory);break
+   case 6:rod(g,[17*d,20,0],[30*d,10,0],5,c);fin(31,10,0,8,8,8,a);ring(g,d*31,10,0,8,gold);break
+   case 7:fin(25,22,8,10,10,10,c);for(let j=-1;j<=1;j++)spike(25+j*5,22,13,25+j*6,15,27,3,a);break
+   case 8:fin(14,55,-3,9,18,7,c,-.48);fin(16,57,3,5,9,3,a);fin(23,27,0,7,14,10,c,-.4);break
+   case 9:fin(25,44,0,7,14,6,a,.48);fin(32,60,0,4,4,4,c)
+  }
+ })
+ ball(g,0,30,0,25,23,22,c);ball(g,0,26,6,21,17,18,ivory)
+ if(f===3||f===6)ball(g,0,54,0,8,9,8,f===3?c:a)
+ if(f===4||f===7||f===9)rod(g,[0,48,0],[0,72,f===7?0:-12],11,a,.03,7)
+ if(f===8)rod(g,[0,25,23],[0,24,32],5,a,.02,5)
+ for(let j=0;j<=t%3;j++)ball(g,(j-t%3/2)*7,45,15,2.5,2.6+t%5*.4,3,e?gold:a)
+ eyes(g,32,21,10,3.6)
+}
 function monster(i,e=false){
  return cached('m'+i+e,g=>{
+ if(i>=115){boroughModel(g,i,e);return}
  if(isBoss(i)){bossModel(g,bossIndex(i),e);return}
  const k=i>=9?(i-9)%11:[-1,-2,0,11,8,4,11,0,2][i]
  const c=i>=9?'#'+species[i-9][2]:['#ff831a','#57c5a4','#ff7046','#ff8fb5','#8653bf','#bb754a','#a78cf2','#67c941','#ffb829'][i]
@@ -3235,9 +3347,9 @@ function makeSpace(){
  for(let j=0;j<360;j++){let r=noise(j*18)*55+8;low(belt,noise(j*7)*SW,220+noise(j*88)*460,noise(j*5)*SH,r,r*.74,r,'#615185')}
  cosmos.add(bake(belt));spacePlayer=setobj(cosmos,trainer());shadow(spacePlayer,0,0,23,14)
  for(let a of spaceWild){
- let scale=a.i>=110?2.1:1
+ let scale=(a.i>=110&&a.i<115)?2.1:1
  spaceMobs.push({a,o:setobj(cosmos,monster(a.i),0,0,0,scale),sh:shadow(cosmos,a.x,a.y,25*scale,19*scale)})
- if(a.i>=110){
+ if((a.i>=110&&a.i<115)){
  let tint=tones[a.i-110]
  tube(cosmos,a.x,0,a.y,158,2,'#211b49',1,12)
  for(let r of [119,152])ring(cosmos,a.x,2,a.y,r,tint).rotation.x=pi/2
@@ -3591,9 +3703,10 @@ function storyActors(sc,t){
  if(ticket){mot.phase=movie.u*26;mot.weight=1}
  runner.userData.step(t,ticket?1:0)
 }
-let islandScene,walker,partner,guide,crater,blast,fallDrops=[],citizens=[],isleTrees=[],roamers=[],cabins=[]
+let isleMobs=[],islandScene,walker,partner,guide,crater,blast,fallDrops=[],citizens=[],isleTrees=[],roamers=[],cabins=[]
 function buildIsland(){
  let sc=islandScene=scene('#add7e9',3650),{x,z}=beacon
+ isleMobs=islandWild.map(a=>({a,o:null}))
  let span=11000*islandScale
  let tex=nyArt('fourSeasons',3072,3072,p=>{
  p.scale(3072/span,3072/span);p.translate(span/2-x,span/2-z);islandGround(p)
@@ -3725,6 +3838,13 @@ function islandFrame(t,moving){
  blast.visible=erupting()
  if(blast.visible)blast.children.slice(1).forEach((o,j)=>{let f=(t*.00055+j*.146)%1;o.position.set(Math.sin(j*18)*f*440,18+Math.sin(f*pi)*(250+noise(j)*480),Math.cos(j*18)*f*440)})
  if(climb){camera3.position.x+=4*Math.sin(t*.06);camera3.position.y+=3*Math.cos(t*.04)}
+ for(let entry of isleMobs){
+ let {a}=entry,visible=!movie&&a.until<=t&&dist(a)<1050
+ if(!entry.o&&visible)entry.o=setobj(sc,monster(a.i))
+ if(!entry.o)continue
+ let o=entry.o;o.visible=visible
+ if(visible){o.position.set(a.x,heightAt(a.x,a.y)+5+Math.sin(t*.004+a.i)*4,a.y);o.rotation.y=Math.atan2(s.x-a.x,s.y-a.y)}
+ }
  roamers.forEach((o,j)=>{
  let a=giants[j];o.visible=(j===7?erupting():!s.fallen.includes(j))&&dist(a)<2850
  if(o.visible){o.position.set(a.x,heightAt(a.x,a.y)+8+Math.sin(t*.004)*6-(climb&&j===7?490*clamp((.95-movie.u)*6,0,1):0),a.y);o.rotation.y=Math.atan2(s.x-a.x,s.y-a.y)}
@@ -3906,7 +4026,7 @@ function makeWorld(){
  tube(tank,0,40,0,6,80,'#90f4ff',.4);ball(tank,0,81,0,4,5,4,'#ebffff')
  buddy=setobj(world,jimmyModel(),jimmySpot.x,0,jimmySpot.y);player=setobj(world,trainer());shadow(player,0,0,23,14)
  for(let a of earthWild){
- let o=setobj(world,monster(a.i));let sh=shadow(world,a.x,a.y,25,19)
+ let o=null,sh=null
  mobs.push({o,sh,a})
  }
  let turf=group()
@@ -3983,8 +4103,11 @@ function mapFrame(t,moving){
  for(let h of houses3)h.villa.visible=!cameraBetween(h.villa,144,h.height+52);for(let tr of forest)tr.visible=Math.abs(tr.position.x-s.x)<1350&&Math.abs(tr.position.z-s.y)<1350&&!cameraBetween(tr,75*tr.scale.x+72,162*tr.scale.x)
  for(let m of mills)m.children[1].rotation.z=t/3200
  tank.scale.y=.87+.16*Math.sin(t*.002)
- for(let {o,sh,a} of mobs){
- o.visible=sh.visible=a.until<=t&&dist(a)<850
+ for(let entry of mobs){
+ let {a}=entry,visible=a.until<=t&&dist(a)<850
+ if(!entry.o&&!visible)continue
+ let o=entry.o??=setobj(world,monster(a.i)),sh=entry.sh??=shadow(world,a.x,a.y,25,19)
+ o.visible=sh.visible=visible
  if(!o.visible)continue
  o.position.set(a.x,2+2*Math.sin(t*.004+(a.homeX??a.x)),a.y);sh.position.set(a.x,.8,a.y)
  o.rotation.y=dist(a)<280?Math.atan2(s.x-a.x,s.y-a.y):Math.sin(t/3000+a.x)*2
@@ -4002,15 +4125,15 @@ function overlay(t){
  rect(x-44,y-20,88,26,'#ffca48',11,2);ctx.font='bold 15px Segoe UI';ctx.textAlign='center';ctx.fillStyle='#152138';ctx.fillText('Jimmy !',x,y-2)
  }
  }
- for(let {o,a} of (s.island?[]:s.space?spaceMobs:mobs)){
- if(!o.visible)continue
- let p=new V(a.x,a.i>=110?179:35,a.y).project(camera3)
+ for(let {o,a} of (s.island?isleMobs:s.space?spaceMobs:mobs)){
+ if(!o?.visible)continue
+ let p=new V(a.x,s.island?o.position.y+40:(a.i>=110&&a.i<115)?179:35,a.y).project(camera3)
  if(p.z>1||p.z<0||Math.abs(p.x)>1||Math.abs(p.y)>1)continue
  let x=(p.x+1)*innerWidth/2,y=(1-p.y)*innerHeight/2,r=innerHeight*36/o.position.distanceTo(camera3.position)
  clicks.push({x,y,r,a})
- if(dist(a)<275||tracking===a.i||a.i>=110){if(a.i>=110)y=Math.max(132,y)
+ if(dist(a)<275||tracking===a.i||(a.i>=110&&a.i<115)){if((a.i>=110&&a.i<115))y=Math.max(132,y)
  ctx.font='bold 14px Segoe UI';ctx.textAlign='center'
- let n=((a.i>=110?'♛ ':'')+base(a.i)[0]),w=ctx.measureText(n).width+20
+ let n=(((a.i>=110&&a.i<115)?'♛ ':'')+base(a.i)[0]),w=ctx.measureText(n).width+20
  rect(x-w/2,y-r-28,w,23,tracking===a.i?'#ffda57':'#fffbed',10,2)
  ctx.fillStyle=navy;ctx.fillText(n,x,y-r-12)
  }
@@ -4094,7 +4217,7 @@ function giantStorm(t,u){
  return top
 }
 function fightFrame(t){
- mode='fight';let sc=stage(enemy.i>=110?'astra':boss?'shadow':cpu?'league':s.space?'astra':'field')
+ mode='fight';let sc=stage(enemy.i>=110&&enemy.i<115?'astra':boss?'shadow':cpu?'league':s.space?'astra':'field')
  if(championship||enemy.beacon===7){if(!rival)rival=jimmyModel();if(rival.parent!==sc)sc.add(rival);rival.position.set(enemy.beacon===7?-175:190,0,-54);rival.rotation.y=enemy.beacon===7?.92:-.92;rival.visible=!giant;rival.children[0].position.y=2+Math.sin(t/350)*.6}else if(rival)rival.visible=false
  if(!sc.userData.spinner&&enemy.beacon===7)sc.userData.spinner=setobj(sc,monster(1),-159,0,42,.93)
  if(sc.userData.spinner){let m=sc.userData.spinner;m.visible=enemy.beacon===7&&!giant;m.rotation.y=1.2;let f=hitSide===0?clamp((t-hitStart)/850,0,1):0;m.rotation.x=2*pi*f;m.position.y=8+52*Math.sin(f*pi);m.position.x=-159+150*Math.sin(f*pi)}
