@@ -474,7 +474,9 @@ function reveal(){
 
 let pin=null
 const avenues=['9th Ave','8th Ave','Broadway','7th Ave','6th Ave'],lanes=['50th St','46th St','42nd St','38th St','34th St']
-const beacon={x:-2300,z:38500,rx:4800,rz:20*1840*1580/(Math.PI*4800)}
+// Scale the geography, keeping characters, buildings and interaction distances life-size.
+const islandScale=10,beacon={x:-2300,z:85000,rx:4800*islandScale,rz:20*1840*1580*islandScale/(Math.PI*4800)}
+const townZ=beacon.z+3300*islandScale
 const islandRadius=(x,y)=>Math.hypot((x-beacon.x)/beacon.rx,(y-beacon.z)/beacon.rz)
 const isleBosses=[
  ['Briarhorn','Thornquake',116,-3320,1130,'#bfff56'],
@@ -486,8 +488,8 @@ const isleBosses=[
  ['Frostjaw','Glacier Split',175,2280,-2010,'#a6ddff'],
  ['Pyroclast','Caldera Blast',220,0,0,'#ff500d']
 ]
-const locals=['Finn','Nia','Bo','Jules','Emi','Leo','Mira','Sol','Ari','Kaiya'].map((name,j)=>({name,x:beacon.x+(j%2?1:-1)*(j<2?112:322),y:beacon.z+3010-Math.floor(j/2)*167}))
-const giants=isleBosses.map(([name,move,power,x,y],j)=>({i:50+j,beacon:j,x:x+beacon.x,y:y+beacon.z,until:0}))
+const locals=['Finn','Nia','Bo','Jules','Emi','Leo','Mira','Sol','Ari','Kaiya'].map((name,j)=>({name,x:beacon.x+(j%2?1:-1)*(j<2?112:322),y:townZ-290-Math.floor(j/2)*167}))
+const giants=isleBosses.map(([name,move,power,x,y],j)=>({i:50+j,beacon:j,x:x*islandScale+beacon.x,y:y*islandScale+beacon.z,until:0}))
 const season=(x,y)=>y>beacon.z?(x<beacon.x?'Spring':'Summer'):(x<beacon.x?'Autumn':'Winter')
 const doneDex=()=>s.team.length>=115&&Array.from({length:115},(_,i)=>i).every(i=>s.team.includes(i))
 const erupting=()=>s.fallen.length===7&&!s.savedIsland
@@ -525,7 +527,7 @@ function boardShip(){
 }
 function islandTrip(){
  if(!s.ticket)return
- s.island=true;s.space=false;s.car=-1;s.x=beacon.x;s.y=beacon.z+3300;pin=null;tracking=-1;engine?.street();save();explore()
+ s.island=true;s.space=false;s.car=-1;s.x=beacon.x;s.y=townZ;pin=null;tracking=-1;engine?.street();save();explore()
 }
 function islandFight(j){
  if(!s.island||!s.pact||s.fallen.includes(j)||j===7&&(!s.summit||!erupting()))return
@@ -539,14 +541,16 @@ function islandWin(j){
 }
 function islandMap(){
  state='menu';keys={};target=null
- let map='<svg viewBox="-5200 -4200 10400 8400" style="width:100%;max-height:46vh;background:#24668b;border-radius:16px"><clipPath id="land"><ellipse rx="4800" ry="'+beacon.rz+'"/></clipPath><g clip-path="url(#land)"><path fill="#bc6631" d="M-4800 -3900H0V0H-4800Z"/><path fill="#9dc7e7" d="M0 -3900H4800V0H0Z"/><path fill="#79af61" d="M-4800 0H0V3900H-4800Z"/><path fill="#e7c266" d="M0 0H4800V3900H0Z"/><circle r="1300" fill="#644d46"/><circle r="540" fill="'+(erupting()?'#ff5211':'#302735')+'"/></g><g font-size="300" font-weight="bold" fill="white" text-anchor="middle">'
- for(let [x,y,label] of [[-2200,-520,'AUTUMN'],[2200,-520,'WINTER'],[-2200,580,'SPRING'],[2200,580,'SUMMER'],[0,3050,'Tidefall'],[0,80,'Crater']])map+='<text x="'+x+'" y="'+y+'">'+label+'</text>'
- for(let a of giants.slice(0,7))map+='<g transform="translate('+(a.x-beacon.x)+' '+(a.y-beacon.z)+')"><circle r="295" fill="'+(s.fallen.includes(a.beacon)?'#176345':'#411c40')+'"/><text y="105">'+(s.fallen.includes(a.beacon)?'✓':a.beacon+1)+'</text></g>'
- map+='<circle cx="'+(s.x-beacon.x)+'" cy="'+(s.y-beacon.z)+'" r="140" fill="#165fff" stroke="white" stroke-width="60"/></g></svg>'
- ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>Beacon Island • '+s.fallen.length+'/7</h2>'+btn('Town','islandTrip()')+btn('Spring Falls','springFalls()')+btn('Sail home','beachTrip()')+btn('Back','explore()')+'</div>'+map+'<p>'+(s.savedIsland?'Tidefall is safe. Mount Ember is dormant again.':erupting()?'Jimmy is waiting at the crater.':'Choose a trail to travel near a roaming boss.')+'</p><div class="row">'+giants.filter(a=>a.beacon===7?erupting():!s.fallen.includes(a.beacon)).map(a=>btn((a.beacon===7?'Summit':a.beacon+1)+' · '+isleBosses[a.beacon][0],'trailTrip('+a.beacon+')')).join('')+'</div></div>'
+ let map='<svg viewBox="-5200 -4200 10400 8400" style="width:100%;max-height:46vh;background:#24668b;border-radius:16px"><clipPath id="land"><ellipse rx="4800" ry="'+(beacon.rz/islandScale)+'"/></clipPath><g clip-path="url(#land)"><path fill="#bc6631" d="M-4800 -3900H0V0H-4800Z"/><path fill="#9dc7e7" d="M0 -3900H4800V0H0Z"/><path fill="#79af61" d="M-4800 0H0V3900H-4800Z"/><path fill="#e7c266" d="M0 0H4800V3900H0Z"/><circle r="1300" fill="#644d46"/><circle r="540" fill="'+(erupting()?'#ff5211':'#302735')+'"/></g><g font-size="300" font-weight="bold" fill="white" text-anchor="middle">'
+ for(let [x,y,label] of [[-2200,-520,'AUTUMN'],[2200,-520,'WINTER'],[-2200,580,'SPRING'],[2200,580,'SUMMER'],[0,3350,'Tidefall'],[0,80,'Crater']])map+='<text x="'+x+'" y="'+y+'">'+label+'</text>'
+ for(let a of giants.slice(0,7))map+='<g transform="translate('+((a.x-beacon.x)/islandScale)+' '+((a.y-beacon.z)/islandScale)+')"><circle r="295" fill="'+(s.fallen.includes(a.beacon)?'#176345':'#411c40')+'"/><text y="105">'+(s.fallen.includes(a.beacon)?'✓':a.beacon+1)+'</text></g>'
+ map+='<circle cx="'+((s.x-beacon.x)/islandScale)+'" cy="'+((s.y-beacon.z)/islandScale)+'" r="140" fill="#165fff" stroke="white" stroke-width="60"/></g></svg>'
+ ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>Beacon Island • '+s.fallen.length+'/7</h2>'+btn('Town','islandTrip()')+btn('Sail home','beachTrip()')+btn('Back','explore()')+'</div>'+map+'<div class="row">'+['Spring Falls','Summer Falls','Autumn Ridge','Winter Peaks'].map((name,j)=>btn(name,'seasonTrip('+j+')')).join('')+'</div><p>'+(s.savedIsland?'Tidefall is safe. Mount Ember is dormant again.':erupting()?'Jimmy is waiting at the crater.':'Choose a trail to travel near a roaming boss.')+'</p><div class="row">'+giants.filter(a=>a.beacon===7?erupting():!s.fallen.includes(a.beacon)).map(a=>btn((a.beacon===7?'Summit':a.beacon+1)+' · '+isleBosses[a.beacon][0],'trailTrip('+a.beacon+')')).join('')+'</div></div>'
 }
-function springFalls(){
- s.x=beacon.x-2750;s.y=beacon.z+2310;engine?.street();save();explore();engine?.rotate(0,-.15)
+function seasonTrip(j){
+ let [a,b]=ridges[[3,4,0,1][j]]
+ s.x=beacon.x+a;s.y=beacon.z+b+940
+ engine?.street();save();explore();engine?.rotate(0,-.14)
 }
 function trailTrip(j){
  let a=giants[j];s.x=a.x;s.y=a.y+300;engine?.street();save();explore()
@@ -1018,34 +1022,38 @@ function makeLandscape(){
  }
  ctx=screen
 }
-const ridges=[[-2320,-1910],[1240,-2390],[2630,-1170],[-2750,1560],[2360,1400]]
+const ridges=[[-2320,-1910],[1240,-2390],[2630,-1170],[-2750,1560],[2360,1400]].map(([x,y])=>[x*islandScale,y*islandScale])
 const cottages=locals.map((v,j)=>({x:beacon.x+(j%2?1:-1)*524,y:v.y-64}))
 function wanderBosses(t){
  giants.slice(0,7).forEach((a,j)=>{
  if(dist(a)<190)return
- a.x=beacon.x+isleBosses[j][3]+180*Math.sin(t*.00038+j)
- a.y=beacon.z+isleBosses[j][4]+165*Math.sin(t*.00055+2*j)
+ a.x=beacon.x+isleBosses[j][3]*islandScale+180*Math.sin(t*.00038+j)
+ a.y=beacon.z+isleBosses[j][4]*islandScale+165*Math.sin(t*.00055+2*j)
  })
 }
 function heightAt(x,y){
  let u=x-beacon.x,v=y-beacon.z,r=Math.hypot(u,v)
  let h=690*clamp((1620-r)/1310,0,1)
+ let coast=clamp((.974-islandRadius(x,y))*16,0,1)
+ let plains=clamp((r-1850)/1100,0,1)*clamp((Math.hypot(u,y-townZ+500)-1100)/1400,0,1)
+ for(let [a,b] of ridges)plains*=clamp((Math.hypot(u-a,v-b)-1200)/950,0,1)
+ h+=plains*coast*(155+81*Math.sin(u/970)*Math.cos(v/810)+57*Math.sin((u+v)/1480))
  for(let [a,b] of ridges)h+=590*Math.max(0,1-Math.hypot(u-a,(v-b)*(v>b?3.45:1))/780)**1.5
  return h+8
 }
 function islandGround(p){
- p.save();p.translate(beacon.x,beacon.z);p.fillStyle='#247ba2';p.fillRect(-7000,-7000,14000,14000)
+ p.save();p.translate(beacon.x,beacon.z);p.scale(islandScale,islandScale);p.fillStyle='#247ba2';p.fillRect(-7000,-7000,14000,14000)
  for(let [r,c] of [[1.04,'#41bace'],[1.007,'#e6ffff'],[1,'#f9d894']]){
- p.beginPath();p.ellipse(0,0,4800*r,beacon.rz*r,0,0,Math.PI*2);p.fillStyle=c;p.fill()
+ p.beginPath();p.ellipse(0,0,4800*r,beacon.rz*r/islandScale,0,0,Math.PI*2);p.fillStyle=c;p.fill()
  }
- p.beginPath();p.ellipse(0,0,4540,beacon.rz-238,0,0,Math.PI*2);p.clip()
+ p.beginPath();p.ellipse(0,0,4700,beacon.rz/islandScale-100,0,0,Math.PI*2);p.clip()
  for(let i=0;i<4;i++){
  p.fillStyle=['#bb6931','#d8ebf2','#7ebb67','#b0bd50'][i];p.fillRect(i%2?0:-4800,i<2?-3900:0,4800,3900)
  }
- p.fillStyle='#61534b';p.beginPath();p.arc(0,0,1450,0,Math.PI*2);p.fill()
- p.lineWidth=110;p.strokeStyle='#dfbd86';p.beginPath();p.ellipse(0,0,3250,2480,0,0,Math.PI*2);p.stroke()
+ p.fillStyle='#61534b';p.beginPath();p.arc(0,0,1450/islandScale,0,Math.PI*2);p.fill()
+ p.lineWidth=160/islandScale;p.strokeStyle='#dfbd86';p.beginPath();p.ellipse(0,0,3250,2480,0,0,Math.PI*2);p.stroke()
  for(let [,,,x,y] of isleBosses){p.beginPath();p.moveTo(0,0);p.lineTo(x,y);p.stroke()}
- p.fillRect(-108,0,216,3650)
+ p.fillRect(-108/islandScale,0,216/islandScale,3760)
  p.restore()
 }
 function islandFlat(t){
@@ -1754,7 +1762,18 @@ function leave(msg='',long=true){if(newForms.length)return reveal();
  if(!hp){s.x=s.space?3900:X;s.y=s.space?1944:Y}
  save();run=false;explore();if(msg)notice(msg)
 }
-function initCity(){s.fallen??=[];if(!s.island&&!s.space&&riverNY(s.x,s.y)){s.y=3690}s.band??=0;s.bonus??=0;s.visits??=[];s.perks??=[];s.wins??=0;s.parcel??=0;s.work??=[];s.homes??=s.house?[0]:[];s.joined??={};
+function initCity(){
+ if(s.beaconScale!==islandScale){
+ if(s.island){
+ let u=s.x+2300,v=s.y-38500
+ if(Math.abs(u)<850&&v>1980)s.y=townZ+v-3300
+ else if(Math.hypot(u,v)<1700)s.y=beacon.z+v
+ else {s.x=beacon.x+u*islandScale;s.y=beacon.z+v*islandScale}
+ if(ridges.some(([a,b])=>Math.abs(s.x-beacon.x-a)<350&&Math.abs(s.y-beacon.z-b)<280)){s.x=beacon.x;s.y=townZ}
+ }
+ s.beaconScale=islandScale
+ }
+ s.fallen??=[];if(!s.island&&!s.space&&riverNY(s.x,s.y)){s.y=3690}s.band??=0;s.bonus??=0;s.visits??=[];s.perks??=[];s.wins??=0;s.parcel??=0;s.work??=[];s.homes??=s.house?[0]:[];s.joined??={};
  s.cash??=0;s.cars??=[];s.car??=-1;s.house??=false;s.beaten??=[]
 }
 
@@ -3489,20 +3508,61 @@ function storyActors(sc,t){
 let islandScene,walker,partner,guide,crater,blast,fallDrops=[],citizens=[],isleTrees=[],roamers=[],cabins=[]
 function buildIsland(){
  let sc=islandScene=scene('#add7e9',3650),{x,z}=beacon
- let tex=nyArt('fourSeasons',2048,2048,p=>{
- p.scale(2048/11000,2048/11000);p.translate(5500-x,5500-z);islandGround(p)
- for(let i=0;i<62000;i++){let a=noise(i)*11000+x-5500,b=noise(i+81)*11000+z-5500;p.fillStyle=i%2?'#ffffff24':'#1c34151c';p.fillRect(a,b,islandRadius(a,b)>1?65:13,6)}
+ let span=11000*islandScale
+ let tex=nyArt('fourSeasons',3072,3072,p=>{
+ p.scale(3072/span,3072/span);p.translate(span/2-x,span/2-z);islandGround(p)
+ for(let i=0;i<88000;i++){
+ let a=(noise(i)-.5)*span+x,b=(noise(i+81)-.5)*span+z
+ p.fillStyle=i%2?'#ffffff21':'#1c341518';p.fillRect(a,b,islandRadius(a,b)>1?310:57,29)
+ }
  })
- let geo=new T.PlaneGeometry(11000,11000,160,160);geo.rotateX(-pi/2)
- let v=geo.attributes.position
- for(let i=0;i<v.count;i++)v.setY(i,heightAt(x+v.getX(i),z+v.getZ(i)))
- geo.computeVertexNormals()
- mesh(sc,geo,tex,x,0,z)
- pad(sc,x,z,21500,20500,'#247ba2',0)
- for(let j=0;j<1250;j++){
- let a=x+noise(j+974)*9200-4600,b=z+noise(j*17+234)*7280-3640,r=islandRadius(a,b)
- if(ridges.some(([u,v])=>Math.abs(a-x-u)<330&&b-z-v>0&&b-z-v<1080)||r>.91||Math.abs(r-.67)<.038||Math.abs(a-x)<148||Math.hypot(a-x,b-z)<1480||Math.abs(a-x)<840&&b>z+1980)continue
- let k=(a>x?1:0)+(b>z?2:0)
+ // A fixed-size terrain mesh follows the player. Keep the grid aligned between moves.
+ let geo=new T.PlaneGeometry(10240,10240,160,160);geo.rotateX(-pi/2)
+ let tile=mesh(sc,geo,tex,x,0,z),v=geo.attributes.position,uv=geo.attributes.uv
+ let cx,cz
+ sc.userData.terrain=()=>{
+ let nx=Math.round((s.x-x)/768)*768,nz=Math.round((s.y-z)/768)*768
+ if(nx===cx&&nz===cz)return
+ cx=nx;cz=nz;tile.position.set(x+cx,0,z+cz)
+ for(let i=0;i<v.count;i++){
+ let a=cx+v.getX(i),b=cz+v.getZ(i)
+ v.setY(i,heightAt(x+a,z+b))
+ uv.setXY(i,.5+a/span,.5-b/span)
+ }
+ v.needsUpdate=uv.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere()
+ }
+ pad(sc,x,z,span+16000,span+16000,'#247ba2',0)
+ // Stream low ground cover locally so distant meadows cost no extra draw calls.
+ let cover=new T.InstancedMesh(blockGeo,new T.MeshLambertMaterial(),1800)
+ cover.frustumCulled=false;sc.add(cover)
+ let cellX,cellZ,stem=new T.Object3D(),tint=new T.Color()
+ sc.userData.meadow=()=>{
+ let ix=Math.floor((s.x-x)/380),iz=Math.floor((s.y-z)/380)
+ if(ix===cellX&&iz===cellZ)return
+ cellX=ix;cellZ=iz
+ let count=0
+ for(let i=ix-3;i<=ix+3;i++)for(let j=iz-3;j<=iz+3;j++)for(let k=0;k<6;k++){
+ let n=i*7171+j*3991+k*68,u=(i+noise(n))*380,v=(j+noise(n+6))*380
+ if(islandRadius(x+u,z+v)>.965||Math.abs(u)<160||Math.hypot(u,v)<1600||Math.hypot(u,v-32500)<950)continue
+ let winter=u>0&&v<0,autumn=u<0&&v<0
+ let color=winter?'#adc8de':autumn?'#913e23':u<0?'#509344':'#9a933a'
+ for(let q=0;q<6;q++){
+ let a=x+u+noise(n+q*27)*68,b=z+v+noise(n-q*31)*56
+ let h=6+noise(n+q)*16
+ stem.position.set(a,heightAt(a,b)+h*.32,b)
+ stem.scale.set(winter?18:4,h,winter?14:5)
+ stem.rotation.set(.18,q,.71-noise(n+q)*1.42);stem.updateMatrix()
+ cover.setMatrixAt(count,stem.matrix)
+ cover.setColorAt(count++,tint.set(q===0&&!winter?(autumn?'#ffae38':u<0?'#ffd2ee':'#fff37c'):color))
+ }
+ }
+ cover.count=count;cover.instanceMatrix.needsUpdate=true
+ if(cover.instanceColor)cover.instanceColor.needsUpdate=true
+ }
+ for(let j=0;j<310;j++){
+ let a=x+(noise(j+974)-.5)*9200*islandScale,b=z+(noise(j*17+234)-.5)*7280*islandScale,r=islandRadius(a,b)
+ if(ridges.some(([u,v])=>Math.hypot(a-x-u,b-z-v)<1280)||r>.956||Math.abs(r-.67)<.012||Math.abs(a-x)<240||Math.hypot(a-x,b-z)<1700||Math.hypot(a-x,b-townZ+500)<1300)continue
+  let k=(a>x?1:0)+(b>z?2:0)
  let tree=cached('season'+k,g=>{
  tube(g,0,55,0,12,110,'#55372c',.65)
  if(k===1)for(let l=0;l<3;l++){tube(g,0,94+l*37,0,59-11*l,101,'#32695e',0,8);tube(g,0,112+l*37,0,48-10*l,88,'#f7feff',0,8)}
@@ -3549,6 +3609,7 @@ function buildIsland(){
 }
 function islandFrame(t,moving){
  if(!islandScene)buildIsland()
+ islandScene.userData.terrain();islandScene.userData.meadow()
  let sc=islandScene,h=heightAt(s.x,s.y),climb=movie?.kind==='climb',town=movie?.kind==='town'
  mode='world';frameTime=t;heading=overhead?0:yaw*2/pi
  orbit(sc,s.x,h+(climb?215:47),s.y,overhead?0:yaw,overhead?1.55:climb?.13:pitch,overhead?980:climb?770:zoom)
@@ -3583,7 +3644,7 @@ function islandFrame(t,moving){
  if(o.visible){o.position.set(a.x,heightAt(a.x,a.y)+8+Math.sin(t*.004)*6-(climb&&j===7?490*clamp((.95-movie.u)*6,0,1):0),a.y);o.rotation.y=Math.atan2(s.x-a.x,s.y-a.y)}
  })
  render();overlay(t)
- if($('district'))$('district').textContent=Math.abs(s.x-beacon.x)<800&&s.y>beacon.z+2000?'Tidefall • 10 residents':Math.hypot(s.x-beacon.x,s.y-beacon.z)<1480?'Mount Ember • '+(erupting()?'Erupting':'Dormant'):season(s.x,s.y)+' • Beacon Island'
+ if($('district'))$('district').textContent=Math.abs(s.x-beacon.x)<800&&Math.abs(s.y-townZ+510)<870?'Tidefall • 10 residents':Math.hypot(s.x-beacon.x,s.y-beacon.z)<1480?'Mount Ember • '+(erupting()?'Erupting':'Dormant'):season(s.x,s.y)+' • Beacon Island'
  if(!movie)for(let a of giants)if(roamers[a.beacon].visible&&dist(a)<990){
  let p=new V(a.x,heightAt(a.x,a.y)+(a.beacon===7?410:211),a.y).project(camera3)
  if(Math.abs(p.x)>1||Math.abs(p.y)>1||p.z>1)continue
@@ -3630,8 +3691,8 @@ function makeOcean(){
  })
  pad(coast,-3500,10200,25000,7000,sea,.32)
  // Offshore scenery uses a scaled model to stay within the camera's far plane.
- // The elliptical shoreline encloses twenty original 1840 x 1580 city footprints.
- const rx=4800,rz=20*1840*1580/(pi*rx),offshore=36000
+ // Keep the offshore silhouette at the same apparent distance.
+ const rx=beacon.rx/islandScale,rz=beacon.rz/islandScale,offshore=36000
  let isle=group()
  tube(isle,0,-9,0,1,30,'#e8d098',1,96).scale.set(rx,30,rz)
  tube(isle,0,7,0,1,12,'#708849',.94,96).scale.set(rx*.96,12,rz*.96)
