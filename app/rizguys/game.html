@@ -232,6 +232,11 @@ button,.panel{border-radius:10px;border-width:2px;box-shadow:0 3px 0 #101929,0 7
 #closet .line{margin:9px 0;font-size:13px}.cycle button{height:24px}.cycle{font-size:12px}.studio .chip{width:21px}.orbitTools button{padding:0 9px;font-size:12px}
 }
 .jimtalk{text-align:left;padding:25px;border-radius:24px;background:#fffdf6;max-width:490px}.buddy{display:flex;gap:17px;align-items:center}.buddy img{width:92px;height:92px;object-fit:cover;border-radius:50%;border:4px solid #ffbe36}.buddy h2{margin:0;font-size:32px}.buddy small{color:#596378;letter-spacing:.1em}.jimtalk p{font-size:18px;font-weight:500}.brief{background:#e1eafa;padding:14px;border-radius:14px;margin-bottom:22px}.jimtalk button{font-size:15px;padding:12px}
+.familyNotice{font:500 12px/1.4 'Segoe UI',Arial,sans-serif;letter-spacing:normal;color:#46586d;text-align:left;border-top:1px solid #24395426;margin:16px auto 0;padding:12px 0 0;max-width:660px}
+#start .familyNotice{background:#0b1b31e8;border-radius:12px;padding:10px 15px;color:#f1f5fd;text-align:center;border:0;margin:8px auto}
+#start{pointer-events:auto;touch-action:pan-y;box-sizing:border-box;padding-bottom:10px}
+#start .cards{margin:3.5vh 0}
+@media(max-width:600px),(max-height:600px){.familyNotice{font-size:11px;margin-top:10px;padding-top:8px}}
 </style>
 <svg id="sky" viewBox="0 0 1440 850" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -280,6 +285,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
 </script><canvas id="gl" hidden></canvas><canvas id="map" hidden></canvas><main id="ui"></main>
 <script>
+const familyNotice='<footer class="familyNotice">Rizguys is an independent, noncommercial family game created for fun and learning. It is not affiliated with or endorsed by any third-party game publisher.</footer>'
 const $=id=>document.getElementById(id),ui=$('ui'),canvas=$('map'),sky=$('sky')
 let ctx=canvas.getContext('2d')
 let seed=413,rand=()=>((seed=seed*16807%2147483647)/2147483647)
@@ -301,7 +307,35 @@ let arm=p('M72 147C17 173 6 97 33 111Q45 121 30 126','none',16)+p('M72 147C17 17
 return both(arm+o(85,182,17,12,leaf))+p('M112 88Q119 55 101 41L128 33Q141 48 128 85','#489749')+p('M124 65Q147 20 183 43Q165 79 124 65',leaf)+p('M131 62L160 49','none',3)+both(o(89,123,47,56,'#f26a1d'))+o(120,123,52,62,orange)+p('M51 141Q121 190 187 141Q175 183 145 173Q121 191 94 174Q61 179 51 141','#e95816',0)+p('M85 88Q94 74 108 75M59 109L64 101','none',8).replace('<path','<path stroke="#ffda69"')+face(120,119,33)
 }
 function turtle(){
-return p('M169 151Q204 159 222 134Q221 176 174 174',mint)+o(166,177,20,16,mint)+o(90,179,18,14,mint)+p('M71 148Q63 77 123 65Q192 49 203 150Z','#258c83')+p('M82 122L118 79L152 76L180 110L157 145L112 148Z','#49ba93')+p('M89 89L88 55L117 74M125 71L145 36L159 74M169 84L201 68L193 106M185 118L215 111L200 143',cream)+o(133,155,69,29,cream)+p('M77 148Q134 160 202 135Q218 144 204 155Q135 178 80 163Z','#fff2ba')+o(138,178,20,17,mint)+o(74,127,50,45,mint)+p('M37 108Q44 97 58 96','none',7).replace('<path','<path stroke="#baffdd"')+face(68,123,23)
+ let skin='#57c5a4',teal='#27f1df',rim='#613827'
+ let shell=p('M57 142Q54 65 138 58Q206 58 211 146Z','#ac4628')+
+ p('M75 104L97 76L128 83L140 117L111 146L77 132ZM140 117L167 85L198 100L207 139L175 150Z','#ef712b')+
+ p('M84 89L83 43L114 77ZM114 68L136 17L155 66ZM159 78L201 42L190 99ZM193 112L230 96L208 137Z',teal)+
+ p('M57 137Q141 157 215 128L214 150Q139 183 55 154Z',rim)+p('M67 146Q142 165 209 139','none',6).replace('<path','<path stroke="'+teal+'"')
+ return p('M178 151L228 134L199 169L170 174Z',skin)+o(168,177,20,16,skin)+o(78,177,19,15,skin)+shell+
+ o(130,178,20,17,skin)+o(61,130,45,41,skin)+p('M24 107L60 90L94 106L61 116Z','#147673')+p('M51 102L61 93L72 102L61 111Z',teal,2)+face(61,129,21)
+}
+function plumiri(){
+ let plum='#8653bf',rose='#ff8fb0'
+ return both(o(99,180,16,10,'#ffac45')+p('M82 127Q8 116 18 48Q43 83 73 73L63 49Q101 63 97 122Z',rose)+p('M73 129Q19 119 24 87L67 99L56 82L94 100Z','#63429a'))+
+ o(120,137,44,42,plum)+p('M93 133L120 151L147 133L120 170Z','#ffe4b9',2)+
+ p('M98 69Q81 19 120 14Q111 41 131 44Q146 21 165 28Q162 54 138 70Z',rose)+
+ o(120,98,50,46,plum)+both(p('M114 90Q100 66 66 89Q71 131 112 112Z','#ffd5e6',2)+o(96,97,7,11,ink,0)+o(94,94,3,3,'white',0))+
+ p('M105 111L120 102L135 111L120 134Z','#ffaf38')
+}
+function morelCap(){
+ let stem='#92d097'
+ let cap=p('M62 109Q51 90 74 59Q93 4 123 14Q161 12 172 57Q194 95 170 111Q123 130 62 109Z','#f5ad44')
+ for(let [x,y,r] of [[119,33,11],[97,55,12],[141,55,13],[119,76,15],[83,84,12],[155,85,12],[100,99,10],[137,101,9]])cap+=p('M'+x+' '+(y-r)+'l'+r+' '+r+' -'+r+' '+r+' -'+r+' -'+r+'Z','#92441e',2)
+ return both(p('M84 162Q38 174 32 121Q71 126 84 162Z','#408467')+o(94,178,20,14,stem))+o(120,134,50,46,stem)+face(120,136,22)+cap
+}
+function coilCat(){
+ let c='#344377',a='#37eada'
+ return p('M157 165Q215 198 212 120L195 102L183 125L191 134Q199 158 158 144Z',c)+o(198,92,22,22,'#ff9440')+o(198,92,10,10,a)+
+ both(o(93,175,19,15,c)+p('M58 109L54 38L100 76Z',c)+p('M65 83L65 60L85 78Z',a,2))+
+ o(120,130,63,49,c)+o(120,110,62,49,c)+
+ both(p('M75 111L46 102L58 120L30 128L75 133Z',a)+o(94,109,10,13,a,0)+o(94,110,5,8,ink,0))+
+ p('M110 130L120 139L130 130Z','#ffa84e')+p('M115 75L102 47L126 19L136 43L125 57L142 71L120 92Z','#ff9440')
 }
 function critter(c,k){
 let ear=[p('M57 104Q26 9 63 39Q97 59 100 91',c)+p('M64 84L55 52L81 78','#ffada6',0),o(67,83,26,26,c)+o(67,83,14,14,cream,0),p('M85 86Q33 -1 77 25Q102 39 107 87',c),p('M52 131Q-4 63 23 146Q28 165 57 164',cream)][k%4]
@@ -309,10 +343,10 @@ return (k%4===0?p('M151 161Q192 157 181 91Q236 128 206 162Q193 184 159 176',c)+p
 }
 let dex=[
 ['Rinjedo','Pumpkin Shot',30,'#ffcf89',pumpkin()],
-['Spinner','Flip',30,'#95e6d8',turtle()],
+['Spinner','Flip',30,'#aff9e9',turtle()],
 ['Flickit','Ember Pounce',32,'#ffb8b3',critter('#ff7456',0)],
 ['Bunbud','Petal Hop',22,'#fbceda',critter('#f695bd',2)],
-['Pipuff','Gust',24,'#c7edff',critter('#76c0ff',3)],
+['Plumiri','Feather Vortex',24,'#dbc8ff',plumiri()],
 ['Mochi','Honey Hug',25,'#ffdd9e',critter('#c88559',1)],
 ['Lunip','Moon Kick',33,'#e2caff',critter('#ad8df2',2)],
 ['Bramble','Briar Bite',34,'#bdf1ad',critter('#7cc74b',0)],
@@ -375,11 +409,11 @@ function animal(k,c,a){
  return back+feet+body+ears+eyes+front+([1,10].includes(k)?'':mark)
 }
 const species=[
-['Whiskit','Alley Dash','ffaf56','fff1c0'],['Hopdrop','Bubble Pop','90d853','ffce39'],['Owlett','Feather Toss','b47a59','ffe7b7'],['Echo','Sonic Squeak','8462bd','e4a4ff'],['Biscuit','Paw Punch','ffce88','ad633a'],['Nectar','Pollen Swirl','ffbb42','ff84bc'],['Thistle','Thorn Roll','a1d55d','366f57'],['Acorn','Antler Tap','d8844c','ffd87e'],['Chilly','Ice Slide','588dcb','ffbf44'],['Blaze','Fire Breath','ff6956','ffdb66'],['Morel','Spore Puff','ffdfa6','d74f47'],
-['Volt','Spark Claw','ffdb39','f48827'],['Splash','Pond Kick','54c6e2','fff693'],['Hootsie','Star Glare','a48ef0','f5dbff'],['Berrybat','Berry Bomb','e7568c','6e448a'],['Scout','Mud Splash','f1e1bf','604949'],['Frostwing','Snow Dust','b2f6ff','678fea'],['Boulder','Rock Roll','afa99b','576282'],['Willow','Leaf Storm','8ed986','ffe8ba'],['Puddle','Wave Crash','41bdaa','ffe488'],['Skyro','Cloud Burst','6abdf5','e9faff'],['Mintcap','Moss Mist','acf6cd','369a8a'],
-['Shadow','Night Leap','7773ab','f5b6fa'],['Peaches','Peach Pop','ff99a2','fff2aa'],['Snowl','Frost Peck','bddff4','fffdf3'],['Dusk','Dusk Dive','434c82','7999ef'],['Patch','Tail Whip','ffa673','863c5e'],['Saffron','Sunbeam','ffcb68','ea6331'],['Cinder','Coal Spin','ed7e4e','994c4d'],['Fern','Seed Toss','93cca9','4c9860'],['Pebble','Stone Skip','737a93','ffa54c'],['Orchid','Violet Flame','b56be7','ffbad6'],['Glowcap','Glow Beam','fff584','8460cf'],
+['Whiskit','Alley Dash','ffaf56','fff1c0'],['Hopdrop','Bubble Pop','90d853','ffce39'],['Owlett','Feather Toss','b47a59','ffe7b7'],['Echo','Sonic Squeak','8462bd','e4a4ff'],['Biscuit','Paw Punch','ffce88','ad633a'],['Nectar','Pollen Swirl','ffbb42','ff84bc'],['Thistle','Thorn Roll','a1d55d','366f57'],['Acorn','Antler Tap','d8844c','ffd87e'],['Chilly','Ice Slide','588dcb','ffbf44'],['Blaze','Fire Breath','ff6956','ffdb66'],['Morel','Spore Puff','92d097','e79732'],
+['Volt','Spark Claw','344377','37eada'],['Splash','Pond Kick','54c6e2','fff693'],['Hootsie','Star Glare','a48ef0','f5dbff'],['Berrybat','Berry Bomb','e7568c','6e448a'],['Scout','Mud Splash','f1e1bf','604949'],['Frostwing','Snow Dust','b2f6ff','678fea'],['Boulder','Rock Roll','afa99b','576282'],['Willow','Canopy Fury','8ed986','ffe8ba'],['Puddle','Ocean Breaker','41bdaa','ffe488'],['Skyro','Cloud Burst','6abdf5','e9faff'],['Mintcap','Moss Mist','acf6cd','369a8a'],
+['Shadow','Night Leap','7773ab','f5b6fa'],['Peaches','Peach Pop','ff99a2','fff2aa'],['Snowl','Frost Peck','bddff4','fffdf3'],['Dusk','Dusk Dive','434c82','7999ef'],['Patch','Tail Tornado','ffa673','863c5e'],['Saffron','Sunbeam','ffcb68','ea6331'],['Cinder','Coal Spin','ed7e4e','994c4d'],['Fern','Seed Toss','93cca9','4c9860'],['Pebble','Stone Skip','737a93','ffa54c'],['Orchid','Violet Flame','b56be7','ffbad6'],['Glowcap','Glow Beam','fff584','8460cf'],
 ['Royalpaw','Crown Strike','8f99ed','ffd750'],['Boggy','Bog Blast','7fba74','fca559'],['Solara','Dawn Flare','f3a24c','ffe199'],['Ruby','Crystal Cry','f5756e','9c4574'],['Comet','Meteor Dash','6fc9ee','394f89'],['Aurora','Rainbow Gust','d594ed','67e3db'],['Quartz','Prism Roll','efaffb','866bb5'],['Maple','Amber Charge','df7042','ffdb65']]
-species.forEach(([n,m,c,a],j)=>dex.push([n,m,25+(j*7)%12,'#'+a,animal(j%11,'#'+c,'#'+a)]))
+species.forEach(([n,m,c,a],j)=>dex.push([n,m,25+(j*7)%12,'#'+a,j===10?morelCap():j===11?coilCat():animal(j%11,'#'+c,'#'+a)]))
 
 const isBoss=i=>(i>=50&&i<60)||(i>=110&&i<115)
 const bossIndex=i=>i>=110?i-100:i-50,bossId=j=>j>=10?100+j:50+j
@@ -393,7 +427,7 @@ for(let j=0;j<50;j++){
  let i=60+j,k=Math.floor(j/10),a=tones[k],c=['#4780cd','#ec5975','#814ece','#11999e','#373074'][k]
  if(j%3===1)[a,c]=[c,a]
  if(j%3===2)c=['#d6e6fe','#ffba46','#ecb3ff','#387acb','#a247b6'][k]
- let move=['Moon','Solar','Star','Volt','Void'][k]+' '+['Fang','Flash','Wave','Kick','Claw','Burst','Spin','Wing','Shell','Beam'][j%10]
+ let move=j===19?'Sunburst Ray':['Moon','Solar','Star','Volt','Void'][k]+' '+['Fang','Flash','Wave','Kick','Claw','Burst','Spin','Wing','Shell','Beam'][j%10]
  let body=animal((i-9)%11,c,a)+o(120,38,56,12,'none',5).replace('<ellipse','<ellipse style="stroke:'+a+'"')+o(170,34,8,8,a)
  dex[i]=[cosmicNames[j],move,38+j*7%17,a,body]
  species[i-9]=[cosmicNames[j],move,c.slice(1),a.slice(1)]
@@ -418,7 +452,7 @@ function collection(){
  let places=i>=60?zones[planetOf(i)]:[...new Set(earthWild.filter(a=>a.i===i).map(a=>inCity(a.x,a.y)?'City':'Forest'))].join(' / ')
  return btn('<div style="background:'+c+'66;border-radius:12px">'+artwork(i)+'</div>'+n+'<br><small>'+(owned?(evolved(i)?'★ '+dex[i][0]+'<br>':'Evolves next level<br>')+m+' · '+d:'Track · '+places)+'</small>',owned?'lead('+i+')':'track('+i+')').replace('<button','<button style="background:'+(s.lead===i?'#ffda57':owned?'#d7f8c5':'#fff9ed')+'"')
  })
- ui.innerHTML='<div class="panel modal book"><div class="row"><h2>Collection '+regularCount()+'/50 • Space '+spaceCount()+'/50 • Bosses '+bossCount()+'/15</h2>'+(engine?btn('3D viewer','inspect3D(s.lead)'):'')+btn('Back','explore()')+'</div><p>Level '+level()+' • '+s.caught+' catches<br>Pick a teammate to lead, or track a missing Rizguy.</p><div class="grid">'+bosses.map((b,j)=>bossCard(j)).join('')+s.team.filter(i=>!isBoss(i)).map(i=>cards[i]).join('')+cards.filter((c,i)=>!s.team.includes(i)).join('')+'</div>'+'<div class="row">'+btn('Edit trainer','creator(true)','big')+btn('New game','resetGame()')+'</div>'+'</div>'+speaker()
+ ui.innerHTML='<div class="panel modal book"><div class="row"><h2>Collection '+regularCount()+'/50 • Space '+spaceCount()+'/50 • Bosses '+bossCount()+'/15</h2>'+(engine?btn('3D viewer','inspect3D(s.lead)'):'')+btn('Back','explore()')+'</div><p>Level '+level()+' • '+s.caught+' catches<br>Pick a teammate to lead, or track a missing Rizguy.</p><div class="grid">'+bosses.map((b,j)=>bossCard(j)).join('')+s.team.filter(i=>!isBoss(i)).map(i=>cards[i]).join('')+cards.filter((c,i)=>!s.team.includes(i)).join('')+'</div>'+'<div class="row">'+btn('Edit trainer','creator(true)','big')+btn('New game','resetGame()')+'</div>'+familyNotice+'</div>'+speaker()
 }
 
 dex.forEach((d,i)=>{
@@ -436,8 +470,8 @@ const sprites=dex.map((a,i)=>{let im=new Image();im.src='data:image/svg+xml;char
 const evolutions=[
 ['Rinjagon','Harvest Cannon'],['Spinquake','Shell Quake'],['Flarelynx','Blazing Rush'],['Bloomhare','Rose Cyclone'],['Stratowing','Storm Dive'],['Honeyclaw','Amber Slam'],['Lunarush','Lunar Burst'],['Briarwolf','Forest Frenzy'],['Sunflare','Solar Storm'],
 ['Whisklash','Razor Rush'],['Ripplord','Tidal Leap'],['Talonight','Midnight Gale'],['Sonarion','Echo Pulse'],['Crumblejaw','Crunch Charge'],['Nectarose','Petal Flurry'],['Thornback','Spine Barrage'],['Oakheart','Timber Crash'],['Glacipin','Iceberg Break'],['Blazewyrm','Lava Breath'],['Morchella','Spore Storm'],
-['Voltrike','Thunder Fang'],['Torrentoad','Waterfall Kick'],['Astrowl','Comet Ray'],['Vampberry','Crimson Burst'],['Trailfang','Boulder Dash'],['Iceveil','Glacier Wind'],['Granitus','Rock Avalanche'],['Willowind','Canopy Crash'],['Breaker','Riptide'],['Skyrake','Thunder Roar'],['Mintspire','Root Crush'],
-['Nightclaw','Phantom Pounce'],['Orchardia','Orchard Blitz'],['Blizzowl','Blizzard Wing'],['Duskveil','Nightfall'],['Patchguard','Iron Tackle'],['Solstice','Sun Lance'],['Cinderock','Magma Roll'],['Fernhart','Vine Surge'],['Slatefin','Stone Barrage'],['Orchidrake','Dragon Pulse'],['Glowspire','Nova Beam'],
+['Voltrike','Voltage Chomp'],['Torrentoad','Waterfall Kick'],['Astrowl','Comet Ray'],['Vampberry','Crimson Burst'],['Trailfang','Boulder Dash'],['Iceveil','Glacier Wind'],['Granitus','Rock Avalanche'],['Willowind','Canopy Crash'],['Breaker','Riptide'],['Skyrake','Thunder Roar'],['Mintspire','Root Crush'],
+['Nightclaw','Phantom Pounce'],['Orchardia','Orchard Blitz'],['Blizzowl','Blizzard Wing'],['Duskveil','Nightfall'],['Patchguard','Iron Tackle'],['Solstice','Sun Lance'],['Cinderock','Magma Roll'],['Fernhart','Vine Surge'],['Slatefin','Stone Barrage'],['Orchidrake','Draconic Echo'],['Glowspire','Nova Beam'],
 ['Regalion','Royal Decree'],['Marshlord','Swamp Surge'],['Solstice Owl','Daybreak'],['Rubystorm','Gem Shower'],['Cosmohound','Starfall'],['Auroray','Polar Lights'],['Quartzite','Prism Blast'],['Maplehorn','Autumn Gale']
 ].map(([n,m],i)=>[n,m,dex[i][2]+15+i%6])
 cosmicEvos.forEach((n,j)=>{let i=60+j;evolutions[i]=[n,['Glacier','Sun','Nova','Thunder','Eclipse'][Math.floor(j/10)]+' '+['Surge','Crash','Storm','Spiral','Bite','Strike','Flare','Blast','Sword','Pulse'][j%10],dex[i][2]+25]})
@@ -462,6 +496,7 @@ function grownArt(i){
  ][k]
  let crest=[p('M96 76L84 39L110 52L120 21L132 52L156 39L144 76Z',a),p('M120 84L99 56L120 16L141 56Z',a)+p('M120 74L112 56L120 37L128 56Z',b,2),p('M120 80Q80 64 111 23L118 46L136 16Q159 55 120 80',a),both(p('M119 76Q74 65 82 33Q124 43 119 76',a))][Math.floor(i/13)%4]
  let collar=p('M77 163Q120 182 163 163L152 181L120 194L88 181Z',b,3)+p('M120 163L134 177L120 191L106 177Z',a,3)
+ if(i===4||i===19||i===20)crest=''
  if(i===1){crest=p('M90 65L112 15L126 53L152 9L164 55L205 28L187 83Z',a);collar=p('M131 123L146 96L161 123L146 141Z',a)}
  return art(i).replace(dex[i][4],both(shape)+dex[i][4]+crest+collar)
 }
@@ -649,7 +684,7 @@ function creator(existing=false,keep=false){
  if(!keep){draft={...defaults,...(existing?s.avatar:{})};turntable=-.31;closeUp=false}
  editing=existing;state='creator';keys={};target=null;resetMotion()
  sky.hidden=true;canvas.hidden=!!engine;ui.className='studio'
- ui.innerHTML='<div id="spinZone"></div><div class="wordmark"><svg viewBox="0 0 48 48"><path fill="#ffbd29" d="M4 43L18 5H46L39 23L29 27L39 43H25L15 25L12 43Z"/><path fill="#142946" d="M21 13H34L31 19H19Z"/></svg>RIZGUYS</div><div class="orbitTools"><button onclick="rotateHero()">'+glyph('M3 12a9 9 0 1 1 3 7M3 5v7h7')+' Rotate</button><button id="zoomHero" onclick="zoomHero()"></button></div><section id="closet"><header><div><div class="eyebrow"><i></i>'+(existing?'WARDROBE':'STEP 1 OF 2')+'</div><h1>'+(existing?'Edit trainer':'Create trainer')+'</h1></div><button class="iconBtn" onclick="shuffleLook()" title="Randomize" aria-label="Randomize">'+glyph('M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 3-2 4-4m4-6 3-2h4m-4-4 4 4-4 4')+'</button></header><div id="fields"></div><div class="barrow"><button class="iconBtn" title="'+(existing?'Cancel':'Reset')+'" onclick="'+(existing?'explore()':'creator(false)')+'">'+glyph(existing?'M6 6l12 12M6 18L18 6':'M3 12a9 9 0 1 1 3 7M3 5v7h7')+'</button><button class="primary" onclick="acceptLook()">'+(existing?'Save changes':'Choose partner')+glyph('M4 12h16m-6-6 6 6-6 6')+'</button></div></section>'
+ ui.innerHTML='<div id="spinZone"></div><div class="wordmark"><svg viewBox="0 0 48 48"><path fill="#ffbd29" d="M4 43L18 5H46L39 23L29 27L39 43H25L15 25L12 43Z"/><path fill="#142946" d="M21 13H34L31 19H19Z"/></svg>RIZGUYS</div><div class="orbitTools"><button onclick="rotateHero()">'+glyph('M3 12a9 9 0 1 1 3 7M3 5v7h7')+' Rotate</button><button id="zoomHero" onclick="zoomHero()"></button></div><section id="closet"><header><div><div class="eyebrow"><i></i>'+(existing?'WARDROBE':'STEP 1 OF 2')+'</div><h1>'+(existing?'Edit trainer':'Create trainer')+'</h1></div><button class="iconBtn" onclick="shuffleLook()" title="Randomize" aria-label="Randomize">'+glyph('M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 3-2 4-4m4-6 3-2h4m-4-4 4 4-4 4')+'</button></header><div id="fields"></div><div class="barrow"><button class="iconBtn" title="'+(existing?'Cancel':'Reset')+'" onclick="'+(existing?'explore()':'creator(false)')+'">'+glyph(existing?'M6 6l12 12M6 18L18 6':'M3 12a9 9 0 1 1 3 7M3 5v7h7')+'</button><button class="primary" onclick="acceptLook()">'+(existing?'Save changes':'Choose partner')+glyph('M4 12h16m-6-6 6 6-6 6')+'</button></div>'+familyNotice+'</section>'
  let dragX=null,zone=$('spinZone')
  zone.onpointerdown=e=>{dragX=e.clientX;zone.setPointerCapture(e.pointerId)}
  zone.onpointermove=e=>{if(dragX!==null){turntable+=(e.clientX-dragX)*.015;dragX=e.clientX;drawHero()}}
@@ -690,7 +725,7 @@ addEventListener('resize',()=>{if(state==='creator')drawHero()})
 
 function start(){ui.className='';
 state='start';sky.hidden=true;if(engine){canvas.hidden=true}else fieldBackdrop()
-ui.innerHTML='<section id="start"><svg class="logo" viewBox="0 0 540 140"><g text-anchor="middle" font-family="Arial Black,Segoe UI,sans-serif" font-weight="1000" font-size="110" stroke-linejoin="round">'+[ [115,19,ink],[108,17,ink],[108,6,'#fff6ae'],[108,0,''] ].map(([y,w,c])=>'<text x="270" y="'+y+'" textLength="492" lengthAdjust="spacingAndGlyphs" stroke="'+c+'" stroke-width="'+w+'" fill="#ffce2f">RIZGUYS</text>').join('')+'</g></svg><h1>Choose your partner</h1><div class="cards">'+dex.slice(0,3).map(([n,m,d,c],i)=>btn('<div class="art" style="--t:'+c+'">'+(engine?engine.thumb(i):art(i))+'</div><span class="check">'+(selected===i?'✓':'')+'</span><div class="name">'+n+'</div><div class="move" style="--t:'+c+'">'+m+' <span class="dmg">'+d+' DMG</span></div>','pick('+i+')','card'+(selected===i?' sel':''))).join('')+'</div>'+btn('Edit trainer','creator(false,true)','edit')+btn('Start adventure','begin();jimmyChat(true)','big')+'</section>'+speaker();if(engine)engine.renderStart()
+ui.innerHTML='<section id="start"><svg class="logo" viewBox="0 0 540 140"><g text-anchor="middle" font-family="Arial Black,Segoe UI,sans-serif" font-weight="1000" font-size="110" stroke-linejoin="round">'+[ [115,19,ink],[108,17,ink],[108,6,'#fff6ae'],[108,0,''] ].map(([y,w,c])=>'<text x="270" y="'+y+'" textLength="492" lengthAdjust="spacingAndGlyphs" stroke="'+c+'" stroke-width="'+w+'" fill="#ffce2f">RIZGUYS</text>').join('')+'</g></svg><h1>Choose your partner</h1><div class="cards">'+dex.slice(0,3).map(([n,m,d,c],i)=>btn('<div class="art" style="--t:'+c+'">'+(engine?engine.thumb(i):art(i))+'</div><span class="check">'+(selected===i?'✓':'')+'</span><div class="name">'+n+'</div><div class="move" style="--t:'+c+'">'+m+' <span class="dmg">'+d+' DMG</span></div>','pick('+i+')','card'+(selected===i?' sel':''))).join('')+'</div>'+btn('Edit trainer','creator(false,true)','edit')+btn('Start adventure','begin();jimmyChat(true)','big')+familyNotice+'</section>'+speaker();if(engine)engine.renderStart()
 }
 function pick(i){selected=i;beep(410+i*90);start()}
 const key='wildflower-rizguys-1'
@@ -1609,7 +1644,7 @@ function bossCard(j){
  return btn(artwork(i)+form(i)[0]+'<br><small>'+(owned?(evolved(i)?'★ '+name+'<br>':'Evolves next level<br>')+health+' HP • '+form(i)[2]+' DMG<br>'+form(i)[1]:j>=10?'Track · '+zones[j-10]:'Challenge in League')+'</small>',owned?'lead('+i+')':j>=10?'track('+i+')':'challenge('+(5+j)+')').replace('<button','<button style="background:'+(s.lead===i?'#ffda57':owned?'#e7dfff':'#d7dbe2')+'"')
 }
 const rivals=[['Mia',3],['Leo',5],['Zane',1],['Sky',2],['Nova',8]]
-const cars=[['City Mini',200,'#47cef6',385],['Lamborghini',500,'#d4fa38',510],['McLaren',700,'#ff792d',570],['Trail Rover',350,'#65bf8a',430],['Vortex GT',950,'#b994ff',620],['Apex Racer',1400,'#fa456c',680]]
+const cars=[['City Mini',200,'#47cef6',385],['Velocir',500,'#d4fa38',510],['Apexion',700,'#ff792d',570],['Trail Rover',350,'#65bf8a',430],['Vortex GT',950,'#b994ff',620],['Apex Racer',1400,'#fa456c',680]]
 function vehicle(i,rear=false){
  const c=cars[i][2],edge='#0b1320',wing=[1,3,5].includes(i),angular=[1,4,5].includes(i)
  const id='body'+i+(rear?'r':'s'),paint='url(#'+id+')',glass='url(#'+id+'g)'
@@ -2307,7 +2342,7 @@ function monster(i,e=false){
  return cached('m'+i+e,g=>{
  if(isBoss(i)){bossModel(g,bossIndex(i),e);return}
  const k=i>=9?(i-9)%11:[-1,-2,0,11,8,4,11,0,2][i]
- const c=i>=9?'#'+species[i-9][2]:['#ff831a','#4cccb8','#ff7046','#ff8fb5','#73baff','#bb754a','#a78cf2','#67c941','#ffb829'][i]
+ const c=i>=9?'#'+species[i-9][2]:['#ff831a','#57c5a4','#ff7046','#ff8fb5','#8653bf','#bb754a','#a78cf2','#67c941','#ffb829'][i]
  const a=i>=9?'#'+species[i-9][3]:ivory
  if(i===0){
  for(let j=0;j<9;j++){
@@ -2324,17 +2359,66 @@ function monster(i,e=false){
  })
  eyes(g,30,22.7,11)
  }else if(i===1){
+ let gem='#28f4df'
  ball(g,0,17,-4,25,14,24,'#ffdc93')
- ball(g,0,22,-6,25,20,24,'#13766b')
- ball(g,0,19,-5,27,4,26,ivory)
+ ball(g,0,22,-6,25,20,24,'#a83d24')
+ ball(g,0,20,-5,28,5,27,'#603328')
+ ball(g,0,20,-5,29,2,28,gem)
  for(let j=0;j<8;j++){
  let q=j*pi/4,x=Math.sin(q),z=Math.cos(q)
- low(g,17*x,32,16*z-6,9,7,9,'#26ab82')
- rod(g,[17*x,34,16*z-6],[26*x,45,25*z-6],5.6,ivory,0)
+ low(g,17*x,32,16*z-6,10,8,10,j%2?'#ed702f':'#d65023')
+ rod(g,[17*x,34,16*z-6],[32*x,50,32*z-9],6.8,gem,0,5)
  }
- tube(g,0,47,-6,7,17,ivory,0)
- bothSides(d=>{for(let z of [-17,10])ball(g,d*17,8,z,9,8,10,c)})
+ rod(g,[0,36,-6],[0,61,-9],10,gem,0,5)
+ bothSides(d=>{for(let z of [-17,10])ball(g,d*18,8,z,9,8,10,c)})
  ball(g,0,24,21,18,16,16,c);eyes(g,26,34.6,8,3)
+ low(g,0,36,29,13,4,6,'#146d6c');low(g,0,36,34,4,4,3,gem)
+ }else if(i===4){
+ let rose='#ff8fb0',honey='#ffac45'
+ ball(g,0,21,0,16,17,14,c)
+ ball(g,0,39,3,21,18,18,c)
+ bothSides(d=>{
+ ball(g,d*8,5,2,7,5,10,honey)
+ for(let j=0;j<3;j++){
+ let wing=ball(g,d*(21+j*4),27+j*3,-5-j*3,6,19,5,j===1?'#63429a':rose)
+ wing.rotation.z=-d*(.96-j*.2)
+ }
+ ball(g,d*9,40,18,10,9,4,'#ffd5e6').rotation.z=d*.33
+ ball(g,d*9,40,22,3.3,5,2,navy)
+ ball(g,d*9-1,42,23.7,1,1,1,'#ffffff')
+ rod(g,[0,14,13],[d*10,21,10],2,ivory)
+ })
+ rod(g,[0,35,18],[0,29,34],5,honey,.05,6)
+ for(let j=-1;j<=1;j++)ball(g,j*6,57-Math.abs(j)*3,-2,4,13,4,rose).rotation.x=-.68
+ }else if(i===19){
+ ball(g,0,23,0,18,23,16,c);eyes(g,25,15,8,3.1)
+ bothSides(d=>{
+ ball(g,d*9,5,4,8,5,9,c)
+ ball(g,d*19,16,0,5,14,7,'#378364').rotation.z=-d*.8
+ })
+ low(g,0,50,0,21,25,20,'#ffb643')
+ for(let j=0;j<3;j++)for(let k=0;k<8;k++){
+ let q=(k+j*.5)*pi/4,r=[18,19.6,16][j]
+ let pit=low(g,r*Math.sin(q),42+j*11,r*Math.cos(q),4.8,6.5,2.8,'#90421d')
+ pit.rotation.y=q;pit.rotation.x=(j-1)*-.39
+ }
+ low(g,0,73,0,6,2.5,6,'#954621')
+ }else if(i===20){
+ let copper='#ff9246'
+ ball(g,0,21,0,18,18,16,c);ball(g,0,40,3,23,18,17,c)
+ bothSides(d=>{
+ ball(g,d*11,6,4,9,6,10,c)
+ ball(g,d*17,21,4,6,11,7,c)
+ rod(g,[d*13,50,1],[d*23,65,-2],10,c,0,5)
+ rod(g,[d*14,51,7],[d*22,62,2],5,a,0,4)
+ ball(g,d*9,40,19,5,6,3,a);ball(g,d*9,40,22,2,4,1,navy)
+ for(let j=0;j<2;j++)rod(g,[d*16,34+j*4,14],[d*(33-j*4),34+j*7,14],3,a,0,4)
+ })
+ low(g,0,32,19,4,2,3,copper)
+ low(g,0,55,13,6,8,5,copper)
+ rod(g,[0,15,-10],[15,14,-25],4,c)
+ rod(g,[15,14,-25],[31,33,-21],4,c)
+ ring(g,32,43,-21,10,copper);ball(g,32,43,-21,5,5,5,a)
  }else{
  let bird=k===2||k===8
  bothSides(d=>{
@@ -2401,7 +2485,7 @@ function monster(i,e=false){
  if(![1,2,8,10].includes(k))low(g,0,50,19,4,5,2,a)
  }
  if(e){
- let accent=[gold,flash,'#ff7953','#b0ff54','#ec98ff'][i%5],y=i===1?37:i===0?52:58
+ let accent=[gold,flash,'#ff7953','#b0ff54','#ec98ff'][i%5],y=i===19?73:i===1?37:i===0?52:58
  bothSides(d=>{
  for(let j=0;j<3;j++){
  let feather=low(g,d*(24+j*3),24+j*8,-13,7,18,5,j===1?accent:gold)
@@ -2411,7 +2495,7 @@ function monster(i,e=false){
  tube(g,0,y,1,12,6,gold,1.12)
  for(let j=0;j<7;j++)tube(g,10*Math.sin(j*2*pi/7),y+6,1+10*Math.cos(j*2*pi/7),4,11,gold,0,5)
  low(g,0,y+4,13,3,4,3,accent)
- low(g,0,17,i===1?35:20,6,7,4,accent)
+ low(g,0,i===19?10:17,i===1?35:i===19?14:20,6,i===19?4:7,4,accent)
  }
  })
 }
@@ -2964,12 +3048,14 @@ function effectType(name){
  [/Judgment|Empire/,'royal','#ffd52b','#ff5032'],
  [/Flame|Fire|Ember|Inferno|Flare|Blaz|Magma|Volcano|Coal|Lava/,'flame','#ff591c','#ffd846'],
  [/Ice|Snow|Glaci|Frost|Blizzard|Crystal|Prism/,'ice','#71d9ff','#ecfdff'],
+ [/Canopy Fury/,'arc','#ffc42e','#fffec0'],
  [/Storm|Thunder|Spark|Volt|Ray|Beam|Solar|Sun|Nova|Dawn/,'arc','#ffc42e','#fffec0'],
- [/Wave|Bubble|Water|Pond|Splash|Rip|Marsh|Swamp|Tidal/,'water','#2282ff','#5df6ff'],
+ [/Ocean Breaker|Wave|Bubble|Water|Pond|Splash|Rip|Marsh|Swamp|Tidal/,'water','#2282ff','#5df6ff'],
  [/Thorn|Leaf|Spore|Petal|Pollen|Vine|Root|Briar|Forest|Seed|Moss|Autumn/,'leaf','#63d245','#fff27e'],
  [/Claw|Slash|Talon|Bite|Fang|Razor|Punch|Peck/,'slash','#fb655c','#fff8d3'],
+ [/Draconic Echo/,'dash','#ffae3d','#fff5ae'],
  [/Rock|Stone|Boulder|Mud|Timber/,'stone','#aa6741','#ffca7a'],
- [/Gust|Wing|Wind|Gale|Echo|Cry|Sonic|Cloud/,'wind','#52e9e9','#ffffff']]
+ [/Feather Vortex|Gust|Wing|Wind|Gale|Echo|Cry|Sonic|Cloud/,'wind','#52e9e9','#ffffff']]
  return (specs.find(a=>a[0].test(name))||[null,'dash','#ffae3d','#fff5ae']).slice(1)
 }
 function strike(side,move,power=false){
