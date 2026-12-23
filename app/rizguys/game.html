@@ -474,7 +474,97 @@ function reveal(){
 
 let pin=null
 const avenues=['9th Ave','8th Ave','Broadway','7th Ave','6th Ave'],lanes=['50th St','46th St','42nd St','38th St','34th St']
+const beacon={x:-2300,z:38500,rx:4800,rz:20*1840*1580/(Math.PI*4800)}
+const islandRadius=(x,y)=>Math.hypot((x-beacon.x)/beacon.rx,(y-beacon.z)/beacon.rz)
+const isleBosses=[
+ ['Briarhorn','Thornquake',116,-3320,1130,'#bfff56'],
+ ['Petalisk','Bloom Fang',132,-1770,2110,'#ff84bc'],
+ ['Solray','Solar Lash',138,1860,2370,'#ffb533'],
+ ['Riptusk','Tidal Crush',148,3360,920,'#33f5ff'],
+ ['Rustwing','Ember Gale',154,-3100,-1240,'#ff742d'],
+ ['Cindermane','Ashfall',164,-1560,-2580,'#ff4934'],
+ ['Frostjaw','Glacier Split',175,2280,-2010,'#a6ddff'],
+ ['Pyroclast','Caldera Blast',220,0,0,'#ff500d']
+]
+const locals=['Finn','Nia','Bo','Jules','Emi','Leo','Mira','Sol','Ari','Kaiya'].map((name,j)=>({name,x:beacon.x+(j%2?1:-1)*(j<2?112:322),y:beacon.z+3010-Math.floor(j/2)*167}))
+const giants=isleBosses.map(([name,move,power,x,y],j)=>({i:50+j,beacon:j,x:x+beacon.x,y:y+beacon.z,until:0}))
+const season=(x,y)=>y>beacon.z?(x<beacon.x?'Spring':'Summer'):(x<beacon.x?'Autumn':'Winter')
+const doneDex=()=>s.team.length>=115&&Array.from({length:115},(_,i)=>i).every(i=>s.team.includes(i))
+const erupting=()=>s.fallen.length===7&&!s.savedIsland
+let movie=null
+function storyBox(name,line,label,action){
+ movie=null;keys={};target=null;state='menu';ui.className=''
+ ui.innerHTML='<div class="panel modal" style="max-width:490px;align-self:end;margin-bottom:6vh"><h2>'+name+'</h2><p>'+line+'</p>'+btn(label,action,'big')+'</div>'
+}
+function sceneStart(kind){
+ keys={};target=null;resetMotion();s.car=-1
+ movie={kind,start:performance.now(),u:0};engine?.street()
+ ui.innerHTML='<div id="district" hidden></div><div id="notice" class="panel">'+({ticket:'Jimmy is coming your way!',town:'Tidefall • Population 10',climb:'Jimmy • Stay close! The mountain is waking up!',sail:'All aboard • Next stop, Beacon Island'})[kind]+'</div>'
+}
+function storyTick(t){
+ if(!movie){
+ if(!s.ticket&&doneDex()){tracking=-1;pin=null;sceneStart('ticket')}
+ else if(s.island&&!s.pact)sceneStart('town')
+ else if(s.island&&erupting()&&!s.summit){s.x=beacon.x;s.y=beacon.z+1670;sceneStart('climb')}
+ else return false
+ }
+ let {kind,start}=movie,u=movie.u=clamp((t-start)/(kind==='climb'?5600:kind==='sail'?2600:1850),0,1)
+ if(kind==='climb'){s.x=beacon.x;s.y=beacon.z+1670-1390*Math.min(1,u*1.3);engine?.walk(0,-1);mot.phase=u*65;mot.weight=1}
+ draw(t,kind==='climb')
+ if(u<1)return true
+ movie=null
+ if(kind==='ticket')storyBox('Jimmy • Boat ticket','All 115! You actually caught every Rizguy. Here’s your boat ticket. Meet me at the shore. Our ship leaves from Atlantic Beach.','Take the ticket','s.ticket=true;save();explore()')
+ if(kind==='sail')islandTrip()
+ if(kind==='town')storyBox('Finn • Tidefall','Will you be willing to stop the 7 bosses roaming the land? They’ve driven everyone indoors. There are only ten of us left.','I’ll help','s.pact=true;save();explore();atlas()')
+ if(kind==='climb'){s.summit=true;save();storyBox('Jimmy • The crater','Pyroclast is breaking through! I’ll send Spinner in beside you. Every time you attack, I’ll hit it too.','Fight together','islandFight(7)')}
+ return true
+}
+function boardShip(){
+ if(!s.ticket||s.space||s.island||Math.hypot(s.x+1380,s.y-6750)>250)return
+ sceneStart('sail')
+}
+function islandTrip(){
+ if(!s.ticket)return
+ s.island=true;s.space=false;s.car=-1;s.x=beacon.x;s.y=beacon.z+3300;pin=null;tracking=-1;engine?.street();save();explore()
+}
+function islandFight(j){
+ if(!s.island||!s.pact||s.fallen.includes(j)||j===7&&(!s.summit||!erupting()))return
+ battle(giants[j])
+}
+function islandWin(j){
+ if(j===7)s.savedIsland=true
+ else addOnce(s.fallen,j)
+ s.bonus+=2;save();beep(920)
+ storyBox(j===7?'Beacon Island saved!':isleBosses[j][0]+' defeated',j===7?'Jimmy grins. “That last hit was ours together.” The lava cools. All ten people in Tidefall are safe.':erupting()?'The ground cracks beneath you. The dormant volcano has erupted! Jimmy grabs your arm. “We have to reach the summit!”':s.fallen.length+' of 7 bosses stopped. Open the island map to find the next one.',j===7?'Return to town':erupting()?'Follow Jimmy':'Keep exploring',j===7?'islandTrip()':'explore()')
+}
+function islandMap(){
+ state='menu';keys={};target=null
+ let map='<svg viewBox="-5200 -4200 10400 8400" style="width:100%;max-height:46vh;background:#24668b;border-radius:16px"><clipPath id="land"><ellipse rx="4800" ry="'+beacon.rz+'"/></clipPath><g clip-path="url(#land)"><path fill="#bc6631" d="M-4800 -3900H0V0H-4800Z"/><path fill="#9dc7e7" d="M0 -3900H4800V0H0Z"/><path fill="#79af61" d="M-4800 0H0V3900H-4800Z"/><path fill="#e7c266" d="M0 0H4800V3900H0Z"/><circle r="1300" fill="#644d46"/><circle r="540" fill="'+(erupting()?'#ff5211':'#302735')+'"/></g><g font-size="300" font-weight="bold" fill="white" text-anchor="middle">'
+ for(let [x,y,label] of [[-2200,-520,'AUTUMN'],[2200,-520,'WINTER'],[-2200,580,'SPRING'],[2200,580,'SUMMER'],[0,3050,'Tidefall'],[0,80,'Crater']])map+='<text x="'+x+'" y="'+y+'">'+label+'</text>'
+ for(let a of giants.slice(0,7))map+='<g transform="translate('+(a.x-beacon.x)+' '+(a.y-beacon.z)+')"><circle r="295" fill="'+(s.fallen.includes(a.beacon)?'#176345':'#411c40')+'"/><text y="105">'+(s.fallen.includes(a.beacon)?'✓':a.beacon+1)+'</text></g>'
+ map+='<circle cx="'+(s.x-beacon.x)+'" cy="'+(s.y-beacon.z)+'" r="140" fill="#165fff" stroke="white" stroke-width="60"/></g></svg>'
+ ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>Beacon Island • '+s.fallen.length+'/7</h2>'+btn('Town','islandTrip()')+btn('Spring Falls','springFalls()')+btn('Sail home','beachTrip()')+btn('Back','explore()')+'</div>'+map+'<p>'+(s.savedIsland?'Tidefall is safe. Mount Ember is dormant again.':erupting()?'Jimmy is waiting at the crater.':'Choose a trail to travel near a roaming boss.')+'</p><div class="row">'+giants.filter(a=>a.beacon===7?erupting():!s.fallen.includes(a.beacon)).map(a=>btn((a.beacon===7?'Summit':a.beacon+1)+' · '+isleBosses[a.beacon][0],'trailTrip('+a.beacon+')')).join('')+'</div></div>'
+}
+function springFalls(){
+ s.x=beacon.x-2750;s.y=beacon.z+2310;engine?.street();save();explore();engine?.rotate(0,-.15)
+}
+function trailTrip(j){
+ let a=giants[j];s.x=a.x;s.y=a.y+300;engine?.street();save();explore()
+}
+function islandPrompt(){
+ let a=giants.find(a=>(a.beacon===7?erupting():!s.fallen.includes(a.beacon))&&dist(a)<195)
+ let v=locals.find(v=>dist(v)<122)
+ let id=a?30+a.beacon:v?40+locals.indexOf(v):-1
+ if(id===near)return
+ near=id;$('enter')?.remove()
+ if(id>=0)ui.insertAdjacentHTML('beforeend',btn('F • '+(a?'Battle '+isleBosses[a.beacon][0]:v.name),'islandAction()','big').replace('<button','<button id="enter"'))
+}
+function islandAction(){
+ if(near>=40){let j=near-40;storyBox(locals[j].name,s.savedIsland?'The mountain is quiet again. Thank you and Jimmy!':['Open your map to find all seven trails.','The blue peaks are always covered in snow.','Look for the falls at the foot of the mountains.','The volcano hasn’t stirred in a thousand years.','The bosses wander. Watch the numbered markers.','Charge your bracelet before the summit.','Our town is called Tidefall.','Riptusk lives along the summer coast.','I can see the whole island from the crater.','Jimmy promised to stay until we’re safe.'][j],'Back','explore()')}
+ else if(near>=30)islandFight(near-30)
+}
 function beachTrip(){
+ s.space=false;s.island=false;movie=null
  if(s.space)return
  s.x=-1380;s.y=6750;s.car=-1;tracking=-1;pin=null;engine?.street();save();explore()
  engine?.rotate(Math.PI,-.125);engine?.walk(0,1);notice('Atlantic Beach • Beacon Island')
@@ -485,6 +575,7 @@ function nyTravel(park){
  tracking=-1;pin=null;engine?.street();save();explore();if(!park){engine?.rotate(Math.PI/2,-.11);engine?.walk(1,0)}notice(park?'Central Park • The Mall':'Brooklyn Bridge • East River')
 }
 function atlas(full=true,focus=-1){
+ if(s.island)return islandMap()
  if(s.space)return spaceAtlas()
  state='menu';keys={};target=null
  let d=focus<0?districtAt(s.x,s.y):districts[focus]
@@ -750,6 +841,7 @@ let quakeEnd=0
 function gateHome(){return s.homes.at(-1)??0}
 function gatePoint(){return s.space?landing:{x:lots[gateHome()].x+132,y:1260}}
 function goGate(cross=false){
+ if(s.island)s.island=false
  if(!s.champ)return
  if(cross)s.space=!s.space
  let p=gatePoint()
@@ -926,7 +1018,46 @@ function makeLandscape(){
  }
  ctx=screen
 }
+const ridges=[[-2320,-1910],[1240,-2390],[2630,-1170],[-2750,1560],[2360,1400]]
+const cottages=locals.map((v,j)=>({x:beacon.x+(j%2?1:-1)*524,y:v.y-64}))
+function wanderBosses(t){
+ giants.slice(0,7).forEach((a,j)=>{
+ if(dist(a)<190)return
+ a.x=beacon.x+isleBosses[j][3]+180*Math.sin(t*.00038+j)
+ a.y=beacon.z+isleBosses[j][4]+165*Math.sin(t*.00055+2*j)
+ })
+}
+function heightAt(x,y){
+ let u=x-beacon.x,v=y-beacon.z,r=Math.hypot(u,v)
+ let h=690*clamp((1620-r)/1310,0,1)
+ for(let [a,b] of ridges)h+=590*Math.max(0,1-Math.hypot(u-a,(v-b)*(v>b?3.45:1))/780)**1.5
+ return h+8
+}
+function islandGround(p){
+ p.save();p.translate(beacon.x,beacon.z);p.fillStyle='#247ba2';p.fillRect(-7000,-7000,14000,14000)
+ for(let [r,c] of [[1.04,'#41bace'],[1.007,'#e6ffff'],[1,'#f9d894']]){
+ p.beginPath();p.ellipse(0,0,4800*r,beacon.rz*r,0,0,Math.PI*2);p.fillStyle=c;p.fill()
+ }
+ p.beginPath();p.ellipse(0,0,4540,beacon.rz-238,0,0,Math.PI*2);p.clip()
+ for(let i=0;i<4;i++){
+ p.fillStyle=['#bb6931','#d8ebf2','#7ebb67','#b0bd50'][i];p.fillRect(i%2?0:-4800,i<2?-3900:0,4800,3900)
+ }
+ p.fillStyle='#61534b';p.beginPath();p.arc(0,0,1450,0,Math.PI*2);p.fill()
+ p.lineWidth=110;p.strokeStyle='#dfbd86';p.beginPath();p.ellipse(0,0,3250,2480,0,0,Math.PI*2);p.stroke()
+ for(let [,,,x,y] of isleBosses){p.beginPath();p.moveTo(0,0);p.lineTo(x,y);p.stroke()}
+ p.fillRect(-108,0,216,3650)
+ p.restore()
+}
+function islandFlat(t){
+ islandGround(ctx)
+ for(let h of cottages)rect(h.x-102,h.y-68,204,136,'#95523c',16)
+ for(let v of locals){oval(v.x,v.y+(v===locals[0]&&movie?.kind==='town'?movie.u*239:0),20,24,'#34495e');ctx.fillStyle='white';ctx.fillText(v.name,v.x,v.y-30)}
+ for(let a of giants)if(a.beacon===7?erupting():!s.fallen.includes(a.beacon)){ctx.drawImage(bossImages[a.beacon],a.x-70,a.y-90,140,140);ctx.fillStyle='white';ctx.fillText(isleBosses[a.beacon][0],a.x,a.y-98)}
+ if(movie?.kind==='climb')hero(s.x-55,s.y-44,t,true)
+ if($('district'))$('district').textContent=season(s.x,s.y)+' • Beacon Island'
+}
 function drawWorld(left,top,w,h,t){
+ if(s.island)return islandFlat(t)
  if(!landscape)makeLandscape()
  ctx.fillStyle='#267658';ctx.fillRect(left,top,w,h)
  ctx.drawImage(landscape,-150,-180)
@@ -1139,7 +1270,7 @@ function growGiant(){
 }
 function powerOf(n){return n*(giant?2:1)}
 function controls(){
- return '<div class="row actions">'+bracelet()+btn(base(active)[1]+' • '+powerOf(base(active)[2]),'turn(1)','big')+(evolved(active)?btn(form(active)[1]+' • '+powerOf(form(active)[2]),'turn(5)','eMove'):'')+(charge>=2?btn('Surge • '+powerOf(2*form(active)[2]+(skill(7)?15:0)),'turn(4)','surge'):'<span class="meter" title="Attack twice to charge double damage">Surge '+charge+'/2</span>')+(giant?'':line.length?btn('Switch','swapMenu()'):'')+(giant||cpu&&!boss?'':btn('Catch • '+odds+'%','turn(2)'))+btn('Run','turn(3)')+'</div>'
+ return '<div class="row actions">'+bracelet()+btn(base(active)[1]+' • '+powerOf(base(active)[2]),'turn(1)','big')+(evolved(active)?btn(form(active)[1]+' • '+powerOf(form(active)[2]),'turn(5)','eMove'):'')+(charge>=2?btn('Surge • '+powerOf(2*form(active)[2]+(skill(7)?15:0)),'turn(4)','surge'):'<span class="meter" title="Attack twice to charge double damage">Surge '+charge+'/2</span>')+(giant?'':line.length?btn('Switch','swapMenu()'):'')+(giant||enemy.beacon!=null||cpu&&!boss?'':btn('Catch • '+odds+'%','turn(2)'))+btn('Run','turn(3)')+'</div>'
 }
 
 function draw(t,moving){if(pin)route();if(engine)return engine.mapFrame(t,moving);
@@ -1163,13 +1294,15 @@ for(let a of wild)if(a.until<=t&&dist(a)<w+h){
 let {x,y,i}=a
 ctx.drawImage(isBoss(i)?bossImages[bossIndex(i)]:sprites[i],x-42,y-71+Math.sin(t/350+x)*3,84,74)
 if(a.i===tracking){oval(x,y-77,9,9,"#ffce36",3)}else if(dist(a)<112){ctx.fillStyle=ink;ctx.font='bold 16px Segoe UI';ctx.textAlign='center';ctx.fillText(dex[i][0],x,y-78)}}
+if(movie?.kind==='ticket'){hero(s.x+62,s.y-300+270*movie.u,t,true)}
+if(!s.space&&!s.island&&s.ticket&&s.y>6100){let x=-1380+(movie?.kind==='sail'?movie.u*500:0);rect(x-230,6890,460,114,'#14284b',36);rect(x-200,6872,400,70,'#ffffff',18);for(let n=-4;n<=4;n++)rect(x+n*38,6890,20,20,'#3d93ac',5);hero(-1450,6770,t,false)}
 if(s.car>=0){ctx.save();ctx.translate(s.x,s.y);ctx.scale(facing,1);ctx.drawImage(autos[s.car],-62,-55,124,62);ctx.restore()}else hero(s.x,s.y,t,moving);if(tracking>=0)compass()
 }
 function level(){return 1+Math.floor(progress()/2)}
 function explore(){resetMotion();if(s.champ&&!s.rift)return openRift()
-wild=s.space?spaceWild:earthWild;near=-1;roomID=-1;
+wild=s.island?[]:s.space?spaceWild:earthWild;near=-1;roomID=-1;
 ui.className='';initCity();run=false;state='map';sky.hidden=true;canvas.hidden=false;target=null;keys={};cool=performance.now()+1100
-ui.innerHTML='<div class="hud"><div class="panel">'+form(s.lead)[0]+' &nbsp; • &nbsp; Lv. '+level()+'<div class="bar"><div style="width:'+progress()%2*50+'%"></div></div>'+ (100-progress()%2*50)+' XP to level up</div><div class="row">'+btn('Missions '+(ready()||''),'book()')+btn('League • '+s.beaten.length+'/15','league()')+(s.space?btn('Portal','goGate()'):btn('City Shop •'+wallet(),'garage()'))+btn('Collection '+s.team.length+'/115','collection()')+'</div>'+'</div><div id="notice" hidden class="panel"></div><div class="foot"><div id="district" class="panel"></div><div class="panel tips">'+(s.car>=0?'WASD · Space to brake':'WASD · Drag to orbit')+'</div>'+btn('Map','atlas()')+(engine?btn('3D View','inspect3D(s.lead)'):'')+btn(sound?'♫ On':'♫ Off','toggleSound();explore()')+btn('↶ Q','camera(-1)')+btn('View M','camera(0)')+btn('E ↷','camera(1)')+''+(s.car>=0?btn('Park '+cars[s.car][0],'s.car=-1;save();explore()'):btn('Run &nbsp; ○',"toggleRun(this)"))+'</div>'
+ui.innerHTML='<div class="hud"><div class="panel">'+form(s.lead)[0]+' &nbsp; • &nbsp; Lv. '+level()+'<div class="bar"><div style="width:'+progress()%2*50+'%"></div></div>'+ (100-progress()%2*50)+' XP to level up</div><div class="row">'+(s.island?btn('Bosses • '+s.fallen.length+'/7','atlas()'):btn('Missions '+(ready()||''),'book()'))+(s.island?btn('Tidefall','islandTrip()'):btn('League • '+s.beaten.length+'/15','league()'))+(s.island?btn('Sail home','beachTrip()'):s.space?btn('Portal','goGate()'):btn('City Shop •'+wallet(),'garage()'))+btn('Collection '+s.team.length+'/115','collection()')+'</div>'+'</div><div id="notice" hidden class="panel"></div><div class="foot"><div id="district" class="panel"></div><div class="panel tips">'+(s.car>=0?'WASD · Space to brake':'WASD · Drag to orbit')+'</div>'+btn('Map','atlas()')+(engine?btn('3D View','inspect3D(s.lead)'):'')+btn(sound?'♫ On':'♫ Off','toggleSound();explore()')+btn('↶ Q','camera(-1)')+btn('View M','camera(0)')+btn('E ↷','camera(1)')+''+(s.car>=0?btn('Park '+cars[s.car][0],'s.car=-1;save();explore()'):btn('Run &nbsp; ○',"toggleRun(this)"))+'</div>'
 ui.insertAdjacentHTML('beforeend',missionHUD());if(pin)ui.insertAdjacentHTML('beforeend',btn('Directions','pin=null;explore()').replace('<button','<button id="route"'));if(tracking>=0)ui.insertAdjacentHTML('beforeend',btn('Tracking','tracking=-1;explore()').replace('<button','<button id="pointer"'))
 draw(performance.now(),false)
 }
@@ -1180,10 +1313,10 @@ function point(e){if(state==='map')target={x:e.clientX/view.z+view.left,y:e.clie
 canvas.onpointerdown=e=>{if(!engine)aim(e)};canvas.onpointermove=e=>{if(!engine&&e.buttons)aim(e)}
 onkeydown=e=>{
 let k=e.key.toLowerCase();keys[k]=true;if(k===' '&&state==='map'&&s.car>=0)e.preventDefault()
-if(e.repeat)return;if(engine&&k==='escape'&&['viewer','home'].includes(state)){explore();return}if(engine&&k==='v'&&state==='map'){inspect3D(s.lead);return}if(engine&&['q','e'].includes(k))return
+if(movie||e.repeat)return;if(engine&&k==='escape'&&['viewer','home'].includes(state)){explore();return}if(engine&&k==='v'&&state==='map'){inspect3D(s.lead);return}if(engine&&['q','e'].includes(k))return
 if(state==='inside'&&k==='escape'){explore();return}
 if(k==='j'&&(state==='map'||state==='inside')){book();return}
-if(k==='f'&&state==='map'&&near>=0){if(near===22)atlas();else if(near===21)jimmyChat();else if(near===20)goGate(true);else if(near>=16)property(near-16);else enterShop(near);return}
+if(k==='f'&&state==='map'&&near>=0){if(near>=30)islandAction();else if(near===23)boardShip();else if(near===22)atlas();else if(near===21)jimmyChat();else if(near===20)goGate(true);else if(near>=16)property(near-16);else enterShop(near);return}
 if(k==='f'&&state==='inside'){activity();return}
 if(k==='b'&&state==='map'){atlas();return}if(state==='swap'&&k==='escape'){resumeBattle();return}if(state==='map'&&['q','e','m'].includes(k)){camera(k==='q'?-1:k==='e'?1:0);return}
 if(state==='viewer'&&['arrowright','arrowleft'].includes(k)){engine.rotate(k==='arrowleft'?-.35:.35,0);return}if(state==='start'&&'123'.includes(k))pick(+k-1)
@@ -1225,6 +1358,13 @@ function resolveMotion(pos,dx,dz,inside,car){
  pos.x=clamp(x,75,825);pos.y=clamp(z,313,506)
  if(state==='home'&&Math.abs(pos.x-450)<99&&pos.y<322)pos.y=322
  return
+ }
+ if(s.island){
+ let q=Math.max(1,islandRadius(x,z)/.993)
+ x=beacon.x+(x-beacon.x)/q;z=beacon.z+(z-beacon.z)/q
+ for(let h of cottages)if(Math.abs(x-h.x)<119&&Math.abs(z-h.y)<87)return
+ for(let [a,b] of ridges)if(Math.abs(x-beacon.x-a)<335&&Math.abs(z-beacon.z-b)<267)return
+ pos.x=x;pos.y=z;return
  }
  let r=car?34:14,sn=Math.sin(mot.face),cs=Math.cos(mot.face)
  function push(cx,cz,rx,rz){
@@ -1330,6 +1470,8 @@ function advance(pos,x,z,dt,inside){
 let last=0
 function frame(t){
 requestAnimationFrame(frame);music();let dt=Math.max(0,Math.min(100,t-last))/1000;last=t;engine?.tick(t,dt);if(state==='inside'||state==='home')return indoors(t,dt);if(state!=='map')return
+if(storyTick(t))return
+if(s.island)wanderBosses(t)
 let x=+(!!(keys.d||keys.arrowright))-!!(keys.a||keys.arrowleft),y=+(!!(keys.s||keys.arrowdown))-!!(keys.w||keys.arrowup)
 let [rightX,rightY]=engine?[Math.cos(engine.angle()),Math.sin(engine.angle())]:axis[heading];roam(t);if(x||y){target=null;backwards=y>0;if(!overhead&&(engine||!s.space&&s.x<3440&&!outerMap(s.x,s.y))){let [u,v]=[rightX,rightY];[x,y]=[x*u-y*v,x*v+y*u]}}
 if(target){x=target.x-s.x;y=target.y-s.y;backwards=y*rightX-x*rightY>0;if(dist(target)<6){target=null;x=y=0}}
@@ -1522,26 +1664,26 @@ function menu(title,content){
  state='menu';keys={};target=null
  ui.innerHTML='<div class="panel modal hub"><div class="row"><h2>'+title+'</h2><b class="cash">'+wallet()+'</b>'+btn('Back','explore()')+'</div>'+content+'</div>'
 }
-function league(){
+function league(){if(s.island)return islandMap();
  menu(s.champ?'Riz Champion':'Battle League',badgeCase()+'<p>Each CPU win pays $100. You keep your money if you lose. Your team fights one at a time, starting with '+form(s.lead)[0]+'.</p><div class="lineup">'+rivals.map(([n,i],j)=>btn(art(i)+n+'<br><small>'+dex[i][0]+'</small>','challenge('+j+')')).join('')+'</div><h2>Boss badges • '+s.beaten.length+'/15</h2><p>Catch bosses at 34% HP or less for a sure catch, or defeat them first. Captured bosses keep their HP and attack.</p><div class="lineup dark">'+bosses.map(([n,m,d,h],j)=>j>=10?btn(portrait(bossId(j))+n+'<br><small>'+zones[j-10]+'<br>'+h+' HP · '+d+' DMG<br>'+(s.champ?'Track in Astra':'Beat Kai first')+'</small>','track('+bossId(j)+')'):btn(portrait(bossId(j))+(s.team.includes(50+j)?'Caught • ':s.beaten.includes(j)?'✓ ':'')+n+'<br><small>'+h+' HP<br>'+m+'<br>'+d+' DMG</small>','challenge('+(5+j)+')')).join('')+'</div>')
 }
 function challenge(j){battle({i:j<5?rivals[j][1]:j+45,cpu:j})}
 let hp,maxhp,foe,full,odds,line,active,opponent,boss,cpu,owner
 function battle(a){giant=false;
  reserves={};guarded=false;healed=false;charge=skill(2)?1:0;championship=a.cpu==='final';round=0;canvas.hidden=true;sky.hidden=true;enemy=a;state='battle';beep(250);maxhp=hp=life(s.lead)
- boss=isBoss(a.i);cpu=a.cpu!==undefined;opponent=boss?bosses[bossIndex(a.i)]:dex[a.i]
+ boss=isBoss(a.i);cpu=a.cpu!==undefined;opponent=a.beacon!=null?[...isleBosses[a.beacon].slice(0,3),a.beacon===7?1000:500]:boss?bosses[bossIndex(a.i)]:dex[a.i]
  owner=championship?'Jimmy':boss?opponent[0]:cpu?rivals[a.cpu][0]:'Wild'
  full=foe=boss?opponent[3]:100
  active=s.lead;line=s.team.filter(i=>i!==active).sort((a,b)=>base(b)[2]-base(a)[2])
  ui.className=boss?'stadium inferno':cpu?'stadium':'stadium clearing';if(engine){ui.className='stadium solid';engine.resetFight();engine.tick(performance.now(),0)}else if(!cpu)fieldBackdrop()
- showBattle(championship?'Jimmy: “Remember our first quest? Look how far we’ve come. Give it everything!”':boss?'Weaken '+owner+' to '+Math.floor(full*.34)+' HP for a guaranteed catch.':cpu?owner+' challenges you! Win to earn $100.':'A wild '+opponent[0]+' appeared! Lower its HP to catch it.')
+ showBattle(a.beacon!=null?(a.beacon===7?'Jimmy and Spinner will add 30 damage to each attack!':'Stop '+owner+' to protect Tidefall!'):championship?'Jimmy: “Remember our first quest? Look how far we’ve come. Give it everything!”':boss?'Weaken '+owner+' to '+Math.floor(full*.34)+' HP for a guaranteed catch.':cpu?owner+' challenges you! Win to earn $100.':'A wild '+opponent[0]+' appeared! Lower its HP to catch it.')
 }
 function fighter(i,h,total,title,id){
- return '<div class="fighter" id="'+id+'"><div class="panel">'+title+' '+(id==='ally'?form(i):isBoss(i)?bosses[bossIndex(i)]:dex[i])[0]+'<div class="bar"><div style="width:'+100*h/total+'%;background:'+(h/total<.34?'#ff8452':'#55d68b')+'"></div></div>'+h+' / '+total+' HP</div>'+(id==='ally'?artwork(i):portrait(i))+'</div>'
+ return '<div class="fighter" id="'+id+'"><div class="panel">'+title+' '+(id==='ally'?form(i):enemy.beacon!=null?opponent:isBoss(i)?bosses[bossIndex(i)]:dex[i])[0]+'<div class="bar"><div style="width:'+100*h/total+'%;background:'+(h/total<.34?'#ff8452':'#55d68b')+'"></div></div>'+h+' / '+total+' HP</div>'+(id==='ally'?artwork(i):portrait(i))+'</div>'
 }
 function showBattle(msg){ui.classList.toggle('giantView',giant&&!engine);
  odds=foe/full<=.34?100:boss?Math.min(95,Math.round(5+110*(1-foe/full)+(skill(1)?10:0)+Math.min(10,level()-1))):Math.min(100,Math.round(15+(skill(1)?10:0)+90*(1-foe/full)+5*(level()-1)))
- ui.innerHTML='<div class="arena"><div class="banner">'+(enemy.i>=110?zones[enemy.i-110].toUpperCase():boss?'SHADOW CITADEL':cpu?'STARLIGHT ARENA':s.space?'ASTRA':'WINDMILL MEADOW')+' &nbsp; • &nbsp; '+(line.length+1)+' on team'+(championship?' • Jimmy · Round '+(round+1)+'/6':'')+'</div><div class="duel">'+fighter(active,hp,maxhp,'Lv. '+level(),'ally')+fighter(enemy.i,foe,full,boss?'Boss':championship?'Jimmy’s':owner,'wild')+'</div><div class="panel"><p>'+msg+'</p>'+controls()+'</div></div>'
+ ui.innerHTML='<div class="arena"><div class="banner">'+(enemy.beacon!=null?(enemy.beacon===7?'CRATER • YOU + JIMMY':'BEACON ISLAND'):enemy.i>=110?zones[enemy.i-110].toUpperCase():boss?'SHADOW CITADEL':cpu?'STARLIGHT ARENA':s.space?'ASTRA':'WINDMILL MEADOW')+' &nbsp; • &nbsp; '+(line.length+1)+' on team'+(championship?' • Jimmy · Round '+(round+1)+'/6':'')+'</div><div class="duel">'+fighter(active,hp,maxhp,'Lv. '+level(),'ally')+fighter(enemy.i,foe,full,boss?'Boss':championship?'Jimmy’s':owner,'wild')+'</div><div class="panel"><p>'+msg+'</p>'+controls()+'</div></div>'
 }
 function payWin(){
  if(cpu){s.cash+=100;s.wins++}
@@ -1549,6 +1691,7 @@ function payWin(){
 }
 function captureOpponent(){
  let afterWin=state==='result'&&boss&&foe===0&&!s.team.includes(enemy.i)
+ if(enemy.beacon!=null)return
  if(!afterWin&&(state!=='battle'||(cpu&&!boss)))return
  let i=enemy.i,n=opponent[0],fresh=!s.team.includes(i)
  if(i===tracking)tracking=-1
@@ -1564,14 +1707,14 @@ function captureOpponent(){
  result('Caught '+n+'!',text+(progress()%2?'50 XP to level up.':'Level up! Your team is now level '+level()+'.'),true)
 }
 function turn(choice){
- if(giant&&choice===2)return
+ if((giant||enemy.beacon!=null)&&choice===2)return
  if(state!=='battle'||(choice===4&&charge<2)||(cpu&&!boss&&choice===2))return
  let i=enemy.i,n=opponent[0]
  if(choice===3)return leave('You got away!',false)
  if(choice===2&&Math.random()*100<odds)return captureOpponent()
  if(giant)growStart=Math.min(growStart,performance.now()-650);state='busy';beep(170)
- let move=choice===5||choice===4?form(active):base(active);if(choice===5)choice=1;let surge=choice===4;if(surge){charge=0;choice=1}else if(choice===1)charge=Math.min(2,charge+1);if(choice===1){foe=Math.max(0,foe-powerOf(move[2]*(surge?2:1)+(skill(7)&&surge?15:0)));s.band=giant?1:Math.min(5,s.band+1);save()}
- showBattle(choice===1?(surge?'Surge! ':'')+form(active)[0]+' used '+move[1]+' for '+powerOf(move[2]*(surge?2:1)+(surge&&skill(7)?15:0))+' damage!':n+' broke free!')
+ let move=choice===5||choice===4?form(active):base(active);if(choice===5)choice=1;let surge=choice===4;if(surge){charge=0;choice=1}else if(choice===1)charge=Math.min(2,charge+1);if(choice===1){foe=Math.max(0,foe-(enemy.beacon===7?30:0)-powerOf(move[2]*(surge?2:1)+(skill(7)&&surge?15:0)));s.band=giant?1:Math.min(5,s.band+1);save()}
+ showBattle(choice===1?(surge?'Surge! ':'')+form(active)[0]+' used '+move[1]+' for '+powerOf(move[2]*(surge?2:1)+(surge&&skill(7)?15:0))+' damage!'+(enemy.beacon===7?' Jimmy’s Spinner used Flip +30!':''):n+' broke free!')
  if(choice===1){
  if(isBoss(active)&&evolved(active)&&move===form(active))document.querySelector('.arena').style.setProperty('--glow',form(active)[3]);if(surge)document.querySelector('.arena').classList.add('power');if(engine)engine.strike(0,move,surge||giant);else if(active===1)$('ally').querySelector('svg').classList.add('flip')
  else document.querySelector('.duel').insertAdjacentHTML('beforeend','<div class="shot">'+artwork(active)+'</div>')
@@ -1582,6 +1725,7 @@ function turn(choice){
 function counter(){giant=false;
  let n=opponent[0]
  if(foe===0){
+ if(enemy.beacon!=null)return islandWin(enemy.beacon)
  if(championship&&round<finalsTeam.length-1){
  enemy.i=finalsTeam[++round];opponent=dex[enemy.i];foe=full=100;state='battle'
  showBattle('Jimmy sends out '+opponent[0]+'!');return
@@ -1596,7 +1740,7 @@ function counter(){giant=false;
  showBattle(msg);$('ally').classList.add('hit')
  if(engine)engine.strike(1,opponent);else if(boss)document.querySelector('.duel').insertAdjacentHTML('beforeend','<div class="blast"></div>')
  if(!hp)setTimeout(()=>{
- if(!line.length)return result('Team defeated',s.space?'Your team recovered by the portal. You kept your money and catches.':'You kept all your money and catches. Your team recovered in the plaza.')
+ if(!line.length)return result('Team defeated',s.island?'Recover in Tidefall. Your victories are saved.':s.space?'Your team recovered by the portal. You kept your money and catches.':'You kept all your money and catches. Your team recovered in the plaza.')
  active=line.shift();maxhp=life(active);hp=reserves[active]??maxhp;showBattle(msg+' Go, '+form(active)[0]+'!');state='battle'
  },engine?935:450)
  else if(engine)setTimeout(()=>{state='battle'},935);else state='battle'
@@ -1606,10 +1750,11 @@ function result(title,msg,caught=false){
 }
 function leave(msg='',long=true){if(newForms.length)return reveal();
  enemy.until=performance.now()+(long?25000:6200)
+ if(!hp&&s.island)return islandTrip()
  if(!hp){s.x=s.space?3900:X;s.y=s.space?1944:Y}
  save();run=false;explore();if(msg)notice(msg)
 }
-function initCity(){if(!s.space&&riverNY(s.x,s.y)){s.y=3690}s.band??=0;s.bonus??=0;s.visits??=[];s.perks??=[];s.wins??=0;s.parcel??=0;s.work??=[];s.homes??=s.house?[0]:[];s.joined??={};
+function initCity(){s.fallen??=[];if(!s.island&&!s.space&&riverNY(s.x,s.y)){s.y=3690}s.band??=0;s.bonus??=0;s.visits??=[];s.perks??=[];s.wins??=0;s.parcel??=0;s.work??=[];s.homes??=s.house?[0]:[];s.joined??={};
  s.cash??=0;s.cars??=[];s.car??=-1;s.house??=false;s.beaten??=[]
 }
 
@@ -1655,13 +1800,15 @@ function jimmyPortrait(){
  return buddyShot||(engine?'':'<span style="font-size:40px">🧢</span>')
 }
 
-function book(){
+function book(){if(s.island)return islandMap();
  menu('Jimmy’s quests','<p>Level '+level()+' · '+(progress()%2)*50+'/100 XP · '+s.perks.length+' skills learned<br>Each catch and each mission earns 50 XP. New skills work automatically.</p><div class="tasks">'+trials.map(([n,desc,max,val,perk,effect],i)=>{
  let a=Math.min(max,val())
  return '<section class="'+(skill(i)?'done':'')+'"><strong>'+n+' &nbsp; '+a+'/'+max+'</strong><p>'+desc+'</p><progress value="'+a+'" max="'+max+'"></progress><p><b>'+perk+'</b> · '+effect+'</p>'+(skill(i)?'✓ Learned':a>=max?btn('Claim 50 XP','claim('+i+')','big'):btn(i===1?'Track a Rizguy':i===3||i===6?'Open League':i===5?'City Shop':'Show map',i===1?'collection()':i===3||i===6?'league()':i===5?'garage()':i===4?'mark('+(s.parcel?5:8)+')':'atlas()'))+(!skill(i)&&a<max?btn('Pin','s.focus='+i+';save();explore()'):'')+'</section>'
  }).join('')+'</div>')
 }
 function missionHUD(){
+ if(s.island)return btn('<b>Tidefall • '+s.fallen.length+'/7</b><br>'+(s.savedIsland?'Island saved':erupting()?'Reach the crater':'Find roaming bosses'),'atlas()','objective')
+ if(s.ticket)return btn('<b>Boat ticket</b><br>'+(s.pact?'Return to Atlantic Beach':'Meet Jimmy at the shore'),'beachTrip()','objective')
  if(s.space)return btn('<b>Astra · '+spaceCount()+'/50</b><br>Track a space Rizguy','spaceAtlas()','objective')
  if(s.champ)return btn('<b>Space portal</b><br>'+homes[gateHome()][0],'goGate()','objective')
  let i=s.focus??0
@@ -1685,7 +1832,13 @@ function credit(i){
 function visitHeights(){s.x=3780;s.y=1395;pin=null;tracking=-1;engine?.street();save();explore()}
 function markHome(i){pin={x:lots[i].x,y:1210,n:16+i};tracking=-1;explore()}
 function placeName(n){if(n>=100){let b=blocks[n-100];return b.area.name+' · '+shops[b.n]}return n<16?shops[n]:homes[n-16][0]}
-function nearby(){if(gatePrompt())return
+function nearby(){
+ if(s.island)return islandPrompt()
+ if(s.ticket&&!s.space&&Math.hypot(s.x+1380,s.y-6750)<250){
+ if(near!==23){near=23;$('enter')?.remove();ui.insertAdjacentHTML('beforeend',btn('F • Board cruise with Jimmy','boardShip()','big').replace('<button','<button id="enter"'))}
+ return
+ }
+ if(gatePrompt())return
  if(!s.space&&districts.some(d=>Math.hypot(s.x-d.x+298,s.y-d.y-376)<74)){
  if(near!==22){near=22;$('enter')?.remove();ui.insertAdjacentHTML('beforeend',btn('F • Subway map','atlas()','big').replace('<button','<button id="enter"'))}
  return
@@ -1785,7 +1938,7 @@ function finish(ok){
  beep(ok?780:170)
  menu(shops[roomID],'<h2>'+msg+'</h2><p>'+s.work.length+' / 16 activities finished</p><div class="row">'+btn('Return inside','enterShop(roomID)')+btn('Missions','book()')+(ok?'':btn('Retry','activity()'))+'</div>')
 }
-function garage(tab=0){if(s.space)return menu('City Shop',btn('Return to Earth','goGate(true);garage()'))
+function garage(tab=0){if(s.island)return islandMap();if(s.space)return menu('City Shop',btn('Return to Earth','goGate(true);garage()'))
  if(s.x<3550&&!inCity(s.x,s.y)&&!(tab&&skill(5)))return menu('Fernwood Forest',btn('Return to Riz City','s.x=X;s.y=Y;explore()')+(skill(5)?btn('Recall home','garage(1)'):''))
  let listings=tab?homes.map(([n,c,b,color],i)=>btn('<svg viewBox="0 0 240 120"><path d="M42 103V50L120 9L198 50V103Z" fill="'+color+'" stroke="#142438" stroke-width="5"/><path d="M106 104V66H134V104M60 60H86V85H60ZM154 60H180V85H154Z" fill="#ffeab1"/></svg>'+n+'<br><small>'+('Cedar Heights '+(i+1))+' • '+(s.homes.includes(i)?'Enter':'Buy $'+c)+'</small>','property('+i+')')):cars.map(([n,c],i)=>btn(vehicle(i)+n+'<br><small>'+(s.car===i?'Park':s.cars.includes(i)?'Drive':'Buy $'+c)+' · '+cars[i][3]+' speed</small>','purchase('+i+')'))
  menu('City Exchange','<div class="row tabs">'+btn('Vehicles','garage()')+btn('Homes','garage(1)')+btn('Visit Cedar Heights','visitHeights()')+btn('Battle League','league()')+'</div><div class="lineup cars">'+listings.join('')+'</div><p id="receipt">Earn $100 per CPU win and $50 for each new shop activity.</p>')
@@ -2038,7 +2191,7 @@ function radar(){
  oval(0,0,r+5,r+5,'#172c48b0');oval(0,0,r+2,r+2,'#fff8d9')
  oval(0,0,r,r,s.space?'#242044':'#76be74');ctx.clip()
  ctx.save();ctx.scale(r/950,r/950);ctx.rotate(-heading*Math.PI/2);ctx.translate(-s.x,-s.y)
- if(!s.space){for(let [x,y,a,b] of ponds)oval(x,y,a,b,'#59bfe9')
+ if(s.island){islandGround(ctx);for(let a of giants)if(a.beacon===7?erupting():!s.fallen.includes(a.beacon))oval(a.x,a.y,45,45,'#bc2535')}else if(!s.space){for(let [x,y,a,b] of ponds)oval(x,y,a,b,'#59bfe9')
  path('#efd49a',70,350,470,3250,470,3250,2130,350,2130,350,470)
  path('#efd49a',70,X,470,X,2130);path('#efd49a',70,350,Y,3250,Y);path('#fff7db',160,3250,Y,5350,Y);for(let h of lots)rect(h.x-130,h.z-85,260,180,'#ad5842',15)
  nyGround(ctx,true)
@@ -2996,7 +3149,7 @@ function spaceFrame(t,moving){
  spacePlayer.position.set(s.x,0,s.y);spacePlayer.rotation.y=look;spacePlayer.userData.step(t,moving?1:0)
  spacePal=follow(cosmos,spacePal,s.lead,s.x+Math.cos(look)*54,s.y-Math.sin(look)*54,look,t)
  portal(cosmos,t)
- for(let obj of rocks)obj.visible=Math.hypot(obj.position.x-s.x,obj.position.z-s.y)<1350&&!cameraBetween(obj,74,185)
+ storyActors(cosmos,t);for(let obj of rocks)obj.visible=Math.hypot(obj.position.x-s.x,obj.position.z-s.y)<1350&&!cameraBetween(obj,74,185)
  for(let {o,sh,a} of spaceMobs){
  o.visible=sh.visible=a.until<=t&&dist(a)<990
  if(!o.visible)continue
@@ -3275,6 +3428,169 @@ function nyStreets(){
  }
  world.add(bake(mall))
 }
+function islandMonster(j){
+ return cached('beaconBoss'+j,g=>{
+ let c=isleBosses[j][5],dark='#251c32'
+ if(j!==7)bossModel(g,[2,5,8,7,3,4,6][j],true)
+ else{
+ low(g,0,48,0,34,43,27,dark);low(g,0,83,2,29,28,27,'#5f1a1e')
+ low(g,0,78,24,23,12,12,navy)
+ for(let k=-3;k<=3;k++)rod(g,[k*5,82,34],[k*5,75,34],2,ivory,0)
+ bothSides(d=>{
+ rod(g,[d*17,92,0],[d*42,131,-16],12,'#ff6c18',.02)
+ low(g,d*11,89,27,9,3,4,'#ffef47').rotation.z=d*.3
+ rod(g,[d*19,63,0],[d*51,39,13],16,'#852425',.86)
+ low(g,d*52,33,12,18,21,18,dark)
+ low(g,d*18,14,1,18,15,25,dark)
+ for(let k=0;k<4;k++)rod(g,[d*(28+k*4),57,-12],[d*(99-k*8),108-19*k,-44],12,k%2?c:'#ad2421',0)
+ })
+ for(let k=0;k<4;k++)low(g,0,34+k*8,25,18-2*k,4,6,k%2?gold:c)
+ }
+ bothSides(d=>{for(let k=0;k<3;k++)rod(g,[d*(18+k*4),43+k*5,-5],[d*(44+k*7),62+k*9,-18],6,c,0,6)})
+ low(g,0,48,26,7,12,6,c)
+ })
+}
+function cruise(){
+ let g=group(),white='#fff9ed'
+ box(g,0,33,0,610,71,166,'#152e52');box(g,0,12,0,624,18,172,'#d53c36')
+ for(let j=0;j<3;j++){
+ box(g,0,84+j*37,0,590-j*80,37,154-j*16,white)
+ for(let d of [-1,1]){
+ box(g,0,99+j*37,d*(78-j*8),598-j*80,5,6,'#1d99ae')
+ for(let k=-10+j*2;k<=10-j*2;k++)box(g,k*26,82+j*37,d*(78-j*8),18,16,4,'#29516b')
+ }
+ }
+ for(let d of [-1,1]){
+ tube(g,d*91,196,0,28,70,'#ed5d36');tube(g,d*91,232,0,29,16,navy)
+ for(let k=-4;k<=4;k++)ball(g,k*55,67,d*87,23,11,9,'#ff902d')
+ }
+ tube(g,0,248,0,3,150,white);box(g,28,306,0,54,28,3,'#fd4533')
+ let ship=group(world,-1380,0,7030);ship.add(bake(g))
+ mesh(ship,plane,poster('BEACON  •  01'),0,40,-85,212,34,1).rotation.y=pi
+ return ship
+}
+let ship,runner
+function storyActors(sc,t){
+ let ticket=movie?.kind==='ticket',sail=movie?.kind==='sail'
+ if(sc===world){
+ ship.visible=!!s.ticket&&s.y>4250
+ ship.position.set(-1380+(sail?movie.u*775:0),Math.sin(t*.002)*3,7030+(sail?movie.u*820:0))
+ if(sail)orbit(sc,-1380+movie.u*660,96,7220+movie.u*760,pi-.43,.24,870)
+ }
+ if(!runner)runner=jimmyModel()
+ if(runner.parent!==sc)sc.add(runner)
+ runner.visible=ticket||sc===world&&s.ticket&&Math.hypot(s.x+1380,s.y-6750)<680
+ if(!runner.visible)return
+ runner.position.set(ticket?s.x+52:-1450,0,ticket?s.y-360+315*movie.u:6770)
+ runner.rotation.y=Math.atan2(s.x-runner.position.x,s.y-runner.position.z)
+ if(ticket){mot.phase=movie.u*26;mot.weight=1}
+ runner.userData.step(t,ticket?1:0)
+}
+let islandScene,walker,partner,guide,crater,blast,fallDrops=[],citizens=[],isleTrees=[],roamers=[],cabins=[]
+function buildIsland(){
+ let sc=islandScene=scene('#add7e9',3650),{x,z}=beacon
+ let tex=nyArt('fourSeasons',2048,2048,p=>{
+ p.scale(2048/11000,2048/11000);p.translate(5500-x,5500-z);islandGround(p)
+ for(let i=0;i<62000;i++){let a=noise(i)*11000+x-5500,b=noise(i+81)*11000+z-5500;p.fillStyle=i%2?'#ffffff24':'#1c34151c';p.fillRect(a,b,islandRadius(a,b)>1?65:13,6)}
+ })
+ let geo=new T.PlaneGeometry(11000,11000,160,160);geo.rotateX(-pi/2)
+ let v=geo.attributes.position
+ for(let i=0;i<v.count;i++)v.setY(i,heightAt(x+v.getX(i),z+v.getZ(i)))
+ geo.computeVertexNormals()
+ mesh(sc,geo,tex,x,0,z)
+ pad(sc,x,z,21500,20500,'#247ba2',0)
+ for(let j=0;j<1250;j++){
+ let a=x+noise(j+974)*9200-4600,b=z+noise(j*17+234)*7280-3640,r=islandRadius(a,b)
+ if(ridges.some(([u,v])=>Math.abs(a-x-u)<330&&b-z-v>0&&b-z-v<1080)||r>.91||Math.abs(r-.67)<.038||Math.abs(a-x)<148||Math.hypot(a-x,b-z)<1480||Math.abs(a-x)<840&&b>z+1980)continue
+ let k=(a>x?1:0)+(b>z?2:0)
+ let tree=cached('season'+k,g=>{
+ tube(g,0,55,0,12,110,'#55372c',.65)
+ if(k===1)for(let l=0;l<3;l++){tube(g,0,94+l*37,0,59-11*l,101,'#32695e',0,8);tube(g,0,112+l*37,0,48-10*l,88,'#f7feff',0,8)}
+ else for(let l=0;l<5;l++)low(g,35*Math.sin(l*2),119+l*9,34*Math.cos(l*2),50,50,49,[['#fc8522','#ae4022'],[],['#ffb4ca','#ec719e'],['#347630','#689a36']][k][l%2])
+ })
+ isleTrees.push(setobj(sc,tree,a,heightAt(a,b)-6,b,.62+noise(j+28)*1.04))
+ }
+ for(let [a,b] of ridges){
+ let ridge=group()
+ for(let j=-3;j<=3;j++){
+ let h=650-Math.abs(j)*92
+ tube(ridge,j*147,h/2,-92,246,h,'#62626c',.13,7)
+ tube(ridge,j*147,h*.87,-92,104,h*.42,b<0?'#f6fcff':'#748654',0,7)
+ }
+ for(let d of [-1,1])box(ridge,d*154,252,111,155,513,270,'#626874')
+ box(ridge,0,255,189,161,516,72,'#645e58')
+ box(ridge,0,257,237,151,515,27,'#46cced')
+ ball(ridge,0,12,365,230,28,226,'#37bce1')
+ for(let k=0;k<18;k++)ball(ridge,Math.sin(k*7)*84,40,261+Math.cos(k)*35,28,22,31,'#ebffff')
+ setobj(sc,bake(ridge),x+a,8,z+b)
+ for(let j=0;j<12;j++)fallDrops.push(box(sc,x+a-73+j*13,100,z+b+258,8,94,7,j%2?'#e5fdff':'#96e8ff'))
+ }
+ cottages.forEach(({x:a,y:b},j)=>{
+ let h=group();h.rotation.y=j%2?-pi/2:pi/2
+ let c=['#b45233','#367684','#526997','#548054','#934766'][j%5]
+ box(h,0,70,0,160,140,195,'#f9dfad');tube(h,0,163,0,151,78,c,.06,4).rotation.y=pi/4
+ box(h,0,42,99,39,84,7,c);box(h,53,160,-38,22,80,22,'#7a523e')
+ for(let d of [-1,1]){box(h,51*d,67,100,36,44,7,'#347083');box(h,51*d,67,105,3,44,2,ivory);box(h,51*d,67,105,38,3,2,ivory)}
+ cabins.push(setobj(sc,bake(h),a,8,b))
+ let person=trainer({...defaults,skin:j%6,cut:j%5,fit:j%3,dye:(j+1)%6,hair:(j+2)%6,gear:j%4})
+ citizens.push(setobj(sc,person,locals[j].x,8,locals[j].y))
+ })
+
+ for(let d of [-1,1]){tube(sc,x+d*145,100,z+3130,9,193,'#734729')}
+ mesh(sc,plane,poster('TIDEFALL  •  10'),x,178,z+3130,310,57)
+ crater=group(sc,x,699,z)
+ tube(crater,0,0,0,225,9,'#2b2633')
+ blast=group(crater)
+ tube(blast,0,8,0,223,8,'#ff6414')
+ for(let i=0;i<62;i++)low(blast,0,0,0,12+i%19,17+i%28,14,i%3?'#ff6521':'#ffca27')
+ guide=setobj(sc,jimmyModel());walker=setobj(sc,trainer());shadow(walker,0,0,23,14)
+ for(let j=0;j<8;j++)roamers.push(setobj(sc,islandMonster(j),0,0,0,j===7?4.6:1.8))
+ illuminate(sc)
+}
+function islandFrame(t,moving){
+ if(!islandScene)buildIsland()
+ let sc=islandScene,h=heightAt(s.x,s.y),climb=movie?.kind==='climb',town=movie?.kind==='town'
+ mode='world';frameTime=t;heading=overhead?0:yaw*2/pi
+ orbit(sc,s.x,h+(climb?215:47),s.y,overhead?0:yaw,overhead?1.55:climb?.13:pitch,overhead?980:climb?770:zoom)
+ for(let o of cabins)o.visible=!cameraBetween(o,160,238)
+ let cam=camera3.position
+ for(let k=1;k<=8;k++){
+ let f=k/8
+ let ground=heightAt(s.x+(cam.x-s.x)*f,s.y+(cam.z-s.y)*f)
+ cam.y=Math.max(cam.y,target3.y+(ground+22-target3.y)/f)
+ }
+ camera3.lookAt(target3);camera3.updateMatrixWorld()
+ sunlight(sc,s.x,s.y)
+ walker.position.set(s.x,h,s.y);walker.rotation.y=look;walker.userData.step(t,moving?1:0)
+ partner=follow(sc,partner,s.lead,s.x+Math.cos(look)*58,s.y-Math.sin(look)*58,look,t);partner.position.y=heightAt(partner.position.x,partner.position.z)
+ guide.visible=climb||erupting()&&Math.hypot(s.x-beacon.x,s.y-beacon.z)<490
+ guide.position.set(s.x-58,h+10,s.y-48);guide.rotation.y=pi;guide.userData.step(t,climb?1:0)
+ if(town){mot.phase=movie.u*23;mot.weight=1}
+ citizens.forEach((o,j)=>{
+ let a=locals[j];o.visible=dist(a)<1750
+ if(!o.visible)return
+ o.position.set(a.x+(town&&j===0?65*movie.u:0),8,a.y+(town&&j===0?232*movie.u:0))
+ o.rotation.y=Math.atan2(s.x-o.position.x,s.y-o.position.z)
+ if(j===0)o.userData.step(t,town?1:0)
+ })
+ for(let o of isleTrees)o.visible=Math.abs(s.x-o.position.x)<1900&&Math.abs(s.y-o.position.z)<1900&&!cameraBetween(o,105*o.scale.x+34,o.position.y+230*o.scale.x)&&Math.hypot(s.x-o.position.x,s.y-o.position.z)>65*o.scale.x
+ fallDrops.forEach((o,j)=>o.position.y=464-(t*.37+j*113)%425)
+ blast.visible=erupting()
+ if(blast.visible)blast.children.slice(1).forEach((o,j)=>{let f=(t*.00055+j*.146)%1;o.position.set(Math.sin(j*18)*f*440,18+Math.sin(f*pi)*(250+noise(j)*480),Math.cos(j*18)*f*440)})
+ if(climb){camera3.position.x+=4*Math.sin(t*.06);camera3.position.y+=3*Math.cos(t*.04)}
+ roamers.forEach((o,j)=>{
+ let a=giants[j];o.visible=(j===7?erupting():!s.fallen.includes(j))&&dist(a)<2850
+ if(o.visible){o.position.set(a.x,heightAt(a.x,a.y)+8+Math.sin(t*.004)*6-(climb&&j===7?490*clamp((.95-movie.u)*6,0,1):0),a.y);o.rotation.y=Math.atan2(s.x-a.x,s.y-a.y)}
+ })
+ render();overlay(t)
+ if($('district'))$('district').textContent=Math.abs(s.x-beacon.x)<800&&s.y>beacon.z+2000?'Tidefall • 10 residents':Math.hypot(s.x-beacon.x,s.y-beacon.z)<1480?'Mount Ember • '+(erupting()?'Erupting':'Dormant'):season(s.x,s.y)+' • Beacon Island'
+ if(!movie)for(let a of giants)if(roamers[a.beacon].visible&&dist(a)<990){
+ let p=new V(a.x,heightAt(a.x,a.y)+(a.beacon===7?410:211),a.y).project(camera3)
+ if(Math.abs(p.x)>1||Math.abs(p.y)>1||p.z>1)continue
+ let x=(1+p.x)*innerWidth/2,y=(1-p.y)*innerHeight/2
+ rect(x-85,y-20,170,28,'#421c37',12);ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 14px Segoe UI';ctx.fillText(isleBosses[a.beacon][0]+' • '+(a.beacon===7?1000:500)+' HP',x,y)
+ }
+}
 function makeOcean(){
  let coast=group(world),clock={value:0}
  let sand=nyArt('shoreSand',1024,256,p=>{
@@ -3370,7 +3686,7 @@ function makeOcean(){
 }
 function makeWorld(){
  buddyPhoto()
- world=scene('#bbcddd',2300);neighborhood();makeOcean()
+ world=scene('#bbcddd',2300);neighborhood();makeOcean();ship=cruise()
  let old=landscape,was=seed
  groundOnly=true;makeLandscape();groundOnly=false
  groundGrain(landscape);extendCity(landscape);let mapMat=new T.MeshLambertMaterial({map:texture(landscape)})
@@ -3490,7 +3806,7 @@ function follow(sc,old,i,x,z,rot,t,scale=.88){
  old.children[0].rotation.z=.065*Math.sin(mot.phase)*mot.weight;return old
 }
 function mapFrame(t,moving){
- if(s.space)return spaceFrame(t,moving);if(!world)makeWorld();if(!Number.isFinite(t))t=performance.now()
+ if(s.island)return islandFrame(t,moving);if(s.space)return spaceFrame(t,moving);if(!world)makeWorld();if(!Number.isFinite(t))t=performance.now()
  mode='world';frameTime=t;world.userData.tide(t);world.fog.far=2300+1450*clamp((s.y-4400)/1700,0,1)
  let angle=overhead?0:yaw
  heading=angle*2/pi
@@ -3526,20 +3842,20 @@ function mapFrame(t,moving){
  o.position.set(a.x,2+2*Math.sin(t*.004+(a.homeX??a.x)),a.y);sh.position.set(a.x,.8,a.y)
  o.rotation.y=dist(a)<280?Math.atan2(s.x-a.x,s.y-a.y):Math.sin(t/3000+a.x)*2
  }
- render();overlay(t)
+ storyActors(world,t);render();overlay(t)
 }
 function overlay(t){
  if(canvas.width!==innerWidth||canvas.height!==innerHeight){canvas.width=innerWidth;canvas.height=innerHeight}
  canvas.hidden=false;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height)
  let clicks=[];view={clicks}
- if(!s.space&&dist(jimmySpot)<410){
+ if(!movie&&!s.space&&dist(jimmySpot)<410){
  let j=new V(jimmySpot.x,119,jimmySpot.y).project(camera3)
  if(j.z>0&&j.z<1){
  let x=(j.x+1)*innerWidth/2,y=(1-j.y)*innerHeight/2
  rect(x-44,y-20,88,26,'#ffca48',11,2);ctx.font='bold 15px Segoe UI';ctx.textAlign='center';ctx.fillStyle='#152138';ctx.fillText('Jimmy !',x,y-2)
  }
  }
- for(let {o,a} of (s.space?spaceMobs:mobs)){
+ for(let {o,a} of (s.island?[]:s.space?spaceMobs:mobs)){
  if(!o.visible)continue
  let p=new V(a.x,a.i>=110?179:35,a.y).project(camera3)
  if(p.z>1||p.z<0||Math.abs(p.x)>1||Math.abs(p.y)>1)continue
@@ -3552,7 +3868,7 @@ function overlay(t){
  ctx.fillStyle=navy;ctx.fillText(n,x,y-r-12)
  }
  }
- if(!overhead)radar()
+ if(!movie&&!overhead)radar()
  let tag=$('district'),name=(s.space?zones[Math.floor(s.x/1560)]:s.x>3550?'Cedar Heights':localName())+' · '+['N','NE','E','SE','S','SW','W','NW'][(Math.round(heading*2)%8+8)%8]
  if(tag&&tag.textContent!==name)tag.textContent=name
  if(tracking>=0)compass()
@@ -3632,13 +3948,15 @@ function giantStorm(t,u){
 }
 function fightFrame(t){
  mode='fight';let sc=stage(enemy.i>=110?'astra':boss?'shadow':cpu?'league':s.space?'astra':'field')
- if(championship){if(!rival)rival=jimmyModel();if(rival.parent!==sc)sc.add(rival);rival.position.set(190,0,-54);rival.rotation.y=-.92;rival.visible=!giant;rival.children[0].position.y=2+Math.sin(t/350)*.6}else if(rival)rival.visible=false
- let key=active+'-'+evolved(active),id=enemy.i
+ if(championship||enemy.beacon===7){if(!rival)rival=jimmyModel();if(rival.parent!==sc)sc.add(rival);rival.position.set(enemy.beacon===7?-175:190,0,-54);rival.rotation.y=enemy.beacon===7?.92:-.92;rival.visible=!giant;rival.children[0].position.y=2+Math.sin(t/350)*.6}else if(rival)rival.visible=false
+ if(!sc.userData.spinner&&enemy.beacon===7)sc.userData.spinner=setobj(sc,monster(1),-159,0,42,.93)
+ if(sc.userData.spinner){let m=sc.userData.spinner;m.visible=enemy.beacon===7&&!giant;m.rotation.y=1.2;let f=hitSide===0?clamp((t-hitStart)/850,0,1):0;m.rotation.x=2*pi*f;m.position.y=8+52*Math.sin(f*pi);m.position.x=-159+150*Math.sin(f*pi)}
+ let key=active+'-'+evolved(active),id=enemy.beacon!=null?200+enemy.beacon:enemy.i
  if(ally3?.name!==key||ally3.parent!==sc){
  ally3?.removeFromParent();ally3=group(sc,-91,0,0);ally3.name=key;setobj(ally3,monster(active,evolved(active)),0,0,0,isBoss(active)?1.26:1.62);shadow(ally3,0,0,47,24)
  }
  if(foe3?.name!==String(id)||foe3.parent!==sc){
- foe3?.removeFromParent();foe3=group(sc,91,0,0);foe3.name=String(id);setobj(foe3,monster(id),0,0,0,boss?1.36:1.62);shadow(foe3,0,0,47,24)
+ foe3?.removeFromParent();foe3=group(sc,91,0,0);foe3.name=String(id);setobj(foe3,enemy.beacon!=null?islandMonster(enemy.beacon):monster(id),0,0,0,enemy.beacon===7?2.18:boss?1.36:1.62);shadow(foe3,0,0,47,24)
  }
  ally3.rotation.y=1;foe3.rotation.y=-1
  let recoil=animateStrike(sc,t),f=Math.sin(clamp((t-hitStart-155)/555,0,1)*pi)
@@ -3670,9 +3988,9 @@ function fightFrame(t){
  }
  let aura=ally3.userData.aura;aura.visible=giant;aura.rotation.y=t*.001
  let cloudTop=giantStorm(t,u)
- let range=arenaZoom*Math.max(1,1.08/camera3.aspect)
+ let range=arenaZoom*(enemy.beacon===7?1.45:1)*Math.max(1,1.08/camera3.aspect)
  let wide=Math.max(2380,Math.min(4550,arenaZoom*Math.max(8.6,cloudTop*.081)*Math.max(1,1.05/camera3.aspect)))
- orbit(sc,110*growth+recoil*2*Math.sin(t*.16),42+growth*Math.max(483,cloudTop*5.05)+recoil*1.6*Math.cos(t*.15),0,arenaYaw,arenaPitch,range+(wide-range)*growth);render()
+ orbit(sc,110*growth+recoil*2*Math.sin(t*.16),(enemy.beacon===7?86:42)+growth*Math.max(483,cloudTop*5.05)+recoil*1.6*Math.cos(t*.15),0,arenaYaw,arenaPitch,range+(wide-range)*growth);render()
 }
 function exhibit(i,first=true){
  if(first){adult=evolved(i);viewYaw=.36;viewPitch=.16;viewZoom=178}
@@ -3750,7 +4068,7 @@ function clickAt(x,y){
  if(a){target=a.a;return}
  }
  pointer.set(2*x/innerWidth-1,1-2*y/innerHeight);ray.setFromCamera(pointer,camera3)
- let v=ray.ray.intersectPlane(floor,new V())
+ let v=ray.ray.intersectPlane(s.island?new T.Plane(new V(0,1,0),-heightAt(s.x,s.y)):floor,new V())
  if(v)target={x:v.x,y:v.z}
 }
 const interactive=()=>['map','battle','busy','inside','viewer','home'].includes(state)
@@ -3839,7 +4157,7 @@ function studio(){
  renderer.render(atelier,camera3);camera3.clearViewOffset()
 }
 function dress(){
- for(let human of [player,spacePlayer,...Object.values(rooms).map(r=>r.p)]){
+ for(let human of [player,spacePlayer,walker,...Object.values(rooms).map(r=>r.p)]){
  if(!human)continue
  let fresh=trainer(s.avatar)
  human.children[0].geometry.dispose()
@@ -3879,7 +4197,7 @@ function changeForm(){engine?.flip()}
 
 onpagehide=()=>{if(s&&state!=='start'&&state!=='creator')save()}
 try{s=JSON.parse(localStorage.getItem(key))}catch{}
-if(s){initCity();if(!s.city||!s.space&&blocked(s.x,s.y)){let prior=districtAt(s.x,s.y);s.x=prior?.x??X;s.y=prior?.y??Y;s.city=true;save()}explore()}else creator()
+if(s){initCity();if(!s.city||!s.island&&!s.space&&blocked(s.x,s.y)){let prior=districtAt(s.x,s.y);s.x=prior?.x??X;s.y=prior?.y??Y;s.city=true;save()}explore()}else creator()
 requestAnimationFrame(frame)
 </script></html>
 
