@@ -474,6 +474,11 @@ function reveal(){
 
 let pin=null
 const avenues=['9th Ave','8th Ave','Broadway','7th Ave','6th Ave'],lanes=['50th St','46th St','42nd St','38th St','34th St']
+function beachTrip(){
+ if(s.space)return
+ s.x=-1380;s.y=6750;s.car=-1;tracking=-1;pin=null;engine?.street();save();explore()
+ engine?.rotate(Math.PI,-.125);engine?.walk(0,1);notice('Atlantic Beach • Beacon Island')
+}
 function nyTravel(park){
  if(s.space)return
  s.x=park?1800:-230;s.y=park?-646:3690
@@ -484,7 +489,7 @@ function atlas(full=true,focus=-1){
  state='menu';keys={};target=null
  let d=focus<0?districtAt(s.x,s.y):districts[focus]
  if(!d)full=true
- let view=full?'-11320 -3720 16900 10100':[d.x-1830,d.y-1680,3660,3360].join(' ')
+ let view=full?'-11320 -3720 16900 12400':[d.x-1830,d.y-1680,3660,3360].join(' ')
  let map='<svg viewBox="'+view+'" style="width:100%;max-height:58vh;border-radius:15px;background:#8dbb94" xmlns="http://www.w3.org/2000/svg"><g font-family="Segoe UI" font-weight="700" text-anchor="middle" fill="#25344b">'
  let label=(x,y,t,h=34,c='#25344b')=>'<text x="'+x+'" y="'+y+'" font-size="'+h+'" fill="'+c+'">'+t+'</text>'
  if(full){
@@ -494,6 +499,7 @@ function atlas(full=true,focus=-1){
  let x=a.x,y=a.y
  map+='<g onclick="atlas(false,'+a.id+')" style="cursor:pointer">'+streetsOnMap(a)+'<rect x="'+(x-1710)+'" y="'+(y-1550)+'" width="3420" height="3100" rx="80" opacity=".85" fill="'+a.color+'"/>'+label(x,y-225,a.name,305,'#fff')+label(x,y+278,a.landmark,214,'#fff')+'</g>'
  }
+ map+='<g onclick="beachTrip()" style="cursor:pointer"><path fill="#ebce95" d="M-11320 6400H3570V6890H-11320Z"/><path fill="#246994" d="M-11320 6840H5580V8750H-11320Z"/><ellipse cx="-1200" cy="8030" rx="425" ry="227" fill="#468e61" stroke="#ffdfa1" stroke-width="64"/>'+label(-6270,7870,'ATLANTIC OCEAN',337,'white')+label(-1200,7540,'Beacon Island',233,'white')+'</g>'
  map+=label(4430,676,'CEDAR HEIGHTS',170)
  for(let [i,h] of lots.entries())map+='<g onclick="markHome('+i+')" style="cursor:pointer"><rect x="'+(h.x-180)+'" y="805" width="360" height="330" rx="50" fill="'+homes[i][3]+'"/>'+label(h.x,1010,homes[i][0].split(' ')[0],82,'white')+'</g>'
  if(s.champ)map+='<circle cx="'+gatePoint().x+'" cy="1260" r="78" fill="#6415ec" stroke="#66ffff" stroke-width="20"/>'
@@ -515,7 +521,7 @@ function atlas(full=true,focus=-1){
  if(goal)map+='<circle cx="'+goal.x+'" cy="'+goal.y+'" r="'+(full?100:45)+'" fill="#ffb42e" stroke="#613616" stroke-width="12"/>'
  map+='<g pointer-events="none" transform="translate('+s.x+' '+s.y+') scale('+(full?2.25:1)+') rotate('+(overhead?0:heading*90)+')"><circle r="65" fill="#185cf953"/><path d="M0 -55L42 43L0 25L-42 43Z" stroke="white" stroke-width="10" fill="#1263db"/></g></g></svg>'
  let header=full?'New York · 10 districts':d.name
- ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>'+header+'</h2>'+(full?(s.champ?btn('Visit portal','goGate()'):'')+btn('Times Square','transit(0)')+btn('Central Park','nyTravel(true)')+btn('Brooklyn Bridge','nyTravel(false)'):btn('All districts','atlas()')+btn('Travel here','transit('+d.id+')','big'))+btn('Back','explore()')+'</div>'+map+'<div>'+(full?'Choose a district to see its shops and travel there for free.':'Tap a building for directions.')+'</div></div>'
+ ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>'+header+'</h2>'+(full?(s.champ?btn('Visit portal','goGate()'):'')+btn('Times Square','transit(0)')+btn('Central Park','nyTravel(true)')+btn('Brooklyn Bridge','nyTravel(false)')+btn('Ocean','beachTrip()'):btn('All districts','atlas()')+btn('Travel here','transit('+d.id+')','big'))+btn('Back','explore()')+'</div>'+map+'<div>'+(full?'Choose a district to see its shops and travel there for free.':'Tap a building for directions.')+'</div></div>'
 }
 function mark(i){if(s.space)goGate(true)
  let b=blocks[i];pin={x:b.x,y:b.y+45,n:i<16?i:i+100};tracking=-1;explore()
@@ -622,7 +628,7 @@ const districtAt=(x,y)=>districts.find(d=>Math.abs(x-d.x)<=DW/2&&Math.abs(y-d.y)
 const inCity=(x,y)=>!!districtAt(x,y)
 const parkNY=(x,z)=>x>=880&&x<=2720&&z>=-1880&&z<=-300
 const riverNY=(x,z)=>x>-250&&x<1190&&z>3170&&Math.abs(z-3690)>270
-const localName=()=>districtAt(s.x,s.y)?.name||(parkNY(s.x,s.y)?'Central Park':s.x>=-520&&s.x<=1350&&s.y>=2900?Math.abs(s.y-3690)<271?'Brooklyn Bridge':'East River':'Fernwood')
+const localName=()=>districtAt(s.x,s.y)?.name||(parkNY(s.x,s.y)?'Central Park':s.y>=6400?'Atlantic Beach':s.x>=-520&&s.x<=1350&&s.y>=2900?Math.abs(s.y-3690)<271?'Brooklyn Bridge':'East River':'Fernwood')
 for(let d of districts){
  if(!d.id)continue
  for(let j=0;j<16;j++){
@@ -645,6 +651,10 @@ function streetsOnMap(d){
 }
 function nyGround(p,mini){
  p.save()
+ p.fillStyle='#efd39a';p.fillRect(-12000,6400,16000,450)
+ p.fillStyle='#247ca3';p.fillRect(-12000,6850,18000,4500)
+ p.fillStyle='#77ddd6';p.fillRect(-12000,6850,18000,52)
+ p.beginPath();p.ellipse(-1200,8030,400,210,0,0,Math.PI*2);p.fillStyle='#568842';p.fill()
  p.fillStyle='#73a753';p.fillRect(880,-1880,1840,1580)
  p.fillStyle='#d8bd91';p.fillRect(1740,-1880,120,1580);p.fillRect(880,-1139,1840,98)
  p.strokeStyle='#e2cfac';p.lineWidth=49;p.beginPath();p.arc(1800,-1090,365,0,Math.PI*2);p.stroke()
@@ -693,7 +703,7 @@ function avenuesNY(){
 }
 const lake=(x,y)=>ponds.some(([a,b,w,h])=>Math.hypot((x-a)/w,(y-b)/h)<1)
 const lots=Array.from({length:4},(_,j)=>({x:3780+j*440,z:1000}))
-const blocked=(x,y)=>riverNY(x,y)||(x>3570&&(y<832||y>1470))||lots.some(h=>Math.abs(x-h.x)<157&&Math.abs(y-h.z)<112)||lake(x,y)||blocks.some(b=>Math.abs(x-b.x)<127&&y>b.y-b.h-12&&y<b.y+13)||Math.hypot((x-X+298)/26,(y-Y+298)/26)<1
+const blocked=(x,y)=>y>6820||riverNY(x,y)||(x>3570&&(y<832||y>1470))||lots.some(h=>Math.abs(x-h.x)<157&&Math.abs(y-h.z)<112)||lake(x,y)||blocks.some(b=>Math.abs(x-b.x)<127&&y>b.y-b.h-12&&y<b.y+13)||Math.hypot((x-X+298)/26,(y-Y+298)/26)<1
 const trail=(x,y)=>Math.abs(x-X)<85||Math.abs(y-Y)<85||Math.abs(Math.abs(x-X)-1450)<77||Math.abs(Math.abs(y-Y)-830)<77
 for(let y=36;y<H+80;y+=64)for(let x=0;x<=W;x+=63){
  let a=x+rand()*36,b=y+rand()*26
@@ -1248,7 +1258,7 @@ function resolveMotion(pos,dx,dz,inside,car){
  let tx=Math.round((x-district.x-440)/880),tz=Math.round((z-district.y-296)/800)
  if(Math.abs(tx)<=1&&Math.abs(tz)<=1)boxHit(district.x+tx*880+440,district.y+tz*800+296,42,21)
  }
- boxHit(470,3295,720,125);boxHit(470,5210,720,1250)
+ boxHit(470,3295,720,125);boxHit(470,5480,720,1520)
  push(X-298,Y-298,25+r,25+r);push(jimmySpot.x,jimmySpot.y,16+r,16+r)
  for(let p of ponds)push(p[0],p[1],p[2]+r,p[3]+r)
  for(let h of lots){
@@ -1259,7 +1269,7 @@ function resolveMotion(pos,dx,dz,inside,car){
  }}
  if(!s.space&&pos.x<=3570&&x>3570&&(z<832||z>1470))x=3570
  pos.x=clamp(x,s.space?23:-11400,s.space?SW-23:5350)
- pos.y=clamp(z,s.space?48:x>3570?832:-3820,s.space?SH-18:x>3570?1470:6420)
+ pos.y=clamp(z,s.space?48:x>3570?832:-3820,s.space?SH-18:x>3570?1470:car?6775:6820)
 }
 function advance(pos,x,z,dt,inside){
  let car=!inside&&s.car>=0,zone=state+':'+!!s.space+':'+s.car
@@ -2979,7 +2989,7 @@ function makeSpace(){
 }
 function spaceFrame(t,moving){
  if(!cosmos)makeSpace()
- mode='world';frameTime=t
+ mode='world';frameTime=t;world.userData.tide(t);world.fog.far=2300+1450*clamp((s.y-4400)/1700,0,1)
  let angle=overhead?0:yaw;heading=angle*2/pi
  orbit(cosmos,s.x,overhead?0:47,s.y,angle,overhead?1.555:pitch,overhead?820:zoom)
  spacePlayer.position.set(s.x,0,s.y);spacePlayer.rotation.y=look;spacePlayer.userData.step(t,moving?1:0)
@@ -3264,9 +3274,90 @@ function nyStreets(){
  }
  world.add(bake(mall))
 }
+function makeOcean(){
+ let coast=group(world),clock={value:0}
+ let sand=nyArt('shoreSand',1024,256,p=>{
+ let wash=p.createLinearGradient(0,0,0,256)
+ wash.addColorStop(0,'#bca379');wash.addColorStop(.17,'#ffe4ae');wash.addColorStop(.7,'#ffe0a6');wash.addColorStop(1,'#bc9064')
+ p.fillStyle=wash;p.fillRect(0,0,1024,256)
+ for(let j=0;j<8600;j++){p.fillStyle=j%2?'#ffffff55':'#94573530';p.fillRect(noise(j)*1024,noise(j+77)*256,1+noise(j+33)*3,1)}
+ })
+ sand.map.wrapS=T.RepeatWrapping;sand.map.repeat.x=16
+ pad(coast,-3500,6725,17000,650,sand,.22)
+ pad(coast,470,6700,1440,650,'#256887',.26)
+ let sea=new T.ShaderMaterial({
+ uniforms:{time:clock},
+ vertexShader:`varying vec3 at;
+ void main(){vec4 w=modelMatrix*vec4(position,1.);at=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`varying vec3 at;uniform float time;
+ float hash(vec2 p){vec3 v=fract(p.xyx*.1031);v+=dot(v,v.yzx+33.33);return fract((v.x+v.y)*v.z);}
+ float swell(vec2 p){vec2 k=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(k),hash(k+vec2(1,0)),f.x),mix(hash(k+vec2(0,1)),hash(k+vec2(1)),f.x),f.y);}
+ void main(){
+ vec2 p=at.xz;float t=time;
+ float r=swell(p*vec2(.025,.14)+vec2(t*.44,t*.78));
+ float q=swell(p*vec2(.009,.046)+vec2(-.26*t,.66*t));
+ float d=p.y-6850.+14.*sin(p.x*.014)+10.*sin(t*1.4+p.x*.025)+9.*q;
+ if(d<0.)discard;
+ float dist=length(cameraPosition-at);
+ vec3 col=mix(vec3(.09,.68,.64),vec3(.012,.14,.34),smoothstep(0.,800.,d+110.*q));
+ col*=.68+.52*q+.24*r;
+ float crest=sin(d*.062+t*1.65+q*3.);
+ float foam=1.-smoothstep(6.,25.,d+10.*r);
+ foam+=smoothstep(.7,1.,crest)*smoothstep(.35,.8,r)*(1.-smoothstep(40.,310.,d));
+ col=mix(col,vec3(.83,1.,1.),clamp(foam,0.,1.));
+ col+=smoothstep(.78,.98,r*.68+q*.37)*vec3(.76,.89,.94);
+ col=mix(col,vec3(.51,.66,.77),smoothstep(1600.,4900.,dist));
+ gl_FragColor=vec4(col,1.);
+ #include <colorspace_fragment>
+ }`
+ })
+ pad(coast,-3500,10200,25000,7000,sea,.32)
+ let isle=group()
+ low(isle,0,0,0,418,41,225,'#ffe2aa')
+ low(isle,-45,14,10,335,56,178,'#8aaa4d')
+ low(isle,66,46,5,167,83,117,'#6e725f')
+ low(isle,60,82,1,132,55,92,'#669046')
+ for(let j=0;j<38;j++){
+ let a=j*2.4,x=315*Math.sin(a),z=158*Math.cos(a)
+ low(isle,x,14,z,18+noise(j)*29,16+noise(j+2)*27,28,j%2?'#535860':'#817564')
+ }
+ for(let j=0;j<46;j++){
+ let x=noise(j+13)*510-280,z=noise(j+48)*126-62
+ if(x>5&&x<145)continue
+ let y=48+Math.max(0,48-Math.abs(x-50)*.25),h=30+noise(j)*65
+ tube(isle,x,y,z,5,62,'#593e31')
+ tube(isle,x,y+h*.4,z,h*.32,h,j%2?'#174437':'#246449',0,8)
+ tube(isle,x,y+h*.72,z,h*.23,h*.78,'#2f7950',0,8)
+ }
+ let light=group(isle,66,125,0)
+ for(let j=0;j<5;j++)tube(light,0,17+j*34,0,41-j*3,34,j%2?'#d33e34':'#fff4dc',(38-j*3)/(41-j*3),22)
+ tube(light,0,174,0,40,9,navy)
+ tube(light,0,196,0,24,38,'#ffcf54')
+ for(let j=0;j<8;j++)tube(light,25*Math.sin(j*pi/4),195,25*Math.cos(j*pi/4),2,38,navy)
+ tube(light,0,227,0,35,27,'#b33327',.1)
+ tube(light,0,245,0,2,17,navy)
+ for(let j=0;j<3;j++)box(light,0,32+j*50,-39+j*4,10,18,4,navy)
+ setobj(coast,bake(isle),-1200,0,8030)
+ let lamp=ball(coast,-1134,321,8004,14,14,14,new T.MeshBasicMaterial({color:0xfff6a3}))
+ let boat=group(coast,-1730,0,7510)
+ tube(boat,0,8,0,53,18,'#983623',1.23,10).scale.z=17
+ tube(boat,0,63,0,2,106,ivory)
+ for(let side of [-1,1]){
+ let sail=tube(boat,side*24,68,0,20,87,side===1?'#fff9df':'#f49a38',.03,3)
+ sail.scale.z=4;sail.rotation.z=side*.38
+ }
+ world.userData.tide=t=>{
+ coast.visible=s.y>2750
+ if(!coast.visible)return
+ clock.value=t*.001
+ boat.rotation.z=.06*Math.sin(t*.0017);boat.position.y=3*Math.sin(t*.002)
+ boat.position.x=-1730+Math.sin(t*.00012)*155
+ lamp.scale.setScalar(11+10*Math.pow(.5+.5*Math.cos(t*.002),9))
+ }
+}
 function makeWorld(){
  buddyPhoto()
- world=scene('#bbcddd',2300);neighborhood()
+ world=scene('#bbcddd',2300);neighborhood();makeOcean()
  let old=landscape,was=seed
  groundOnly=true;makeLandscape();groundOnly=false
  groundGrain(landscape);extendCity(landscape);let mapMat=new T.MeshLambertMaterial({map:texture(landscape)})
@@ -3322,6 +3413,7 @@ function makeWorld(){
  let horizon=group()
  for(let j=0;j<186;j++){
  let a=j*pi/93,x=Math.sin(a)*14100-3200,z=Y+Math.cos(a)*9300,h=300+noise(j)*1350
+ if(z>6800)continue
  box(horizon,x,h/2,z,220,h,200,'#516981')
  box(horizon,x,h+52,z,155,108,145,'#516981')
  if(j%5===0)box(horizon,x,h+178,z,11,188,11,'#516981')
@@ -3386,7 +3478,7 @@ function follow(sc,old,i,x,z,rot,t,scale=.88){
 }
 function mapFrame(t,moving){
  if(s.space)return spaceFrame(t,moving);if(!world)makeWorld();if(!Number.isFinite(t))t=performance.now()
- mode='world';frameTime=t
+ mode='world';frameTime=t;world.userData.tide(t);world.fog.far=2300+1450*clamp((s.y-4400)/1700,0,1)
  let angle=overhead?0:yaw
  heading=angle*2/pi
  let ahead=s.car>=0&&!overhead?.066:0
