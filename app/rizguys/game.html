@@ -499,7 +499,7 @@ function atlas(full=true,focus=-1){
  let x=a.x,y=a.y
  map+='<g onclick="atlas(false,'+a.id+')" style="cursor:pointer">'+streetsOnMap(a)+'<rect x="'+(x-1710)+'" y="'+(y-1550)+'" width="3420" height="3100" rx="80" opacity=".85" fill="'+a.color+'"/>'+label(x,y-225,a.name,305,'#fff')+label(x,y+278,a.landmark,214,'#fff')+'</g>'
  }
- map+='<g onclick="beachTrip()" style="cursor:pointer"><path fill="#ebce95" d="M-11320 6400H3570V6890H-11320Z"/><path fill="#246994" d="M-11320 6840H5580V8750H-11320Z"/><ellipse cx="-1200" cy="8030" rx="425" ry="227" fill="#468e61" stroke="#ffdfa1" stroke-width="64"/>'+label(-6270,7870,'ATLANTIC OCEAN',337,'white')+label(-1200,7540,'Beacon Island',233,'white')+'</g>'
+ map+='<g onclick="beachTrip()" style="cursor:pointer"><path fill="#ebce95" d="M-11320 6400H3570V6890H-11320Z"/><path fill="#246994" d="M-11320 6840H5580V8750H-11320Z"/>'+label(-6270,7870,'ATLANTIC OCEAN',337,'white')+label(-1200,8210,'Beacon Island • offshore',234,'white')+'</g>'
  map+=label(4430,676,'CEDAR HEIGHTS',170)
  for(let [i,h] of lots.entries())map+='<g onclick="markHome('+i+')" style="cursor:pointer"><rect x="'+(h.x-180)+'" y="805" width="360" height="330" rx="50" fill="'+homes[i][3]+'"/>'+label(h.x,1010,homes[i][0].split(' ')[0],82,'white')+'</g>'
  if(s.champ)map+='<circle cx="'+gatePoint().x+'" cy="1260" r="78" fill="#6415ec" stroke="#66ffff" stroke-width="20"/>'
@@ -3312,7 +3312,14 @@ function makeOcean(){
  }`
  })
  pad(coast,-3500,10200,25000,7000,sea,.32)
+ // Offshore scenery uses a scaled model to stay within the camera's far plane.
+ // The elliptical shoreline encloses twenty original 1840 x 1580 city footprints.
+ const rx=4800,rz=20*1840*1580/(pi*rx),offshore=36000
  let isle=group()
+ tube(isle,0,-9,0,1,30,'#e8d098',1,96).scale.set(rx,30,rz)
+ tube(isle,0,7,0,1,12,'#708849',.94,96).scale.set(rx*.96,12,rz*.96)
+ let ridge=group(isle);ridge.scale.set(11,5.5,15)
+ isle=ridge
  low(isle,0,0,0,418,41,225,'#ffe2aa')
  low(isle,-45,14,10,335,56,178,'#8aaa4d')
  low(isle,66,46,5,167,83,117,'#6e725f')
@@ -3337,8 +3344,8 @@ function makeOcean(){
  tube(light,0,227,0,35,27,'#b33327',.1)
  tube(light,0,245,0,2,17,navy)
  for(let j=0;j<3;j++)box(light,0,32+j*50,-39+j*4,10,18,4,navy)
- setobj(coast,bake(isle),-1200,0,8030)
- let lamp=ball(coast,-1134,321,8004,14,14,14,new T.MeshBasicMaterial({color:0xfff6a3}))
+ let island=setobj(coast,bake(isle.parent),0,0,0)
+ let lamp=ball(coast,0,0,0,14,14,14,new T.MeshBasicMaterial({color:0xfff6a3}))
  let boat=group(coast,-1730,0,7510)
  tube(boat,0,8,0,53,18,'#983623',1.23,10).scale.z=17
  tube(boat,0,63,0,2,106,ivory)
@@ -3352,7 +3359,12 @@ function makeOcean(){
  clock.value=t*.001
  boat.rotation.z=.06*Math.sin(t*.0017);boat.position.y=3*Math.sin(t*.002)
  boat.position.x=-1730+Math.sin(t*.00012)*155
- lamp.scale.setScalar(11+10*Math.pow(.5+.5*Math.cos(t*.002),9))
+ // Keep the real viewing angle and parallax as the player moves along the coast.
+ let k=2300/(6850+offshore-s.y)
+ island.scale.setScalar(k)
+ island.position.set(s.x+(8100-s.x)*k,0,s.y+2300)
+ lamp.position.set(island.position.x+66*11*k,321*5.5*k,island.position.z+4*15*k)
+ lamp.scale.setScalar(k*(58+43*Math.pow(.5+.5*Math.cos(t*.002),9)))
  }
 }
 function makeWorld(){
