@@ -473,21 +473,26 @@ function reveal(){
 }
 
 let pin=null
-const avenues=['West End','Oak Ave','Crown Ave','Riverside','East End'],lanes=['North Rd','Market St','Plaza Blvd','Garden St','South Rd']
+const avenues=['9th Ave','8th Ave','Broadway','7th Ave','6th Ave'],lanes=['50th St','46th St','42nd St','38th St','34th St']
+function nyTravel(park){
+ if(s.space)return
+ s.x=park?1800:-230;s.y=park?-646:3690
+ tracking=-1;pin=null;engine?.street();save();explore();if(!park){engine?.rotate(Math.PI/2,-.11);engine?.walk(1,0)}notice(park?'Central Park • The Mall':'Brooklyn Bridge • East River')
+}
 function atlas(full=true,focus=-1){
  if(s.space)return spaceAtlas()
  state='menu';keys={};target=null
  let d=focus<0?districtAt(s.x,s.y):districts[focus]
  if(!d)full=true
- let view=full?'-5080 -1480 10600 5540':[d.x-960,d.y-818,1920,1636].join(' ')
+ let view=full?'-11320 -3720 16900 10100':[d.x-1830,d.y-1680,3660,3360].join(' ')
  let map='<svg viewBox="'+view+'" style="width:100%;max-height:58vh;border-radius:15px;background:#8dbb94" xmlns="http://www.w3.org/2000/svg"><g font-family="Segoe UI" font-weight="700" text-anchor="middle" fill="#25344b">'
  let label=(x,y,t,h=34,c='#25344b')=>'<text x="'+x+'" y="'+y+'" font-size="'+h+'" fill="'+c+'">'+t+'</text>'
  if(full){
- map+='<path d="M1800 1300H5350 M1800 140V2470" stroke="#edce92" stroke-width="105"/>'+label(1890,60,'FERNWOOD',175)+label(1920,2620,'SOUTH TRAIL',125)
+ map+='<path d="M1240 1300H5350" stroke="#edce92" stroke-width="105"/><rect x="880" y="-1880" width="1840" height="1580" fill="#468452"/><path d="M1800 -300V-1880M880 -1090H2720" stroke="#e1ca9e" stroke-width="90"/><rect x="-250" y="3170" width="1440" height="3200" fill="#287fa6"/><path d="M-520 3690H1350" stroke="#d6baa2" stroke-width="190"/>'+label(1810,-1162,'Central Park',202,'white')+label(420,3340,'Brooklyn Bridge',161,'white')+label(420,4480,'East River',155,'white')+label(3890,105,'FERNWOOD',155)
  for(let [x,y,w,h] of ponds)map+='<ellipse cx="'+x+'" cy="'+y+'" rx="'+w+'" ry="'+h+'" fill="#459abf"/>'
  for(let a of districts){
  let x=a.x,y=a.y
- map+='<g onclick="atlas(false,'+a.id+')" style="cursor:pointer">'+streetsOnMap(a)+'<rect x="'+(x-891)+'" y="'+(y-765)+'" width="1782" height="1530" rx="80" opacity=".85" fill="'+a.color+'"/>'+label(x,y-225,a.name,184,'#fff')+label(x,y+278,a.landmark,122,'#fff')+'</g>'
+ map+='<g onclick="atlas(false,'+a.id+')" style="cursor:pointer">'+streetsOnMap(a)+'<rect x="'+(x-1710)+'" y="'+(y-1550)+'" width="3420" height="3100" rx="80" opacity=".85" fill="'+a.color+'"/>'+label(x,y-225,a.name,305,'#fff')+label(x,y+278,a.landmark,214,'#fff')+'</g>'
  }
  map+=label(4430,676,'CEDAR HEIGHTS',170)
  for(let [i,h] of lots.entries())map+='<g onclick="markHome('+i+')" style="cursor:pointer"><rect x="'+(h.x-180)+'" y="805" width="360" height="330" rx="50" fill="'+homes[i][3]+'"/>'+label(h.x,1010,homes[i][0].split(' ')[0],82,'white')+'</g>'
@@ -496,20 +501,21 @@ function atlas(full=true,focus=-1){
  map+=streetsOnMap(d)
  for(let b of blocks.filter(b=>b.area===d)){
  let x=b.x,y=b.y-66
- map+='<g style="cursor:pointer" onclick="mark('+b.id+')"><rect x="'+(x-118)+'" y="'+(y-74)+'" width="236" height="148" rx="18" fill="'+d.color+'"/>'+label(x,y+12,shops[b.n],35,'white')+'</g>'
+ map+='<g style="cursor:pointer" onclick="mark('+b.id+')"><rect x="'+(x-170)+'" y="'+(y-103)+'" width="340" height="206" rx="18" fill="'+d.color+'"/>'+label(x,y+12,shops[b.n],54,'white')+'</g>'
  }
  for(let j=0;j<5;j++){
- map+=label(d.x-615,d.y+(j-2)*350+12,lanes[j],33)
- map+='<g transform="translate('+(d.x+(j-2)*410)+' '+(d.y+525)+') rotate(-90)">'+label(0,10,avenues[j],31)+'</g>'
+ map+=label(d.x-1320,d.y+(j-2)*800+12,lanes[j],62)
+ map+='<g transform="translate('+(d.x+(j-2)*880)+' '+(d.y+1200)+') rotate(-90)">'+label(0,10,avenues[j],58)+'</g>'
  }
- if(!d.id)map+=label(1810,1167,'Fountain',28)+label(1882,1395,'Jimmy',33,'#663a2f')
- else map+=label(d.x-205,d.y-91,d.landmark,26,'#51351a')
+ map+=label(d.x-298,d.y+376,'Ⓜ',89,'#1166ba')
+ if(!d.id)map+=label(X-298,Y-298,'Fountain',54)+label(X+294,Y+286,'Jimmy',54,'#663a2f')
+ else map+=label(d.x-440,d.y-234,d.landmark,26,'#51351a')
  }
  let goal=pin||(tracking>=0?nearest(tracking):null)
  if(goal)map+='<circle cx="'+goal.x+'" cy="'+goal.y+'" r="'+(full?100:45)+'" fill="#ffb42e" stroke="#613616" stroke-width="12"/>'
  map+='<g pointer-events="none" transform="translate('+s.x+' '+s.y+') scale('+(full?2.25:1)+') rotate('+(overhead?0:heading*90)+')"><circle r="65" fill="#185cf953"/><path d="M0 -55L42 43L0 25L-42 43Z" stroke="white" stroke-width="10" fill="#1263db"/></g></g></svg>'
- let header=full?'Riz City · 10 districts':d.name
- ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>'+header+'</h2>'+(full?(s.champ?btn('Visit portal','goGate()'):'')+btn('Downtown','transit(0)'):btn('All districts','atlas()')+btn('Travel here','transit('+d.id+')','big'))+btn('Back','explore()')+'</div>'+map+'<div>'+(full?'Choose a district to see its shops and travel there for free.':'Tap a building for directions.')+'</div></div>'
+ let header=full?'New York · 10 districts':d.name
+ ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>'+header+'</h2>'+(full?(s.champ?btn('Visit portal','goGate()'):'')+btn('Times Square','transit(0)')+btn('Central Park','nyTravel(true)')+btn('Brooklyn Bridge','nyTravel(false)'):btn('All districts','atlas()')+btn('Travel here','transit('+d.id+')','big'))+btn('Back','explore()')+'</div>'+map+'<div>'+(full?'Choose a district to see its shops and travel there for free.':'Tap a building for directions.')+'</div></div>'
 }
 function mark(i){if(s.space)goGate(true)
  let b=blocks[i];pin={x:b.x,y:b.y+45,n:i<16?i:i+100};tracking=-1;explore()
@@ -588,64 +594,106 @@ ui.innerHTML='<section id="start"><svg class="logo" viewBox="0 0 540 140"><g tex
 function pick(i){selected=i;beep(410+i*90);start()}
 const key='wildflower-rizguys-1'
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
-function begin(){roomID=-1;pin=null;newForms=[];tracking=-1;s={avatar:{...draft},team:[selected],lead:selected,x:X,y:Y,city:true,caught:0};beep(760);initCity();engine?.dress();save();explore();notice('First mission • Enter 3 buildings. Press F near a shop.')}
+function begin(){roomID=-1;pin=null;newForms=[];tracking=-1;s={avatar:{...draft},team:[selected],lead:selected,x:X+200,y:Y+243,city:true,caught:0};beep(760);initCity();engine?.dress();save();explore();notice('First mission • Enter 3 buildings. Press F near a shop.')}
 
 let wild=[],W=3600,H=2600,view={},cool=0
-const X=1800,Y=1300,roads=[980,1390,1800,2210,2620],streets=[600,950,1300,1650,2000]
-const ponds=[[1220,285,176,126],[3110,1790,178,138],[2360,310,151,83],[1410,2320,188,100]]
+const X=1240,Y=1300,roads=[-520,360,1240,2120,3000],streets=[-300,500,1300,2100,2900]
+const ponds=[[1220,-760,176,126],[3445,1790,118,130],[2360,-780,151,83],[1400,-1535,284,163]]
 const blocks=[],trees=[],shops=['BOOKS','BAKERY','MUSIC','MARKET','ARCADE','CAFÉ','MOTORS','TOYS','POST','JUICE','HOUSE','SPORT','HOTEL','PIZZA','ART','CINEMA']
 const palette=[['#ef6552','#af4148','#ffd894'],['#398fc7','#355a94','#c3edf1'],['#23b497','#20766e','#fff3bd'],['#ab75d5','#705492','#ffc1b5']]
 for(let j=0;j<4;j++)for(let i=0;i<4;i++){
- let x=roads[i]+205,y=streets[j]+232
+ let x=roads[i]+440,y=streets[j]+462
  blocks.push({x,y,n:j*4+i,h:126+((i+j*2)%3)*8})
 }
-const DW=1840,DH=1580
+const DW=3520,DH=3200
 const districts=[
- ['Downtown',0,0,'#245a83',1,'Fountain Plaza'],
- ['Neon Row',-1,0,'#673f92',1.34,'Neon Spire'],
+ ['Times Square',0,0,'#245a83',1,'Broadway'],
+ ['Midtown',-1,0,'#673f92',1.34,'Empire State'],
  ['Grand Central',-2,0,'#2b587a',1.62,'Clock Tower'],
- ['West End',-3,0,'#994d3e',.91,'Star Wheel'],
- ['Skyline',-1,-1,'#305b98',1.89,'Sky Needle'],
- ['North Park',-2,-1,'#327365',.81,'Glass Gardens'],
- ['Copper Hill',-3,-1,'#955f32',1.13,'Observatory'],
- ['Studio Mile',-1,1,'#9b3c65',1.12,'Film Tower'],
- ['Sol Quarter',-2,1,'#91641d',.94,'Sun Pavilion'],
- ['Summit',-3,1,'#385082',1.49,'Summit Arch']
+ ['Chelsea',-3,0,'#994d3e',.91,'Star Wheel'],
+ ['Hudson Yards',-1,-1,'#305b98',1.89,'Sky Needle'],
+ ['Harlem',-2,-1,'#327365',.81,'Glass Gardens'],
+ ['Upper West',-3,-1,'#955f32',1.13,'Observatory'],
+ ['Brooklyn',-1,1,'#9b3c65',1.12,'Film Tower'],
+ ['SoHo',-2,1,'#91641d',.94,'Sun Pavilion'],
+ ['Wall Street',-3,1,'#385082',1.49,'Exchange Arch']
 ].map(([name,col,row,color,rise,landmark],id)=>({name,id,x:X+col*DW,y:Y+row*DH,color,rise,landmark}))
 const districtAt=(x,y)=>districts.find(d=>Math.abs(x-d.x)<=DW/2&&Math.abs(y-d.y)<=DH/2)
 const inCity=(x,y)=>!!districtAt(x,y)
-const localName=()=>districtAt(s.x,s.y)?.name||'Fernwood'
+const parkNY=(x,z)=>x>=880&&x<=2720&&z>=-1880&&z<=-300
+const riverNY=(x,z)=>x>-250&&x<1190&&z>3170&&Math.abs(z-3690)>270
+const localName=()=>districtAt(s.x,s.y)?.name||(parkNY(s.x,s.y)?'Central Park':s.x>=-520&&s.x<=1350&&s.y>=2900?Math.abs(s.y-3690)<271?'Brooklyn Bridge':'East River':'Fernwood')
 for(let d of districts){
  if(!d.id)continue
  for(let j=0;j<16;j++){
  let n=(j*(d.id%2?5:7)+d.id*3)%16
- blocks.push({n,x:d.x-615+j%4*410,y:d.y-468+Math.floor(j/4)*350,h:blocks[n].h})
+ blocks.push({n,x:d.x-1320+j%4*880,y:d.y-1138+Math.floor(j/4)*800,h:blocks[n].h})
  }
 }
 blocks.forEach((b,id)=>{b.id=id;b.area=districts[Math.floor(id/16)]})
-const outerMap=(x,y)=>x<810||y<380||y>2220
+const outerMap=(x,y)=>!s.space
 function transit(i){
  if(s.space)return
  let d=districts[i]
- s.x=d.x;s.y=d.y;tracking=-1;pin=null;engine?.street();save();explore();notice(d.name+' • '+d.landmark)
+ s.x=d.x+(i?0:200);s.y=d.y+(i?0:243);tracking=-1;pin=null;engine?.street();save();explore();notice(d.name+' • '+d.landmark)
 }
 function streetsOnMap(d){
- let left=d.x-920,top=d.y-790
- let g='<rect x="'+left+'" y="'+top+'" width="1840" height="1580" fill="#d9dedb"/>'
- for(let j=-2;j<=2;j++)g+='<path d="M'+(d.x+j*410)+' '+top+'v1580M'+left+' '+(d.y+j*350)+'h1840" stroke="#fff" stroke-width="150"/>'
- return g
+ let left=d.x-1760,top=d.y-1600
+ let g='<svg x="'+left+'" y="'+top+'" width="3520" height="3200"><rect width="3520" height="3200" fill="#d9dedb"/>'
+ for(let j=0;j<=4;j++)g+='<path d="M'+(j*880)+' 0v3200M0 '+(j*800)+'h3520" stroke="#fff" stroke-width="540"/>'
+ return g+'</svg>'
 }
-function groundLinks(p){
- p.fillStyle='#454b54'
- for(let d of districts)for(let j=-2;j<=2;j++){
- if(districtAt(d.x+DW,d.y))p.fillRect(d.x+800,d.y+j*350-75,240,150)
- if(districtAt(d.x,d.y+DH))p.fillRect(d.x+j*410-75,d.y+690,150,200)
+function nyGround(p,mini){
+ p.save()
+ p.fillStyle='#73a753';p.fillRect(880,-1880,1840,1580)
+ p.fillStyle='#d8bd91';p.fillRect(1740,-1880,120,1580);p.fillRect(880,-1139,1840,98)
+ p.strokeStyle='#e2cfac';p.lineWidth=49;p.beginPath();p.arc(1800,-1090,365,0,Math.PI*2);p.stroke()
+ p.fillStyle='#2984a3'
+ for(let [x,y,w,h] of ponds)if(parkNY(x,y)){p.beginPath();p.ellipse(x,y,w,h,0,0,Math.PI*2);p.fill()}
+ p.save();p.translate(-1400,810);p.fillStyle='#b9b2a6';p.fillRect(880,2090,1870,3400)
+ p.fillStyle='#286f89';p.fillRect(1050,2270,1540,3250)
+ if(!mini){
+ for(let j=0;j<1750;j++){p.fillStyle=j%2?'#ffffff32':'#00345136';p.fillRect(1050+noise(j)*1470,2271+noise(j+32)*3180,14+noise(j-23)*49,2.5)}
+ 
  }
+ p.fillStyle='#534f51';p.fillRect(880,2610,1870,540)
+ p.fillStyle='#eadaab';for(let y of [2610,3143])p.fillRect(880,y,1870,7)
+ p.fillStyle='#fbb92a';for(let x=880;x<2710;x+=54)p.fillRect(x,2878,34,5)
+ p.fillStyle='#faf5df';for(let x=880;x<2710;x+=62)for(let j of [-2,-1,1,2])p.fillRect(x,2878+j*90,33,4)
+ p.restore()
+ p.restore()
 }
-
+let cityTile
+function avenuesNY(){
+ if(cityTile)return cityTile
+ let c=document.createElement('canvas');c.width=DW+540;c.height=DH+540
+ let p=c.getContext('2d')
+ function fill(x,y,w,h,color){p.fillStyle=color;p.fillRect(x,y,w,h)}
+ fill(0,0,DW+540,DH+540,'#41454c');p.translate(270,270)
+ for(let j=0;j<155000;j++)fill(noise(j)*DW,noise(j+77)*DH,3,2,j%2?'#ffffff12':'#00000018')
+ for(let x=0;x<=DW;x+=880)for(let y=0;y<=DH;y+=800){
+ p.save();p.translate(x,y)
+ fill(270,270,340,260,'#efe6d4');fill(275,275,330,250,'#aba9a6')
+ for(let k=1;k<7;k++)fill(275+k*47,275,2,250,'#858585')
+ for(let k=1;k<6;k++)fill(275,275+k*42,330,2,'#858585')
+ for(let axis=0;axis<2;axis++){
+ p.save();if(axis)p.transform(0,1,1,0,0,0)
+ let end=axis?530:610
+ for(let edge of [270,end]){
+ for(let j=-252;j<=252;j+=28)fill(edge===270?224:end+10,j-7,36,14,'#edeadc')
+ fill(edge===270?268:end-4,-260,5,520,'#f8f5e5')
+ }
+ for(let k of [-5,3])fill(276,k,end-282,3,'#ffd24a')
+ for(let lane of [-180,-90,90,180])for(let a=288;a<end-30;a+=65)fill(a,lane-2,33,4,'#f5f4e7')
+ p.restore()
+ }
+ p.restore()
+ }
+ return cityTile=c
+}
 const lake=(x,y)=>ponds.some(([a,b,w,h])=>Math.hypot((x-a)/w,(y-b)/h)<1)
 const lots=Array.from({length:4},(_,j)=>({x:3780+j*440,z:1000}))
-const blocked=(x,y)=>(x>3570&&(y<832||y>1470))||lots.some(h=>Math.abs(x-h.x)<157&&Math.abs(y-h.z)<112)||lake(x,y)||blocks.some(b=>Math.abs(x-b.x)<127&&y>b.y-b.h-12&&y<b.y+13)||Math.hypot((x-X)/68,(y-Y+130)/48)<1
+const blocked=(x,y)=>riverNY(x,y)||(x>3570&&(y<832||y>1470))||lots.some(h=>Math.abs(x-h.x)<157&&Math.abs(y-h.z)<112)||lake(x,y)||blocks.some(b=>Math.abs(x-b.x)<127&&y>b.y-b.h-12&&y<b.y+13)||Math.hypot((x-X+298)/26,(y-Y+298)/26)<1
 const trail=(x,y)=>Math.abs(x-X)<85||Math.abs(y-Y)<85||Math.abs(Math.abs(x-X)-1450)<77||Math.abs(Math.abs(y-Y)-830)<77
 for(let y=36;y<H+80;y+=64)for(let x=0;x<=W;x+=63){
  let a=x+rand()*36,b=y+rand()*26
@@ -658,17 +706,27 @@ for(let i=0;i<75;i++){
 }
 for(let d of districts.slice(1)){
  for(let j=0;j<9;j++){
- let x=d.x+(j%3-1)*410+Math.sin(j*11)*25,y=d.y+(Math.floor(j/3)-1)*350+72
+ let x=d.x+(j%3-1)*880+Math.sin(j*11)*25,y=d.y+(Math.floor(j/3)-1)*800+72
  if(j===4)y-=245
  if(j%3===1)x+=52
  if(j>2&&j<6)y+=18
  wild.push({x,y,i:(d.id*11+j*7)%50,until:0})
  }
 }
-for(let x=-5040;x<1190;x+=98)for(let y=-1480;y<4060;y+=102){
+for(let x=-11200;x<880;x+=125)for(let y=-3650;y<6260;y+=138){
  if(x>-80&&y>0&&y<H)continue
  if(!inCity(x,y)&&!inCity(x+68,y+62)&&!inCity(x-68,y-62)&&!lake(x,y)&&rand()<.78)trees.push([x+rand()*29,y+rand()*32,.84+rand()*.75])
 }
+for(let i=trees.length-1;i>=0;i--){
+ let [x,z]=trees[i]
+ if(districts.some(d=>Math.abs(d.x-x)<2070&&Math.abs(d.y-z)<1910)||parkNY(x,z)||x>-535&&x<1360&&z>2890)trees.splice(i,1)
+}
+for(let x=926;x<2700;x+=82)for(let z=-1835;z<-615;z+=81){
+ let a=x+noise(x+z)*27,b=z+noise(z-x)*29
+ if(Math.abs(a-1800)<91||Math.abs(b+1090)<81||lake(a,b)||Math.abs(a-1800)<470&&Math.abs(b+1090)<450||noise(x*3+z)<.39)continue
+ trees.push([a,b,.85+noise(a)*.52])
+}
+for(let [x,y,i] of [[1830,-1490,8],[1580,-1090,17],[2100,-1120,27],[1550,-790,32],[1090,3690,46]])wild.push({x,y,i,until:0})
 const earthWild=wild,SW=7800,SH=3600,landing={x:3900,y:1800}
 const spaceWild=Array.from({length:100},(_,j)=>{
  let k=j%50,col=Math.floor(k/10)*4+(k%2)+2*Math.floor(j/50),row=Math.floor(k%10/2)
@@ -825,39 +883,7 @@ function fountain(t){
  oval(x,-h-19,2,4,'#abfcff')
  }
 }
-function city(){
- rect(880,510,1840,1580,'#b6a99e',54)
- rect(887,517,1826,1566,'#c9c4b9',48)
- for(let x=900;x<2700;x+=40)path('#d0b998',1,x,535,x,2065)
- for(let y=540;y<2080;y+=40)path('#d0b998',1,905,y,2695,y)
- for(let [width,c] of [[164,'#647688'],[158,'#d3dce2'],[150,'#454b54']]){
- for(let x of roads)rect(x-width/2,511,width,1578,c,6)
- for(let y of streets)rect(881,y-width/2,1838,width,c,6)
- }
- for(let x of roads)for(let y=530;y<2080;y+=40)if(streets.every(a=>Math.abs(a-y+10)>119))rect(x-3,y,6,21,'#ffdb75',2)
- for(let y of streets)for(let x=905;x<2700;x+=40)if(roads.every(a=>Math.abs(a-x+10)>119))rect(x,y-3,21,6,'#ffdb75',2)
- for(let x of roads)for(let y of streets){
- for(let d of [-1,1])for(let k=-60;k<=60;k+=12){
- if(x===X&&y===Y&&d===-1){rect(x+d*94-11,y+k-3,22,7,'#fff9e8',1);continue}
- rect(x+k-3,y+d*94-11,7,22,'#fff9e8',1)
- rect(x+d*94-11,y+k-3,22,7,'#fff9e8',1)
- }
- }
- for(let i=0;i<4000;i++){let x=900+rand()*1800,y=530+rand()*1520;rect(x,y,2+rand()*3,1,'#ffffff29')}
- for(let x of roads)for(let y of streets){if(x===X&&y===Y)continue;oval(x+29,y-29,9,8,'#414d5a');for(let j=-4;j<=4;j+=4)rect(x+23,y-29+j,12,1,'#7c8a92')}
- if(!groundOnly){oval(X,Y,156,104,'#152f49');oval(X,Y,149,97,'#82edfc');oval(X,Y,145,93,'#e4a46b');oval(X,Y,117,75,'#ffe1ae')
- for(let i=0;i<16;i++)oval(X+123*Math.cos(i*Math.PI/8),Y+74*Math.sin(i*Math.PI/8),5,5,'#c5fbff')}
- for(let b of blocks.slice(0,16)){
- let x=b.x,y=b.y
- poly([[x-111,y-b.h],[x+111,y-b.h],[x+166,y-b.h+68],[x+166,y+68],[x-48,y+68],[x-111,y]],'#344a792f')
- for(let side of [-1,1]){let u=x+side*116;oval(u+18,y+49,38,19,'#34345933')}
-}
- if(groundOnly)return;for(let b of blocks.slice(0,16)){
- shop(b)
- for(let sign of [-1,1]){tree(b.x+sign*110,b.y+26,.66);lamp(b.x+sign*119,b.y-126)}
- }
- ctx.save();ctx.translate(X,Y-130);fountain(0);ctx.restore()
-}
+function city(){ctx.drawImage(avenuesNY(),X-DW/2-270,Y-DH/2-270)}
 let landscape
 function makeLandscape(){
  landscape=document.createElement('canvas');landscape.width=W+300;landscape.height=H+360
@@ -894,11 +920,12 @@ function drawWorld(left,top,w,h,t){
  if(!landscape)makeLandscape()
  ctx.fillStyle='#267658';ctx.fillRect(left,top,w,h)
  ctx.drawImage(landscape,-150,-180)
- for(let d of districts.slice(1))if(Math.abs(d.x-s.x)<DW/2+w&&Math.abs(d.y-s.y)<DH/2+h){
- ctx.drawImage(landscape,1030,690,DW,DH,d.x-920,d.y-790,DW,DH)
- for(let b of blocks)if(b.area===d){rect(b.x-118,b.y-b.h,236,b.h,d.color,9);ctx.fillStyle='white';ctx.font='bold 19px Segoe UI';ctx.textAlign='center';ctx.fillText(shops[b.n],b.x,b.y-54)}
+ nyGround(ctx,false)
+ for(let d of districts)if(Math.abs(d.x-s.x)<DW/2+w&&Math.abs(d.y-s.y)<DH/2+h){
+ ctx.drawImage(avenuesNY(),d.x-DW/2-270,d.y-DH/2-270)
+ for(let b of blocks)if(b.area===d&&Math.abs(b.x-s.x)<w+200&&Math.abs(b.y-s.y)<h+300)shop(b)
  }
- groundLinks(ctx)
+ if(Math.abs(s.x-X)<w+400){ctx.save();ctx.translate(X-298,Y-298);ctx.scale(.4,.4);fountain(t);ctx.restore()}
  if(left+w>3500){
  ctx.save()
  rect(3550,780,1900,750,'#91c75e')
@@ -921,9 +948,6 @@ function drawWorld(left,top,w,h,t){
  ctx.font='bold 21px Segoe UI';ctx.textAlign='center';ctx.fillStyle='white';ctx.fillText(n,x,z-70)
  })
  ctx.restore()
- }
- if(inCity(s.x,s.y)){
- for(let i=0;i<8;i++)oval(X+(i%2?1:-1)*(29+i*2),Y-193+(t/18+i*13)%46,3,4,'#efffff')
  }
  let tag=$('district'),name=s.x>3550?'Cedar Heights':localName()
  if(tag&&tag.textContent!==name)tag.textContent=name
@@ -1149,7 +1173,7 @@ let k=e.key.toLowerCase();keys[k]=true;if(k===' '&&state==='map'&&s.car>=0)e.pre
 if(e.repeat)return;if(engine&&k==='escape'&&['viewer','home'].includes(state)){explore();return}if(engine&&k==='v'&&state==='map'){inspect3D(s.lead);return}if(engine&&['q','e'].includes(k))return
 if(state==='inside'&&k==='escape'){explore();return}
 if(k==='j'&&(state==='map'||state==='inside')){book();return}
-if(k==='f'&&state==='map'&&near>=0){if(near===21)jimmyChat();else if(near===20)goGate(true);else if(near>=16)property(near-16);else enterShop(near);return}
+if(k==='f'&&state==='map'&&near>=0){if(near===22)atlas();else if(near===21)jimmyChat();else if(near===20)goGate(true);else if(near>=16)property(near-16);else enterShop(near);return}
 if(k==='f'&&state==='inside'){activity();return}
 if(k==='b'&&state==='map'){atlas();return}if(state==='swap'&&k==='escape'){resumeBattle();return}if(state==='map'&&['q','e','m'].includes(k)){camera(k==='q'?-1:k==='e'?1:0);return}
 if(state==='viewer'&&['arrowright','arrowleft'].includes(k)){engine.rotate(k==='arrowleft'?-.35:.35,0);return}if(state==='start'&&'123'.includes(k))pick(+k-1)
@@ -1219,7 +1243,13 @@ function resolveMotion(pos,dx,dz,inside,car){
  boxHit(b.x,b.y-b.h/2,112,b.h/2)
  for(let d of [-1,1]){push(b.x+110*d,b.y+26,r+6,r+6);push(b.x+120*d,b.y-118,r+3,r+3)}
  }
- push(X,Y-130,60+r,60+r);push(jimmySpot.x,jimmySpot.y,16+r,16+r)
+ let district=districtAt(x,z)
+ if(district){
+ let tx=Math.round((x-district.x-440)/880),tz=Math.round((z-district.y-296)/800)
+ if(Math.abs(tx)<=1&&Math.abs(tz)<=1)boxHit(district.x+tx*880+440,district.y+tz*800+296,42,21)
+ }
+ boxHit(470,3295,720,125);boxHit(470,5210,720,1250)
+ push(X-298,Y-298,25+r,25+r);push(jimmySpot.x,jimmySpot.y,16+r,16+r)
  for(let p of ponds)push(p[0],p[1],p[2]+r,p[3]+r)
  for(let h of lots){
  boxHit(h.x,h.z,145,100)
@@ -1228,8 +1258,8 @@ function resolveMotion(pos,dx,dz,inside,car){
  if(!inCity(x,z)&&x<3550)for(let tree of trees)if(Math.abs(tree[0]-x)<85)push(tree[0],tree[1],r+6,r+6)
  }}
  if(!s.space&&pos.x<=3570&&x>3570&&(z<832||z>1470))x=3570
- pos.x=clamp(x,s.space?23:-5020,s.space?SW-23:5350)
- pos.y=clamp(z,s.space?48:x>3570?832:-1440,s.space?SH-18:x>3570?1470:4040)
+ pos.x=clamp(x,s.space?23:-11400,s.space?SW-23:5350)
+ pos.y=clamp(z,s.space?48:x>3570?832:-3820,s.space?SH-18:x>3570?1470:6420)
 }
 function advance(pos,x,z,dt,inside){
  let car=!inside&&s.car>=0,zone=state+':'+!!s.space+':'+s.car
@@ -1569,7 +1599,7 @@ function leave(msg='',long=true){if(newForms.length)return reveal();
  if(!hp){s.x=s.space?3900:X;s.y=s.space?1944:Y}
  save();run=false;explore();if(msg)notice(msg)
 }
-function initCity(){s.band??=0;s.bonus??=0;s.visits??=[];s.perks??=[];s.wins??=0;s.parcel??=0;s.work??=[];s.homes??=s.house?[0]:[];s.joined??={};
+function initCity(){if(!s.space&&riverNY(s.x,s.y)){s.y=3690}s.band??=0;s.bonus??=0;s.visits??=[];s.perks??=[];s.wins??=0;s.parcel??=0;s.work??=[];s.homes??=s.house?[0]:[];s.joined??={};
  s.cash??=0;s.cars??=[];s.car??=-1;s.house??=false;s.beaten??=[]
 }
 
@@ -1589,7 +1619,7 @@ let roomID=-1,indoor,near=-1,trial=[],guarded=false,healed=false
 function skill(i){return s.perks.includes(i)}
 function progress(){return s.caught+s.bonus}
 function ready(){return trials.filter((q,i)=>!skill(i)&&q[3]()>=q[2]).length}
-const jimmySpot={x:1882,y:1369}
+const jimmySpot={x:X+294,y:Y+304}
 const jimmyLook={jimmy:true,face:1,skin:1,hair:0,cut:5,gear:4,fit:2,dye:5,eyes:0}
 const tips=[
  'Remember when we used to race around the plaza? Let’s see how well you know the city. Visit three different buildings, then come find me.',
@@ -1646,6 +1676,10 @@ function visitHeights(){s.x=3780;s.y=1395;pin=null;tracking=-1;engine?.street();
 function markHome(i){pin={x:lots[i].x,y:1210,n:16+i};tracking=-1;explore()}
 function placeName(n){if(n>=100){let b=blocks[n-100];return b.area.name+' · '+shops[b.n]}return n<16?shops[n]:homes[n-16][0]}
 function nearby(){if(gatePrompt())return
+ if(!s.space&&districts.some(d=>Math.hypot(s.x-d.x+298,s.y-d.y-376)<74)){
+ if(near!==22){near=22;$('enter')?.remove();ui.insertAdjacentHTML('beforeend',btn('F • Subway map','atlas()','big').replace('<button','<button id="enter"'))}
+ return
+ }
  if(!s.space&&dist(jimmySpot)<138){
  if(near!==21){near=21;$('enter')?.remove();ui.insertAdjacentHTML('beforeend',btn('F • Talk to Jimmy','jimmyChat()','big').replace('<button','<button id="enter"'))}
  return
@@ -1911,7 +1945,7 @@ function tuft(k,t){
 const meadow=[]
 for(let i=0;i<3100;i++){
  let x=noise(935+i*5)*W,y=noise(141+i*39)*H
- if(!inCity(x,y)&&!lake(x,y)&&!trail(x,y))meadow.push([x,y,i])
+ if(!(x>-520&&x<1350&&y>2900)&&!parkNY(x,y)&&!riverNY(x,y)&&!districts.some(d=>Math.abs(d.x-x)<2030&&Math.abs(d.y-y)<1870)&&!lake(x,y)&&!trail(x,y))meadow.push([x,y,i])
 }
 
 function hero(x,y,t,moving){
@@ -1993,21 +2027,21 @@ function radar(){
  ctx.translate(w-r-31,h-r-89)
  oval(0,0,r+5,r+5,'#172c48b0');oval(0,0,r+2,r+2,'#fff8d9')
  oval(0,0,r,r,s.space?'#242044':'#76be74');ctx.clip()
- ctx.save();ctx.scale(r/510,r/510);ctx.rotate(-heading*Math.PI/2);ctx.translate(-s.x,-s.y)
+ ctx.save();ctx.scale(r/950,r/950);ctx.rotate(-heading*Math.PI/2);ctx.translate(-s.x,-s.y)
  if(!s.space){for(let [x,y,a,b] of ponds)oval(x,y,a,b,'#59bfe9')
  path('#efd49a',70,350,470,3250,470,3250,2130,350,2130,350,470)
  path('#efd49a',70,X,470,X,2130);path('#efd49a',70,350,Y,3250,Y);path('#fff7db',160,3250,Y,5350,Y);for(let h of lots)rect(h.x-130,h.z-85,260,180,'#ad5842',15)
- for(let d of districts.slice(1))if(Math.abs(d.x-s.x)<1450&&Math.abs(d.y-s.y)<1310){
- rect(d.x-920,d.y-790,1840,1580,'#dacaa9')
- for(let j=-2;j<=2;j++){rect(d.x-920,d.y+350*j-75,1840,150,'#fff7db');rect(d.x+410*j-75,d.y-790,150,1580,'#fff7db')}
+ nyGround(ctx,true)
+ for(let d of districts)if(Math.abs(d.x-s.x)<2800&&Math.abs(d.y-s.y)<2650){
+ rect(d.x-1760,d.y-1600,DW,DH,'#dacaa9')
+ ctx.save();ctx.beginPath();ctx.rect(d.x-1760,d.y-1600,DW,DH);ctx.clip()
+ for(let j=-2;j<=2;j++){rect(d.x-1760,d.y+800*j-270,DW,540,'#fff7db');rect(d.x+880*j-270,d.y-1600,540,DH,'#fff7db')}
+ ctx.restore()
  }
- rect(880,510,1840,1580,'#dacaa9',38)
- for(let x of roads)rect(x-75,512,150,1576,'#fff7db')
- for(let y of streets)rect(880,y-75,1840,150,'#fff7db')
  for(let b of blocks)rect(b.x-116,b.y-b.h,232,b.h,b.n===10?'#d96350':b.n===6?'#3884a1':'#8797aa',20)
   }else{path('#7456ac',160,0,1800,7800,1800);path('#7456ac',160,3900,0,3900,3600)}
  if(s.champ)oval(gatePoint().x,gatePoint().y,46,46,'#8227fa',6)
- for(let a of wild)if(a.until<performance.now()&&dist(a)<510)oval(a.x,a.y,19,19,a.i===tracking?'#ffe144':'#8e4f95',5)
+ for(let a of wild)if(a.until<performance.now()&&dist(a)<950)oval(a.x,a.y,19,19,a.i===tracking?'#ffe144':'#8e4f95',5)
  if(pin)oval(pin.x,pin.y,36,36,'#ffbd28',7)
  ctx.restore()
  poly([[0,-14],[11,10],[0,6],[-11,10]],'#142d56')
@@ -3059,38 +3093,186 @@ function districtRoof(g,d,ht){
  }
  g.add(bake(tower))
 }
-function extendCity(landscape){
- let tile=document.createElement('canvas');tile.width=DW;tile.height=DH
- let p=tile.getContext('2d')
- p.drawImage(landscape,1030,690,DW,DH,0,0,DW,DH)
- p.fillStyle='#454b54'
- for(let j=0;j<5;j++){
- for(let x of [0,1740])p.fillRect(x,15+350*j,100,150)
- for(let z of [0,1490])p.fillRect(25+410*j,z,150,90)
+function extendCity(){
+ let asphalt=new T.MeshLambertMaterial({map:texture(avenuesNY())})
+ for(let d of districts)pad(world,d.x,d.y,DW+540,DH+540,asphalt,.31+d.id*.005)
+}
+function nyArt(key,w,h,draw,lit=false){
+ if(!texCache.has(key)){
+ let c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'))
+ let M=lit?T.MeshBasicMaterial:T.MeshLambertMaterial
+ texCache.set(key,new M({map:texture(c)}))
  }
- let asphalt=new T.MeshLambertMaterial({map:texture(tile)})
- for(let d of districts.slice(1)){
- pad(world,d.x,d.y,DW,DH,asphalt,.25)
- for(let side of [-1,1]){
- let sign=group(world,d.x+side*86,0,d.y+side*90)
- tube(sign,0,65,0,3,130,navy)
- let placard=mesh(sign,plane,poster(d.name.toUpperCase(),'#ffcb57'),0,116,0,129,25)
- placard.material.side=T.FrontSide
- placard.position.z=4
- mesh(sign,plane,placard.material,0,116,-4,129,25).rotation.y=pi
+ return texCache.get(key)
+}
+function nyAd(i){
+ return nyArt('nyad'+i,384,384,p=>{
+ let colors=['#fc2454','#3633dc','#ffb900','#07b4b1','#9f1cce','#131824']
+ let c=colors[i],gr=p.createLinearGradient(0,0,320,384)
+ gr.addColorStop(0,c);gr.addColorStop(1,'#111433');p.fillStyle=gr;p.fillRect(0,0,384,384)
+ p.fillStyle=c
+ for(let j=-400;j<700;j+=41){p.beginPath();p.moveTo(j,384);p.lineTo(182,145);p.lineTo(j+21,384);p.fill()}
+ p.fillStyle='#ffffdd';p.beginPath();p.arc(192,167,116,0,pi*2);p.fill()
+ p.drawImage(sprites[[0,1,2,12,24,35][i]],53,26,278,278)
+ p.textAlign='center';p.font='italic 1000 64px Arial Black, Arial';p.lineWidth=12;p.strokeStyle='#171525'
+ let title=['RIZGUYS','FLIP!','BROADWAY','NY • NY','LEAGUE','42ND ST'][i]
+ p.strokeText(title,192,323,352);p.fillText(title,192,323,352)
+ p.fillStyle='#fff';p.font='bold 20px Arial';p.fillText(['C A T C H   T H E M','S P I N N E R','L I V E   T O N I G H T','C I T Y   C L U B','B A T T L E   N I G H T','M I D T O W N'][i],192,358)
+ for(let j=0;j<384;j+=4){p.fillStyle='#07113524';p.fillRect(0,j,384,1)}
+ },true)
+}
+function nyFacade(g,b,ht){
+ let a=b.area.id,i=b.id,brick=[3,5,6,7,8].includes(a),k=(brick?3:0)+i%3
+ let skin=nyArt('nywall'+k,384,768,p=>{
+ p.fillStyle=['#506175','#798fa1','#c3b6a5','#8c4433','#603732','#b66846'][k];p.fillRect(0,0,384,768)
+ if(brick)for(let j=0;j<128;j++)for(let x=-1;x<20;x++){
+ p.fillStyle='rgba(39,18,6,'+noise(j*62+x)*.26+')';p.fillRect(x*20+j%2*10,j*6,19,5)
+ }
+ for(let y=0;y<768;y+=64){
+ p.fillStyle='#181f3255';p.fillRect(0,y,384,5)
+ for(let x=0;x<384;x+=48){
+ let u=brick?10:3,v=brick?11:4,w=48-u*2,h=64-v*2
+ let r=noise(x+y*13+k)
+ p.fillStyle='#232532';p.fillRect(x+u-2,y+v-2,w+4,h+4)
+ p.fillStyle=r>.88?'#ffe4a6':r>.57?'#7090a7':r>.3?'#385572':'#263b51';p.fillRect(x+u,y+v,w,h)
+ p.fillStyle='#ffffff30';p.fillRect(x+u,y+v,w,h*.45)
+ p.fillStyle='#192235';p.fillRect(x+u,y+31,w,3)
+ if(brick){p.fillStyle='#cead92';p.fillRect(x+u-4,y+v+h,36,4)}
  }
  }
+ })
+ let roof=brick?Math.max(ht,255):Math.max(ht,350)+noise(i+33)*265
+ if(i===21)roof=820
+ for(let j=0;j<4;j++){
+ let face=group(g);face.rotation.y=j*pi/2
+ let w=j%2?b.h+10:236,z=j%2?118:b.h/2+5
+ mesh(face,plane,skin,0,(roof+76)/2,z,w,roof-76,1)
+ if(a===0&&(j%2||i%3===0)){
+ let size=j%2?122:181
+ mesh(face,plane,nyAd((i+j+1)%6),0,91+size/2,z+4,size,size,1)
+ mesh(face,plane,poster(i%2?'B R O A D W A Y':'T I M E S   S Q','#66efff'),0,101+size,z+4,w,22,1)
+ }
+ }
+ box(g,0,roof,0,240,9,b.h+14,brick?'#583931':'#263143')
+ if(brick){
+ setobj(g,cached('nyescape',o=>{
+ for(let j=0;j<4;j++){
+ let y=101+j*40,x=j%2?26:-26
+ box(o,0,y,10,83,3,23,navy);box(o,0,y+16,20,83,2,2,navy)
+ for(let t=-40;t<=40;t+=10)box(o,t,y+8,20,1.6,16,2,navy)
+ if(j<3)for(let z of [4,17])rod(o,[-x,y,z],[x,y+40,z],2,navy)
+ }
+ }),28,0,b.h/2+6)
+ if(i%2)setobj(g,cached('waterNY',o=>{
+ for(let x of [-22,22])for(let z of [-21,21])box(o,x,23,z,4,46,4,navy)
+ tube(o,0,73,0,35,68,'#a66a39')
+ for(let y=42;y<110;y+=15)tube(o,0,y,0,36,3,navy)
+ tube(o,0,119,0,40,26,'#394353',0)
+ }),-44,roof,0)
+ }else if(i%3!==1){
+ let top=group(g,0,roof,0)
+ top.add(cached('setback'+i%3,o=>{
+ for(let j=0;j<3;j++){
+ box(o,0,28+j*55,0,165-38*j,55,105-24*j,'#9a9fa2')
+ for(let d of [-1,1])for(let x=-68+18*j;x<74-18*j;x+=13)box(o,x,28+j*55,d*(53-12*j),6,47,2,'#2c465b')
+ }
+ if(i%3===0){tube(o,0,194,0,23,65,ivory,.55);tube(o,0,263,0,6,110,ivory,.1);ball(o,0,318,0,4,5,4,'#ff3423')}
+ }))
+ }
+ return roof+320
+}
+function nyStreets(){
+ for(let [x,z,w,h] of [[880,-1880,1840,1580],[-520,2900,1870,3400]]){
+ let m=nyArt('nyland'+z,w,h,p=>{p.translate(-x,-z);nyGround(p,false)})
+ pad(world,x+w/2,z+h/2,w,h,m,.28)
+ }
+ let cab=cached('yellowCab',g=>{
+ let y='#ffb300'
+ box(g,0,16,0,57,21,114,y);box(g,0,31,-6,49,22,65,'#203547');box(g,0,43,-6,51,4,66,y)
+ box(g,0,50,-6,27,11,12,ivory)
+ for(let d of [-1,1]){
+ box(g,d*25,32,-6,2,22,4,y);box(g,d*18,19,57,14,6,2,ivory);box(g,d*18,19,-57,14,6,2,'#c42126')
+ for(let z of [-38,37]){
+ rod(g,[d*22,11,z],[d*31,11,z],11,navy);rod(g,[d*31,11,z],[d*32,11,z],6,'#bfccd1')
+ }
+ for(let j=0;j<12;j++)box(g,d*29,18+j%2*4,j*5-30,1,4,5,navy)
+ }
+ box(g,0,15,58,20,8,2,navy)
+ })
+ let signal=cached('nyLights',g=>{
+ tube(g,0,64,0,2.8,128,'#34474c');box(g,33,125,0,68,4,4,'#34474c')
+ box(g,64,106,0,16,44,15,'#ffab06')
+ for(let d of [-1,1]){
+ box(g,64,106,d*8,13,41,2,navy)
+ for(let i=0;i<3;i++)ball(g,64,119-i*13,d*10,5,5,2,['#7e3330','#694d24','#29ff96'][i])
+ }
+ })
+ let station=cached('nyMetro',g=>{
+ box(g,0,1,0,53,2,84,'#16212a')
+ for(let j=0;j<8;j++)box(g,0,2,37-j*8,49,1,4,'#536066')
+ for(let d of [-1,1]){
+ for(let j=-40;j<=40;j+=8)box(g,d*27,16,j,2,32,2,'#104634')
+ box(g,d*27,32,0,4,4,88,'#104634');tube(g,d*27,34,-40,3,68,'#104634');ball(g,d*27,69,-40,7,7,7,'#36ef93')
+ }
+ })
+ for(let d of districts){
+ let area=group(world,d.x,0,d.y)
+ let metro=setobj(area,station.clone(),-298,0,376)
+ for(let side of [-1,1])mesh(metro,plane,poster('Subway  1  2  3','#f87754'),0,48,-40+side*4,92,21,1).rotation.y=side>0?0:pi
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+ let light=setobj(area,signal.clone(),880*i+289,0,800*j-289);light.rotation.y=pi
+ let sign=nyArt('nySign'+j,384,80,p=>{
+ p.fillStyle='#106746';p.fillRect(0,0,384,80);p.strokeStyle='white';p.lineWidth=4;p.strokeRect(3,3,378,74)
+ p.fillStyle='white';p.font='bold 55px Arial';p.textAlign='center';p.fillText(lanes[j+2],192,60)
+ },true)
+ for(let side of [-1,1])mesh(light,plane,sign,0,94,side*4,92,20,1).rotation.y=side>0?0:pi
+ let taxi=setobj(area,cab.clone(),880*i+440,0,800*j+296,.73)
+ taxi.rotation.y=pi/2
+ for(let side of [-1,1])mesh(taxi,plane,poster('TAXI'),0,50,-6+side*7,28,10,1).rotation.y=side>0?0:pi
+ }
+ }
+ let bridge=group(),stone='#b4997f',steel='#3c3532'
+ for(let x of [1330,2310]){
+ for(let d of [-1,1]){
+ box(bridge,x,167,2880+d*296,70,334,52,stone)
+ for(let j=0;j<10;j++)box(bridge,x,18+j*33,2880+d*296,73,4,55,'#947964')
+ box(bridge,x,341,2880+d*296,79,17,62,'#d3b999')
+ rod(bridge,[x,205,2880+d*290],[x,302,2880],25,stone,1,6)
+ }
+ box(bridge,x,308,2880,70,43,624,stone)
+ box(bridge,x,330,2880,79,9,641,'#d3b999')
+ }
+ for(let d of [-1,1]){
+ let z=2880+d*272
+ box(bridge,1880,20,z,1450,5,5,steel)
+ for(let [a,b] of [[1150,1330],[1330,2310],[2310,2720]]){
+ let f=u=>a===1330?93+247*(2*u-1)**2:25+315*(a===1150?u:1-u)**2
+ for(let j=0;j<24;j++){
+ let u=j/24,v=(j+1)/24,x=a+u*(b-a)
+ rod(bridge,[x,f(u),z],[a+v*(b-a),f(v),z],4,steel,1,6);box(bridge,x,f(u)/2,z,1.8,f(u),1.8,steel)
+ }
+ }
+ }
+ setobj(world,bake(bridge),-1400,0,810)
+ let mall=group()
+ for(let d of [-1,1])for(let j=0;j<6;j++){
+ let z=-638-j*70,x=1800+d*80
+ setobj(world,wood(1),x,0,z,1.03)
+ tube(mall,x,34,z-43,2,68,'#1f4238');ball(mall,x,71,z-43,7,9,7,ivory)
+ box(mall,x,15,z-70,18,5,40,'#854933');box(mall,x+d*8,22,z-70,4,19,40,'#854933')
+ for(let t of [-1,1])box(mall,x,7,z-70+t*16,13,14,3,navy)
+ }
+ world.add(bake(mall))
 }
 function makeWorld(){
  buddyPhoto()
  world=scene('#bbcddd',2300);neighborhood()
  let old=landscape,was=seed
  groundOnly=true;makeLandscape();groundOnly=false
- let paving=landscape.getContext('2d')
- paving.save();paving.setTransform(1,0,0,1,150,180);groundLinks(paving);paving.restore()
  groundGrain(landscape);extendCity(landscape);let mapMat=new T.MeshLambertMaterial({map:texture(landscape)})
  landscape=old;seed=was
- pad(world,X,Y,W+300,H+360,mapMat,0);pad(world,0,Y,15000,10000,'#809d59',-2)
+ pad(world,X,Y,W+300,H+360,mapMat,0);pad(world,-3000,Y,21000,14000,'#809d59',-2)
+ nyStreets()
  let facades=new Map()
  for(let b of blocks){
  let {n,x,y,h}=b,ht=110+architecture[n]*36
@@ -3122,14 +3304,13 @@ function makeWorld(){
  })
  g.add(trim)
  let d=b.area
+ let top=nyFacade(g,b,ht)
  if(d.id){
- let landmark=b.id%16===5
- if(landmark)districtRoof(g,d,ht)
- let lift=d.rise*(.94+.12*noise(b.id))
- g.scale.y=lift
- box(g,0,ht+4,0,228,9,h+9,d.color)
- ht=(ht+(landmark?440:0))*lift
+ let landmark=b.id%16===5&&d.id!==1
+ if(landmark)districtRoof(g,d,top-320)
+ g.scale.y=.79+d.rise*.19
  }
+ ht=top*g.scale.y
  buildings.push({g,b,ht})
  for(let d of [-1,1]){
  let tree=setobj(world,wood(b.area.id?(b.area.id+Math.floor(b.id/4))%4:3),x+d*110,0,y+26,.76);forest.push(tree)
@@ -3138,12 +3319,16 @@ function makeWorld(){
  }
  }
  for(let [x,z,r] of trees)if(noise(x+z)>.47)forest.push(setobj(world,wood(Math.floor(noise(z)*3)),x,0,z,r))
- for(let j=0;j<90;j++){
- let a=j*pi/45
- setobj(world,cached('peak'+(j%5),g=>{tube(g,0,0,0,390,930,'#669cbc',.12,7);tube(g,0,336,0,150,258,'#dbefff',.2,7)}),Math.sin(a)*7600,0,Y+Math.cos(a)*4950,.7+noise(j)*.7)
+ let horizon=group()
+ for(let j=0;j<186;j++){
+ let a=j*pi/93,x=Math.sin(a)*14100-3200,z=Y+Math.cos(a)*9300,h=300+noise(j)*1350
+ box(horizon,x,h/2,z,220,h,200,'#516981')
+ box(horizon,x,h+52,z,155,108,145,'#516981')
+ if(j%5===0)box(horizon,x,h+178,z,11,188,11,'#516981')
  }
- for(let [x,z] of [[990,127],[3020,640],[2220,2220],[-4620,3820]])mills.push(setobj(world,windmill(),x,0,z))
- let plaza=group(world,X,0,Y-130)
+ world.add(bake(horizon))
+ for(let [x,z] of [[3020,640],[-4620,3820]])mills.push(setobj(world,windmill(),x,0,z))
+ let plaza=group(world,X-298,0,Y-298);plaza.scale.setScalar(.4)
  tube(plaza,0,9,0,60,17,'#38648b');tube(plaza,0,18,0,62,6,'#98eaff');tube(plaza,0,21,0,55,3,'#2ac6ee')
  tank=group(plaza,0,20,0)
  for(let j=0;j<10;j++){
