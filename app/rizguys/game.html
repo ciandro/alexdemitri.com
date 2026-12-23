@@ -2218,7 +2218,7 @@ function monster(i,e=false){
  let n=planetOf(i),color=tones[n]
  let hoop=ring(g,0,65,0,23,color);hoop.rotation.x=1.28;hoop.rotation.y=.13
  for(let j=0;j<=n;j++){let r=j*2*pi/(n+1);low(g,24*Math.sin(r),65+6*Math.cos(r),23*Math.cos(r),4,4,4,ivory)}
- bothSides(d=>{rod(g,[d*10,30,-9],[d*(25+n*2),43+n*4,-18],7,color,.08,5);low(g,d*21,28,6,5,5,color)})
+ bothSides(d=>{rod(g,[d*10,30,-9],[d*(25+n*2),43+n*4,-18],7,color,.08,5);low(g,d*21,28,6,5,5,5,color)})
  }
  let variant=Math.floor((i-9)/11)%4
  if(variant===0)bothSides(d=>ball(g,d*6,44,-17,4,6,3,a))
@@ -2989,7 +2989,8 @@ function makeSpace(){
 }
 function spaceFrame(t,moving){
  if(!cosmos)makeSpace()
- mode='world';frameTime=t;world.userData.tide(t);world.fog.far=2300+1450*clamp((s.y-4400)/1700,0,1)
+ // Space saves can load before Earth has ever been created.
+ mode='world';frameTime=t
  let angle=overhead?0:yaw;heading=angle*2/pi
  orbit(cosmos,s.x,overhead?0:47,s.y,angle,overhead?1.555:pitch,overhead?820:zoom)
  spacePlayer.position.set(s.x,0,s.y);spacePlayer.rotation.y=look;spacePlayer.userData.step(t,moving?1:0)
