@@ -247,6 +247,25 @@ button,.panel{border-radius:10px;border-width:2px;box-shadow:0 3px 0 #101929,0 7
  #ui .book .grid button{min-width:0;overflow-wrap:anywhere;font-size:13px}
 }
 @media(max-width:550px){#ui .book .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.laserRack{background:linear-gradient(145deg,#102947,#09182e);color:#f5fbff;width:min(94vw,410px);padding:16px;border:2px solid #7094af}
+.laserRack>small{color:#88e6ff;letter-spacing:2px;font-size:11px}
+.laserRack h2{margin:5px 0;font-size:24px}
+.laserRack p{margin:8px auto 12px;font-size:13px;color:#c3d6eb}
+.laserRack>button{color:#102947}.laserList{display:grid;gap:6px}
+.laserList button{display:flex;align-items:center;gap:12px;padding:4px 12px;color:white;background:#1d3452;border:1px solid #425e79;border-left:4px solid var(--beam);text-align:left;font-size:16px}
+.laserList button:hover,.laserList button:focus{background:#34506a;border-color:var(--beam)}
+.laserList svg{width:25%;max-width:92px}
+.laserList small{display:block;color:var(--beam);font-size:12px}
+.laserList b{margin-left:auto;color:var(--beam);font-size:22px}
+#laserGear{position:fixed;right:3%;bottom:24%;background:#102747ef;color:white;display:grid;justify-items:center;font-size:12px;padding:5px 9px;border:1px solid #94e6ff}
+#laserGear svg{width:70px}
+.laserFX{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.laserRay{position:absolute;left:78%;top:88%;transform-origin:0 0}
+.laserRay div{position:absolute;width:clamp(94px,19vw,180px);right:93%;top:0;translate:0 -40%}
+.laserRay i{display:block;background:white;height:5px;border-radius:9px;box-shadow:0 0 3px 3px var(--beam),0 0 18px 8px var(--beam);transform-origin:left;animation:fireBeam .62s both}
+.laserLock{position:absolute;translate:-50% -50%;aspect-ratio:1;border:4px solid white;border-radius:50%;box-shadow:0 0 18px 6px var(--beam),inset 0 0 18px var(--beam);animation:sealBeam .48s .14s both}
+@keyframes fireBeam{0%{transform:scaleX(0)}30%,70%{transform:scaleX(1)}100%{opacity:0}}
+@keyframes sealBeam{0%{transform:scale(1.5);opacity:0}30%{opacity:1}100%{transform:scale(.1);background:var(--beam)}}
 </style>
 <svg id="sky" viewBox="0 0 1440 850" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -617,13 +636,67 @@ function storyTick(t){
  movie=null
  if(kind==='ticket')storyBox('Jimmy • Boat ticket','You caught all 115 original Rizguys! Here’s your boat ticket. Meet me at the shore. Our ship leaves from Atlantic Beach.','Take the ticket','s.ticket=true;save();explore()')
  if(kind==='sail')islandTrip()
- if(kind==='town')storyBox('Finn • Tidefall','Will you be willing to stop the 7 bosses roaming the land? They’ve driven everyone indoors. There are only ten of us left.','I’ll help','s.pact=true;save();explore();atlas()')
+ if(kind==='town')storyBox('Finn • Tidefall','Will you be willing to stop the 7 bosses roaming the land? They’ve driven everyone indoors. There are only ten of us left.','I’ll help','s.pact=true;save();explore();laserShop(true)')
  if(kind==='climb'){s.summit=true;save();storyBox('Jimmy • The crater','Pyroclast is breaking through! I’ll send Spinner in beside you. Every time you attack, I’ll hit it too.','Fight together','islandFight(7)')}
  return true
 }
 function boardShip(){
  if(!s.ticket||s.space||s.island||Math.hypot(s.x+1380,s.y-6750)>250)return
  sceneStart('sail')
+}
+const islandLasers=[
+ ['Budcoil','Spring Falls','#89f596'],
+ ['Sunspool','Summer Falls','#ffbd4a'],
+ ['Leafburst','Autumn Ridge','#ff8072'],
+ ['Snowprism','Winter Peaks','#70eaff'],
+ ['Reefloop','Winter Coast','#c69bff']
+]
+function lensArt(i){
+ let c=islandLasers[i][2]
+ let barrel=[
+ '<path d="M74 19Q95 0 113 15L97 26L112 37Q93 50 74 31Z"/>',
+ '<path d="M72 14H99L111 25L99 36H72Z"/><circle cx="92" cy="25" r="8" fill="#fff"/>',
+ '<path d="M75 17L109 7L99 22L115 26L99 30L109 43L75 34Z"/>',
+ '<path d="M74 19L94 7L114 25L94 43L74 31Z"/><path d="M84 25L94 12L104 25L94 38Z" fill="white"/>',
+ '<ellipse cx="95" cy="25" rx="17" ry="19"/><circle cx="95" cy="25" r="10" fill="#153052"/>'
+ ][i]
+ return '<svg aria-hidden="true" viewBox="0 0 120 64"><g stroke="#091931" stroke-width="3" stroke-linejoin="round" fill="'+c+'"><path d="M28 27H49L39 58H17Z" fill="#486380"/><path d="M22 42L40 46M20 49L38 53"/>'+barrel+'<path d="M6 17L35 12H72L85 24L73 38H17L6 31Z" fill="#eaf6ff"/><path d="M13 21H58V32H13Z"/><path d="M34 14L43 5H60V14Z"/><circle cx="65" cy="25" r="15" fill="#29415d"/><circle cx="65" cy="25" r="10"/><path d="M61 23L66 20" stroke="white" stroke-linecap="round"/><path d="M79 25H115" stroke="'+c+'" stroke-width="6"/><path d="M85 25H115" stroke="white" stroke-width="2"/></g></svg>'
+}
+function laserShop(first=false){
+ if(!s.island||!s.pact||movie||state!=='map')return
+ state='menu';keys={};target=null
+ ui.innerHTML='<section class="panel modal laserRack"><small>TIDEFALL • FIELD GEAR</small><h2>Pick a capture laser</h2><p>Tap a wild Rizguy inside a targeting ring to catch it. All five lasers are free. Switch anytime.</p><div class="laserList">'+islandLasers.map(([name,place,c],i)=>'<button style="--beam:'+c+'" onclick="equipLaser('+i+','+first+')">'+lensArt(i)+'<span>'+name+'<small>2× range · '+place+'</small></span><b>'+(s.laser===i?'✓':'›')+'</b></button>').join('')+'</div><p>Range 6 m · 12 m for matching species</p>'+btn('Back',first?'explore();atlas()':'explore()')+'</section>'
+}
+function equipLaser(i,first){
+ if(!s.island||!s.pact||!islandLasers[i])return
+ s.laser=i;save();explore()
+ if(first)atlas();else notice(islandLasers[i][0]+' ready • Tap a ring to catch!')
+}
+function laserReady(){return s.island&&s.pact&&!movie&&!!islandLasers[s.laser]}
+function inBeam(a){return laserReady()&&a.i>=215&&a.beacon==null&&dist(a)<=(Math.floor((a.i-215)/10)===s.laser?480:240)}
+function laserHUD(){
+ if(!s.island||!s.pact)return ''
+ return '<button id="laserGear" onclick="laserShop()">'+lensArt(s.laser??0)+'<span>'+(islandLasers[s.laser]?.[0]||'Pick laser')+'</span></button>'
+}
+function sight(a,x,y,r){
+ if(!inBeam(a))return
+ ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.lineWidth=3;ctx.strokeStyle=islandLasers[s.laser][2];ctx.shadowColor='#061934';ctx.shadowBlur=4
+ for(let j=0;j<4;j++){ctx.beginPath();ctx.arc(x,y,r,j*Math.PI/2+.21,(j+1)*Math.PI/2-.21);ctx.stroke()}
+ ctx.restore()
+}
+function shootLaser(q){
+ let {a,x,y,r}=q
+ if(state!=='map'||!laserReady()||!islandWild.includes(a)||a.until>performance.now())return false
+ if(!inBeam(a)){notice('Move closer or equip '+islandLasers[Math.floor((a.i-215)/10)][0]);return true}
+ state='beaming';keys={};target=null;resetMotion()
+ let c=islandLasers[s.laser][2],dx=x-innerWidth*.78,dy=y-innerHeight*.88,len=Math.hypot(dx,dy),angle=Math.atan2(dy,dx)
+ ui.innerHTML='<div class="laserFX" style="--beam:'+c+'"><div class="laserRay" style="width:'+len+'px;transform:rotate('+angle+'rad)"><i></i><div style="transform:scaleY('+(dx<0?-1:1)+')">'+lensArt(s.laser)+'</div></div><div class="laserLock" style="left:'+x+'px;top:'+y+'px;width:'+Math.max(65,r*2.6)+'px"></div></div>'
+ setTimeout(()=>{
+ if(state!=='beaming')return
+ enemy=a;opponent=base(a.i);cpu=boss=giant=championship=false;hp=life(s.lead)
+ awardCapture(false)
+ },650)
+ return true
 }
 function islandTrip(){
  if(!s.ticket)return
@@ -1411,6 +1484,7 @@ if(s.champ){let p=gatePoint();for(let j=7;j>0;j--)oval(p.x,p.y,j*9*gateSize(t),j
 for(let a of wild)if(a.until<=t&&dist(a)<w+h){
 let {x,y,i}=a
 ctx.drawImage(isBoss(i)?bossImages[bossIndex(i)]:sprites[i],x-42,y-71+Math.sin(t/350+x)*3,84,74)
+if(inBeam(a)){let q={a,x:(x-left)*z,y:(y-36-top)*z,r:42*z};(view.locks??=[]).push(q);sight(a,q.x,q.y,q.r)}
 if(a.i===tracking){oval(x,y-77,9,9,"#ffce36",3)}else if(dist(a)<112){ctx.fillStyle=ink;ctx.font='bold 16px Segoe UI';ctx.textAlign='center';ctx.fillText(dex[i][0],x,y-78)}}
 if(movie?.kind==='ticket'){hero(s.x+62,s.y-300+270*movie.u,t,true)}
 if(!s.space&&!s.island&&s.ticket&&s.y>6100){let x=-1380+(movie?.kind==='sail'?movie.u*500:0);rect(x-230,6890,460,114,'#14284b',36);rect(x-200,6872,400,70,'#ffffff',18);for(let n=-4;n<=4;n++)rect(x+n*38,6890,20,20,'#3d93ac',5);hero(-1450,6770,t,false)}
@@ -1421,17 +1495,17 @@ function explore(){resetMotion();if(s.champ&&!s.rift)return openRift()
 wild=s.island?islandWild:s.space?spaceWild:earthWild;near=-1;roomID=-1;
 ui.className='';initCity();run=false;state='map';sky.hidden=true;canvas.hidden=false;target=null;keys={};cool=performance.now()+1100
 ui.innerHTML='<div class="hud"><div class="panel">'+form(s.lead)[0]+' &nbsp; • &nbsp; Lv. '+level()+'<div class="bar"><div style="width:'+progress()%2*50+'%"></div></div>'+ (100-progress()%2*50)+' XP to level up</div><div class="row">'+(s.island?btn('Bosses • '+s.fallen.length+'/7','atlas()'):btn('Missions '+(ready()||''),'book()'))+(s.island?btn('Tidefall','islandTrip()'):btn('League • '+s.beaten.length+'/15','league()'))+(s.island?btn('Sail home','beachTrip()'):s.space?btn('Portal','goGate()'):btn('City Shop •'+wallet(),'garage()'))+btn('Collection '+s.team.length+'/'+rosterSize,'collection()')+'</div>'+'</div><div id="notice" hidden class="panel"></div><div class="foot"><div id="district" class="panel"></div><div class="panel tips">'+(s.car>=0?'WASD · Space to brake':'WASD · Drag to orbit')+'</div>'+btn('Map','atlas()')+(engine?btn('3D View','inspect3D(s.lead)'):'')+btn(sound?'♫ On':'♫ Off','toggleSound();explore()')+btn('↶ Q','camera(-1)')+btn('View M','camera(0)')+btn('E ↷','camera(1)')+''+(s.car>=0?btn('Park '+cars[s.car][0],'s.car=-1;save();explore()'):btn('Run &nbsp; ○',"toggleRun(this)"))+'</div>'
-ui.insertAdjacentHTML('beforeend',missionHUD());if(pin)ui.insertAdjacentHTML('beforeend',btn('Directions','pin=null;explore()').replace('<button','<button id="route"'));if(tracking>=0)ui.insertAdjacentHTML('beforeend',btn('Tracking','tracking=-1;explore()').replace('<button','<button id="pointer"'))
+ui.insertAdjacentHTML('beforeend',laserHUD()+missionHUD());if(pin)ui.insertAdjacentHTML('beforeend',btn('Directions','pin=null;explore()').replace('<button','<button id="route"'));if(tracking>=0)ui.insertAdjacentHTML('beforeend',btn('Tracking','tracking=-1;explore()').replace('<button','<button id="pointer"'))
 draw(performance.now(),false)
 }
 let run=false
 function toggleRun(el){run=!run;el.innerHTML=run?'Run &nbsp; ●':'Run &nbsp; ○'}
 function notice(msg){$('notice').textContent=msg;$('notice').hidden=false;noticeUntil=performance.now()+3000}
 function point(e){if(state==='map')target={x:e.clientX/view.z+view.left,y:e.clientY/view.z+view.top}}
-canvas.onpointerdown=e=>{if(!engine)aim(e)};canvas.onpointermove=e=>{if(!engine&&e.buttons)aim(e)}
+canvas.onpointerdown=e=>{if(!engine){let q=view.locks?.find(p=>Math.hypot(p.x-e.clientX,p.y-e.clientY)<=p.r);if(!q||!shootLaser(q))aim(e)}};canvas.onpointermove=e=>{if(!engine&&e.buttons)aim(e)}
 onkeydown=e=>{
 let k=e.key.toLowerCase();keys[k]=true;if(k===' '&&state==='map'&&s.car>=0)e.preventDefault()
-if(movie||e.repeat)return;if(engine&&k==='escape'&&['viewer','home'].includes(state)){explore();return}if(engine&&k==='v'&&state==='map'){inspect3D(s.lead);return}if(engine&&['q','e'].includes(k))return
+if(movie||e.repeat)return;if(k==='l'&&state==='map'&&s.island){laserShop();return}if(engine&&k==='escape'&&['viewer','home'].includes(state)){explore();return}if(engine&&k==='v'&&state==='map'){inspect3D(s.lead);return}if(engine&&['q','e'].includes(k))return
 if(state==='inside'&&k==='escape'){explore();return}
 if(k==='j'&&(state==='map'||state==='inside')){book();return}
 if(k==='f'&&state==='map'&&near>=0){if(near>=30)islandAction();else if(near===23)boardShip();else if(near===22)atlas();else if(near===21)jimmyChat();else if(near===20)goGate(true);else if(near>=16)property(near-16);else enterShop(near);return}
@@ -1811,6 +1885,9 @@ function captureOpponent(){
  let afterWin=state==='result'&&boss&&foe===0&&!s.team.includes(enemy.i)
  if(enemy.beacon!=null)return
  if(!afterWin&&(state!=='battle'||(cpu&&!boss)))return
+ awardCapture(afterWin)
+}
+function awardCapture(afterWin){
  let i=enemy.i,n=opponent[0],fresh=!s.team.includes(i)
  if(i===tracking)tracking=-1
  if(boss&&!afterWin)payWin()
@@ -4130,6 +4207,7 @@ function overlay(t){
  let p=new V(a.x,s.island?o.position.y+40:(a.i>=110&&a.i<115)?179:35,a.y).project(camera3)
  if(p.z>1||p.z<0||Math.abs(p.x)>1||Math.abs(p.y)>1)continue
  let x=(p.x+1)*innerWidth/2,y=(1-p.y)*innerHeight/2,r=innerHeight*36/o.position.distanceTo(camera3.position)
+ if(inBeam(a)){r=Math.max(26,r+7);sight(a,x,y,r)}
  clicks.push({x,y,r,a})
  if(dist(a)<275||tracking===a.i||(a.i>=110&&a.i<115)){if((a.i>=110&&a.i<115))y=Math.max(132,y)
  ctx.font='bold 14px Segoe UI';ctx.textAlign='center'
@@ -4335,7 +4413,7 @@ function clickAt(x,y){
  if(!['map','inside','home'].includes(state))return
  if(state==='map'){
  let a=view.clicks?.filter(q=>Math.hypot(q.x-x,q.y-y)<q.r).sort((a,b)=>b.r-a.r)[0]
- if(a){target=a.a;return}
+ if(a){if(!shootLaser(a))target=a.a;return}
  }
  pointer.set(2*x/innerWidth-1,1-2*y/innerHeight);ray.setFromCamera(pointer,camera3)
  let v=ray.ray.intersectPlane(s.island?new T.Plane(new V(0,1,0),-heightAt(s.x,s.y)):floor,new V())
