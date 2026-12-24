@@ -300,6 +300,15 @@ button,.panel{border-radius:10px;border-width:2px;box-shadow:0 3px 0 #101929,0 7
 #orcControls{bottom:5%;justify-content:space-between;width:min(90%,660px)}#orcControls button{border-radius:50%;width:62px;height:62px;color:white;background:#14243ae8;border:2px solid #ffc46b}
 #orcControls #orcFire{margin-left:auto;background:#ffb531;color:#20172f;width:78px;height:78px}
 @media(max-height:490px){#orcControls button,#orcControls #orcFire{width:52px;height:52px;font-size:13px;padding:4px}.raidTop{top:1%;padding:3px 9px}}
+#hangarCard{position:fixed;bottom:3%;left:50%;transform:translateX(-50%);display:grid;gap:7px;min-width:min(92vw,350px);color:white;text-align:center;padding:14px;border:1px solid #ffffff66;background:#0c2037ed;border-radius:20px}
+#hangarCard strong{font-size:22px;min-width:145px}
+#hangarCard button,#jetBtns button{color:#132334;padding:8px 16px}
+#hangarCard small{color:#a4e6ff;font-size:14px}
+#jetBtns{position:fixed;bottom:5%;width:94%;display:flex;justify-content:space-between}
+#jetBtns button{margin:2px;padding:14px 10px;touch-action:none}
+#jetBtns button:active{background:#ffb922}
+@media(max-height:510px){#hangarCard{display:flex;min-width:0;align-items:center;padding:5px 8px;white-space:nowrap}#hangarCard strong{font-size:16px;min-width:96px}#hangarCard small{display:none}#hangarCard button{font-size:14px}}
+@media(max-width:440px){#jetBtns button{padding:12px 8px;font-size:14px}}
 </style>
 <svg id="sky" viewBox="0 0 1440 850" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -736,7 +745,7 @@ function lensArt(i){
 function laserShop(first=false){
  if(!s.island||!s.pact||movie||state!=='map')return
  state='menu';keys={};target=null
- ui.innerHTML='<section class="panel modal laserRack"><small>TIDEFALL • FIELD GEAR</small><h2>Pick a capture laser</h2><p>Tap a wild Rizguy inside a targeting ring to catch it. All five lasers are free. Switch anytime.</p><div class="laserList">'+islandLasers.slice(0,5).map(([name,place,c],i)=>'<button style="--beam:'+c+'" onclick="equipLaser('+i+','+first+')">'+lensArt(i)+'<span>'+name+'<small>2× range · '+place+'</small></span><b>'+(s.laser===i?'✓':'›')+'</b></button>').join('')+'</div><p>Range 6 m · 12 m for matching species</p>'+btn('Owned guns','gunStore(0,true)')+btn('Gun Shop','shopTrip()')+btn('Back',first?'explore();atlas()':'explore()')+'</section>'
+ ui.innerHTML='<section class="panel modal laserRack"><small>TIDEFALL • FIELD GEAR</small><h2>Pick a capture laser</h2><p>Tap a wild Rizguy inside a targeting ring to catch it. All five lasers are free. Switch anytime.</p><div class="laserList">'+islandLasers.slice(0,5).map(([name,place,c],i)=>'<button style="--beam:'+c+'" onclick="equipLaser('+i+','+first+')">'+lensArt(i)+'<span>'+name+'<small>2× range · '+place+'</small></span><b>'+(s.laser===i?'✓':'›')+'</b></button>').join('')+'</div><p>Range 6 m · 12 m for matching species</p>'+btn('Owned guns','gunStore(0,true)')+btn('Gun Shop','shopTrip()')+btn('Jet Shop','jetTrip()')+btn('Back',first?'explore();atlas()':'explore()')+'</section>'
 }
 function equipLaser(i,first){
  if(!s.island||!s.pact||!islandLasers[i]||!ownsGun(i))return
@@ -1221,16 +1230,95 @@ function flatOrcs(m){
  m.buddyMuzzle={x:project(m.buddyX),y:h*.74-49};ctx.fillStyle='#83faff';ctx.fillText('Jimmy',project(m.buddyX),h*.74-96)
  hero(project(m.x),h*.8,m.time*1000,true);muzzle={x:project(m.x),y:h*.75}
 }
+const strip={x:beacon.x-1930,y:beacon.z+4440},jetShop={x:strip.x-393,y:strip.y+278}
+const jets=[
+ ['Galecrest',500,880,1.37,'#e9eff7','#ff562e','Agile • tight turns'],
+ ['Duskfin',900,1090,1.07,'#344269','#52f6ff','Balanced • twin tails'],
+ ['Sunraptor',1400,1370,.84,'#ffb823','#222e47','Fast • delta wing']
+]
+let jetIndex=0,flight=null
+function runwayArea(x,z){return Math.abs(x-strip.x+155)<590&&Math.abs(z-strip.y)<1240}
+function jetTrip(){
+ if(!s.island||!s.pact||movie)return
+ tankRide=false;scope=null;tracking=-1;pin=null;target=null;keys={}
+ s.x=jetShop.x;s.y=jetShop.y;s.car=-1;engine?.street();save();explore();jetStore()
+}
+function jetStore(i=jetIndex,confirm=false){
+ if(!s.island||!s.pact||movie||dist(jetShop)>260||!jets[i])return
+ state='jets';jetIndex=i;keys={};target=null;flight=null;ui.className=''
+ let [name,price,speed,turn,paint,trim,note]=jets[i],owned=s.jets?.includes(i)
+ let action=owned?btn('Take off','launchJet()','big'):s.cash<price?'<span>$'+price+' · Need $'+(price-s.cash)+' more</span>':confirm?btn('Confirm $'+price,'purchaseJet('+i+')','big'):btn('Buy • $'+price,'jetStore('+i+',true)','big')
+ ui.innerHTML='<div class="hud"><div class="panel">Fighter Jet Shop</div><div class="panel">'+wallet()+'</div>'+btn('Exit','explore()')+'</div><section id="hangarCard"><div class="row">'+btn('‹','jetStore('+(i+2)%3+')')+'<strong>'+name+'</strong>'+btn('›','jetStore('+(i+1)%3+')')+'</div><small>'+note+' · '+Math.round(speed*.09)+' km/h</small><div class="row">'+(confirm?btn('Cancel','jetStore()'):'')+action+'</div></section>'
+ jetRender(performance.now())
+}
+function purchaseJet(i){
+ if(state!=='jets'||!s.island||!s.pact||jetIndex!==i||!jets[i]||s.jets?.includes(i)||s.cash<jets[i][1])return
+ s.cash-=jets[i][1];(s.jets??=[]).push(i);save();jetStore(i)
+}
+function launchJet(){
+ if(state!=='jets'||!s.jets?.includes(jetIndex))return
+ state='flight';keys={};flight={x:strip.x,y:strip.y+860,h:105,yaw:0,bank:0,pitch:0,v:0,mode:'Takeoff',time:0}
+ ui.innerHTML='<div class="hud"><div class="panel" id="jetStats"></div>'+btn('Land','landJet()')+'</div><div id="jetBtns"><div>'+btn('◀','void 0')+btn('▶','void 0')+'</div><div>'+btn('Climb','void 0')+btn('Dive','void 0')+btn('Boost','void 0')+'</div></div>'
+ ;[...$('jetBtns').querySelectorAll('button')].forEach((b,j)=>{
+ let key=['a','d','w','s','shift'][j]
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[key]=true}
+ b.onpointerup=b.onpointercancel=()=>keys[key]=false
+ })
+}
+function landJet(){
+ if(state!=='flight'||flight.mode==='Landing')return
+ keys={};Object.assign(flight,{mode:'Landing',time:0})
+}
+function flightStep(dt){
+ let f=flight,[,,speed,turn]=jets[jetIndex]
+ f.time+=dt
+ let u=Math.min(1,f.time/3)
+ if(f.mode==='Takeoff'){
+ f.y=strip.y+860-1590*u*u;f.v=1060*u
+ f.h=105+510*Math.pow(Math.max(0,(u-.48)/.52),1.7);f.pitch=.29*Math.sin(Math.max(0,u-.4)*4)
+ if(u===1)f.mode='Cruise'
+ }else if(f.mode==='Landing'){
+ f.y=strip.y+1370-2090*(2*u-u*u);f.x=strip.x;f.yaw=f.bank=0
+ f.h=105+425*Math.pow(Math.max(0,1-1.7*u),2);f.v=1393*(1-u);f.pitch=-.17*Math.max(0,1-u*2)
+ if(u===1)return jetStore()
+ }else{
+ let steer=Number(!!(keys.d||keys.arrowright))-Number(!!(keys.a||keys.arrowleft)),lift=Number(!!(keys.w||keys.arrowup))-Number(!!(keys.s||keys.arrowdown))
+ f.bank=blend(f.bank,steer*.8,5,dt);f.yaw+=f.bank*turn*dt
+ f.pitch=blend(f.pitch,lift*.42,4,dt);f.v=blend(f.v,speed*(keys.shift?1.4:1),2,dt)
+ f.x+=Math.sin(f.yaw)*f.v*dt;f.y-=Math.cos(f.yaw)*f.v*dt
+ let r=islandRadius(f.x,f.y)
+ if(r>1.04){
+ f.x=beacon.x+(f.x-beacon.x)*1.02/r;f.y=beacon.z+(f.y-beacon.z)*1.02/r
+ f.yaw=Math.atan2(beacon.x-f.x,f.y-beacon.z)
+ }
+ let floor=Math.max(505,heightAt(f.x,f.y)+285,heightAt(f.x+Math.sin(f.yaw)*315,f.y-Math.cos(f.yaw)*315)+260)
+ f.h=clamp(f.h+Math.sin(f.pitch)*f.v*dt,floor,1720)
+ }
+ let label=(keys.shift&&f.mode==='Cruise'?'Boost':f.mode)+' · '+Math.round(f.v*.09)+' km/h · '+Math.round(f.h/40)+' m'
+ if($('jetStats').textContent!==label)$('jetStats').textContent=label
+ jetRender(performance.now())
+}
+function jetRender(t){
+ if(engine)return engine.jetView(t,flight,jetIndex)
+ canvas.hidden=false;canvas.width=innerWidth;canvas.height=innerHeight
+ let w=innerWidth,h=innerHeight,z=Math.min(w,h)/340
+ ctx.setTransform(z,0,0,z,w/2,h*.45)
+ if(flight){ctx.save();ctx.scale(.06,.06);ctx.rotate(-flight.yaw);ctx.translate(-flight.x,-flight.y);islandFlat(t);ctx.restore()}
+ else rect(-w,-h,2*w,2*h,'#1c334b')
+ ctx.fillStyle=jets[jetIndex][4];ctx.fill(new Path2D('M0 -97L19 -21L91 37L91 47L21 39L37 78L0 65L-37 78L-21 39L-91 47L-91 37L-19 -21Z'))
+ oval(0,-25,10,25,jets[jetIndex][5])
+}
 function islandMap(){
  state='menu';keys={};target=null
  let map='<svg viewBox="-5200 -4200 10400 8400" style="width:100%;max-height:46vh;background:#24668b;border-radius:16px"><clipPath id="land"><ellipse rx="4800" ry="'+(beacon.rz/islandScale)+'"/></clipPath><g clip-path="url(#land)"><path fill="#bc6631" d="M-4800 -3900H0V0H-4800Z"/><path fill="#9dc7e7" d="M0 -3900H4800V0H0Z"/><path fill="#79af61" d="M-4800 0H0V3900H-4800Z"/><path fill="#e7c266" d="M0 0H4800V3900H0Z"/><circle r="1300" fill="#644d46"/><circle r="540" fill="'+(erupting()?'#ff5211':'#302735')+'"/></g><g font-size="300" font-weight="bold" fill="white" text-anchor="middle">'
  for(let [x,y,label] of [[-2200,-520,'AUTUMN'],[2200,-520,'WINTER'],[-2200,580,'SPRING'],[2200,580,'SUMMER'],[0,3350,'Tidefall'],[0,80,'Crater']])map+='<text x="'+x+'" y="'+y+'">'+label+'</text>'
  for(let a of islandWild)if(!s.team.includes(a.i))map+='<circle cx="'+((a.homeX-beacon.x)/islandScale)+'" cy="'+((a.homeY-beacon.z)/islandScale)+'" r="61" fill="#fff9ab" stroke="#304052" stroke-width="22"/>'
  for(let a of giants.slice(0,7))map+='<g transform="translate('+((a.x-beacon.x)/islandScale)+' '+((a.y-beacon.z)/islandScale)+')"><circle r="295" fill="'+(s.fallen.includes(a.beacon)?'#176345':'#411c40')+'"/><text y="105">'+(s.fallen.includes(a.beacon)?'✓':a.beacon+1)+'</text></g>'
+ map+='<g transform="translate(-1150 2340)" onclick="jetTrip()" style="cursor:pointer"><circle r="375" fill="#152941"/><path d="M0 -300L59 -56L258 74V140L44 89L48 190L114 236H-114L-48 190L-44 89L-258 140V74L-59 -56Z" fill="#f9ce68"/></g>'
  map+='<g transform="translate(1100 1595)" onclick="fieldTrip()" style="cursor:pointer"><rect x="-245" y="-345" width="490" height="690" fill="#126d4c" stroke="white" stroke-width="45"/><circle r="103" fill="none" stroke="white" stroke-width="30"/><path d="M-245 0H245" stroke="white" stroke-width="32"/></g>'
  if(s.savedIsland)map+='<g transform="translate(1175 2460)" onclick="villaTrip()" style="cursor:pointer"><circle r="410" fill="#14344c"/><path d="M-260 0L0 -220L260 0H190V190H-190V0Z" fill="#fff0af"/><path d="M-60 190V30H60V190" fill="#287184"/></g>'
  map+='<circle cx="'+((s.x-beacon.x)/islandScale)+'" cy="'+((s.y-beacon.z)/islandScale)+'" r="140" fill="#165fff" stroke="white" stroke-width="60"/></g></svg>'
- ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>Beacon Island • '+s.fallen.length+'/7</h2>'+btn('Wild '+isleCount()+'/50','collection(2)')+''+btn('Town','islandTrip()')+btn('Soccer','fieldTrip()','big')+btn('Gun Shop','shopTrip()')+(s.savedIsland?btn('Summer Mansion','villaTrip()','big')+btn('Garage','mansionGarage()'):'')+btn('Sail home','beachTrip()')+btn('Back','explore()')+'</div>'+map+'<div class="row">'+['Spring Falls','Summer Falls','Autumn Ridge','Winter Peaks','Winter Coast'].map((name,j)=>btn(name+' · '+s.team.filter(i=>i>=215+j*10&&i<225+j*10).length+'/10','seasonTrip('+j+')')).join('')+'</div><p>'+(s.savedIsland?'The people of Tidefall gave you Summer Mansion. Visit your pool and palm garden!':erupting()?'Jimmy is waiting at the crater.':'Gold dots show missing Rizguys. Choose a trail to visit a habitat.')+'</p><div class="row">'+giants.filter(a=>a.beacon===7?erupting():!s.fallen.includes(a.beacon)).map(a=>btn((a.beacon===7?'Summit':a.beacon+1)+' · '+isleBosses[a.beacon][0],'trailTrip('+a.beacon+')')).join('')+'</div></div>'
+ ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>Beacon Island • '+s.fallen.length+'/7</h2>'+btn('Wild '+isleCount()+'/50','collection(2)')+''+btn('Town','islandTrip()')+btn('Soccer','fieldTrip()','big')+btn('Gun Shop','shopTrip()')+btn('Jet Shop','jetTrip()')+(s.savedIsland?btn('Summer Mansion','villaTrip()','big')+btn('Garage','mansionGarage()'):'')+btn('Sail home','beachTrip()')+btn('Back','explore()')+'</div>'+map+'<div class="row">'+['Spring Falls','Summer Falls','Autumn Ridge','Winter Peaks','Winter Coast'].map((name,j)=>btn(name+' · '+s.team.filter(i=>i>=215+j*10&&i<225+j*10).length+'/10','seasonTrip('+j+')')).join('')+'</div><p>'+(s.savedIsland?'The people of Tidefall gave you Summer Mansion. Visit your pool and palm garden!':erupting()?'Jimmy is waiting at the crater.':'Gold dots show missing Rizguys. Choose a trail to visit a habitat.')+'</p><div class="row">'+giants.filter(a=>a.beacon===7?erupting():!s.fallen.includes(a.beacon)).map(a=>btn((a.beacon===7?'Summit':a.beacon+1)+' · '+isleBosses[a.beacon][0],'trailTrip('+a.beacon+')')).join('')+'</div></div>'
 }
 function seasonTrip(j){tracking=-1;pin=null;
  let [a,b]=ridges[[3,4,0,1,2][j]]
@@ -1244,15 +1332,16 @@ function islandPrompt(){
  if(tankRide)return
  let a=giants.find(a=>(a.beacon===7?erupting():!s.fallen.includes(a.beacon))&&dist(a)<195)
  let v=locals.find(v=>dist(v)<122)
- let id=s.savedIsland&&Math.abs(s.x-summerHouse.x-456)<92&&Math.abs(s.y-summerHouse.y)<120?64:s.pact&&dist(gunShopSpot)<245?63:s.pact&&onPitch(s.x,s.y)?62:inPool(s.x,s.y)?61:a?30+a.beacon:v?40+locals.indexOf(v):s.savedIsland&&Math.abs(s.x-summerHouse.x)<158&&Math.abs(s.y-summerHouse.y-178)<85?60:-1
+ let id=s.pact&&dist(jetShop)<194?66:s.savedIsland&&Math.abs(s.x-summerHouse.x-456)<92&&Math.abs(s.y-summerHouse.y)<120?64:s.pact&&dist(gunShopSpot)<245?63:s.pact&&onPitch(s.x,s.y)?62:inPool(s.x,s.y)?61:a?30+a.beacon:v?40+locals.indexOf(v):s.savedIsland&&Math.abs(s.x-summerHouse.x)<158&&Math.abs(s.y-summerHouse.y-178)<85?60:-1
  if(id===near)return
  near=id;$('enter')?.remove()
  if($('laserGear'))$('laserGear').hidden=id===61
  if($('aimBar'))$('aimBar').hidden=id===61
  if(id===61){ui.insertAdjacentHTML('beforeend',btn('Back upstairs','islandAction()').replace('<button','<button id="enter" style="left:3%;bottom:32%;font-size:12px"'));return}
- if(id>=0)ui.insertAdjacentHTML('beforeend',btn('F • '+(id===64?'Mansion garage':id===63?'Gun Shop':id===62?'Soccer vs Jimmy':id===60?'Enter Summer Mansion':a?'Battle '+isleBosses[a.beacon][0]:v.name),'islandAction()','big').replace('<button','<button id="enter"'))
+ if(id>=0)ui.insertAdjacentHTML('beforeend',btn('F • '+(id===66?'Fighter Jet Shop':id===64?'Mansion garage':id===63?'Gun Shop':id===62?'Soccer vs Jimmy':id===60?'Enter Summer Mansion':a?'Battle '+isleBosses[a.beacon][0]:v.name),'islandAction()','big').replace('<button','<button id="enter"'))
 }
 function islandAction(){
+ if(near===66)return jetStore()
  if(near===64)return mansionGarage()
  if(near===63)return gunStore()
  if(near===62)return soccerInvite()
@@ -1742,7 +1831,7 @@ function heightAt(x,y){
  for(let [a,b] of ridges)plains*=clamp((Math.hypot(u-a,v-b)-1200)/950,0,1)
  h+=plains*coast*(155+81*Math.sin(u/970)*Math.cos(v/810)+57*Math.sin((u+v)/1480))
  for(let [a,b] of ridges)h+=590*Math.max(0,1-Math.hypot(u-a,(v-b)*(v>b?3.45:1))/780)**1.5
- return 80+(h-72)*clamp((Math.hypot(x-turf.x,y-turf.y)-750)/300,0,1)*clamp((Math.hypot(x-summerHouse.x,y-summerHouse.y-185)-790)/410,0,1)
+ return 80+(h-72)*clamp((Math.max(Math.abs(x-strip.x+160)-650,Math.abs(y-strip.y)-1250))/360,0,1)*clamp((Math.hypot(x-turf.x,y-turf.y)-750)/300,0,1)*clamp((Math.hypot(x-summerHouse.x,y-summerHouse.y-185)-790)/410,0,1)
 }
 function islandGround(p){
  p.save();p.translate(beacon.x,beacon.z);p.scale(islandScale,islandScale);p.fillStyle='#247ba2';p.fillRect(-7000,-7000,14000,14000)
@@ -1760,7 +1849,7 @@ function islandGround(p){
  p.restore()
 }
 function islandFlat(t){
- islandGround(ctx);rect(gunShopSpot.x-135,gunShopSpot.y-80,270,160,'#142c47',12);ctx.fillStyle='#72fce5';ctx.font='bold 26px Segoe UI';ctx.textAlign='center';ctx.fillText('GUN SHOP',gunShopSpot.x,gunShopSpot.y);ctx.save();ctx.translate(turf.x,turf.y);turfPaint(ctx);ctx.restore()
+ islandGround(ctx);rect(strip.x-160,strip.y-1040,320,2080,'#465162');for(let r=-12;r<=12;r++)rect(strip.x-3,strip.y+r*80,6,40,'white');rect(strip.x-590,strip.y-145,380,290,'#243450');ctx.fillStyle='white';ctx.font='bold 24px Segoe UI';ctx.fillText('JET SHOP',strip.x-470,strip.y);rect(gunShopSpot.x-135,gunShopSpot.y-80,270,160,'#142c47',12);ctx.fillStyle='#72fce5';ctx.font='bold 26px Segoe UI';ctx.textAlign='center';ctx.fillText('GUN SHOP',gunShopSpot.x,gunShopSpot.y);ctx.save();ctx.translate(turf.x,turf.y);turfPaint(ctx);ctx.restore()
  if(s.savedIsland){
  let {x,y}=summerHouse
  rect(x-450,y-190,900,820,'#eabe83',20);rect(x-350,y-130,700,263,'#1e526b',13)
@@ -2043,6 +2132,8 @@ canvas.onpointerdown=e=>{if(!engine){if(scope){scope.x=e.clientX;scope.y=e.clien
 onkeydown=e=>{
 let k=e.key.toLowerCase();keys[k]=true;if(state==='orc'){if(k==='escape')endRaid(false,true);if(k===' '){e.preventDefault();raidShot()}return}if(state==='soccer'){if(k===' '){e.preventDefault();match.shot=.3}if(k==='escape')endMatch();return}if(k===' '&&state==='map'&&s.car>=0)e.preventDefault()
 if(state==='fall'||movie||e.repeat)return
+if(state==='flight'){if(k==='escape')landJet();if(k.startsWith('arrow'))e.preventDefault();return}
+if(state==='jets'){if(k==='escape')explore();if(k==='arrowleft')jetStore((jetIndex+2)%3);if(k==='arrowright')jetStore((jetIndex+1)%3);return}
 if(state==='tankBay'){if(k==='escape')explore();if(k==='enter')takeTank();return}
 if(tankRide){if(k==='escape'||k==='f')parkTank();if(k===' ')e.preventDefault();return}
 if(state==='map'&&canCarry()&&k==='g'){toggleScope();return}
@@ -2096,6 +2187,7 @@ function resolveMotion(pos,dx,dz,inside,car){
  if(s.island){
  let q=Math.max(1,islandRadius(x,z)/.993)
  x=beacon.x+(x-beacon.x)/q;z=beacon.z+(z-beacon.z)/q
+ if(Math.abs(x-strip.x+398)<(tankRide?278:210)&&Math.abs(z-strip.y)<(tankRide?220:165))return
  if(tankRide&&(
  atVilla(x,z,540,570)||onPitch(x,z,92)||Math.abs(x-gunShopSpot.x)<220&&Math.abs(z-gunShopSpot.y)<176||
  cottages.some(h=>Math.abs(x-h.x)<186&&Math.abs(z-h.y)<164)||
@@ -2210,7 +2302,7 @@ function advance(pos,x,z,dt,inside){
 }
 let last=0
 function frame(t){
-requestAnimationFrame(frame);music();let dt=Math.max(0,Math.min(100,t-last))/1000;last=t;if(state==='fall')return dropFrame(t);if(state==='orc')return raidFrame(dt);if(state==='tankBay')return engine?.bayFrame(t);if(state==='soccer')return soccerFrame(dt);engine?.tick(t,dt);if(['stairs','balcony','ride'].includes(state))return deckTick(t,dt);if(state==='inside'||state==='home')return indoors(t,dt);if(state!=='map')return
+requestAnimationFrame(frame);music();let dt=Math.max(0,Math.min(100,t-last))/1000;last=t;if(state==='jets')return jetRender(t);if(state==='flight')return flightStep(dt);if(state==='fall')return dropFrame(t);if(state==='orc')return raidFrame(dt);if(state==='tankBay')return engine?.bayFrame(t);if(state==='soccer')return soccerFrame(dt);engine?.tick(t,dt);if(['stairs','balcony','ride'].includes(state))return deckTick(t,dt);if(state==='inside'||state==='home')return indoors(t,dt);if(state!=='map')return
 if(storyTick(t))return
 if(s.savedIsland&&s.island&&!tankRide&&Math.hypot(s.x-beacon.x,s.y-beacon.z)<154)return craterDrop()
 if(s.island)wanderBosses(t)
@@ -2503,6 +2595,7 @@ function leave(msg='',long=true){if(newForms.length)return reveal();
  save();run=false;explore();if(msg)notice(msg)
 }
 function initCity(){
+ if(s.island&&Math.abs(s.x-strip.x+398)<210&&Math.abs(s.y-strip.y)<165){s.x=jetShop.x;s.y=jetShop.y}
  if(s.island&&Math.abs(s.x-gunShopSpot.x)<145&&Math.abs(s.y-gunShopSpot.y)<96)s.y=gunShopSpot.y+179
  if(s.savedIsland&&s.island&&Math.abs(s.x-summerHouse.x)<364&&Math.abs(s.y-summerHouse.y)<148)s.y=summerHouse.y+190
  if(s.beaconScale!==islandScale){
@@ -4549,7 +4642,7 @@ function tankOnTrail(sc,h){
  fieldTank.rotation.set(-slope(dx,dz),look,slope(dz,-dx),'YXZ')
 }
 function makeSummerHouse(sc){
- let root=group(sc,summerHouse.x,80,summerHouse.y),g=group(),cream='#fff3d6',slate='#173444',teak='#b36338',aqua='#38bbcc'
+ let root=sc.userData.estate=group(sc,summerHouse.x,80,summerHouse.y),g=group(),cream='#fff3d6',slate='#173444',teak='#b36338',aqua='#38bbcc'
  // Wraparound balcony, flanking sunrooms and a double-height entrance.
  for(let j=-1;j<=1;j++){
  let x=j*228,z=j?12:-18
@@ -4706,8 +4799,121 @@ function soccer(m){
  let b=m.ball;orb.position.set(b.x,18,b.y);orb.rotation.set(b.roll,0,-b.roll*.52);shade.position.set(b.x,2,b.y)
  renderer.render(sc,cam)
 }
+function fighterModel(i){
+ return cached('islandJet'+i,g=>{
+ let [,,,,body,trim]=jets[i],carbon='#203048',span=[89,101,84][i]
+ function wing(side,points,y,h,c){
+ let shape=new T.Shape(points.map(([x,z])=>new T.Vector2(side*x,-z)))
+ let geo=new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false})
+ let obj=new T.Mesh(geo,mat(c));obj.rotation.x=-pi/2;obj.position.y=y;g.add(obj)
+ }
+ rod(g,[0,0,-75],[0,0,41],15,body,.93,16)
+ rod(g,[0,0,40],[0,0,105],14,body,.02,16)
+ rod(g,[0,0,84],[0,0,107],5,carbon,.03,10)
+ ball(g,0,11,24,11,9,31,carbon);ball(g,0,14,24,10,8,27,'#255279')
+ ball(g,-3,19,27,4,3,19,'#639dbe')
+ bothSides(d=>{
+ let lead=[28,12,46][i],rear=[-38,-28,-58][i]
+ wing(d,[[6,lead],[span,rear],[span,rear-14],[12,-64],[6,-51]],0,4,body)
+ wing(d,[[28,lead-21],[span,rear],[span,rear-7],[55,rear-1]],4.2,.8,trim)
+ wing(d,[[15,-32],[span*.79,rear-11],[21,-55]],4.2,.6,carbon)
+ wing(d,[[9,-43],[49,-77],[49,-89],[7,-76]],5,3,body)
+ wing(d,[[24,-62],[49,-78],[49,-84],[20,-66]],8.2,.6,trim)
+ rod(g,[d*15,0,-76],[d*15,0,23],10,body,.72,10)
+ rod(g,[d*15,0,24],[d*15,0,26],6,carbon)
+ rod(g,[d*15,0,-72],[d*15,0,-84],10,carbon,.8)
+ ring(g,d*15,0,-84,7,trim);ball(g,d*15,0,-85,5,5,2,'#9feeff')
+ rod(g,[d*span,2,rear-16],[d*span,2,rear+6],2,trim)
+ if(i!==0||d===1){
+ let fin=group(g,i===0?0:d*15,9,-55);fin.rotation.z=i===0?0:-.31*d
+ box(fin,0,14,-6,4,i===0?43:34,22,body).rotation.x=-.53
+ box(fin,0,i===0?32:28,-15,5,7,22,trim)
+ }
+ rod(g,[d*9,11,-48],[d*9,11,2],1.7,trim)
+ })
+ for(let [x,z] of [[0,49],[-18,-45],[18,-45]]){
+ rod(g,[x,0,z],[x,-19,z],1.8,carbon);rod(g,[x-3,-19,z],[x+3,-19,z],5,carbon)
+ }
+ })
+}
+function airStrip(sc){
+ let g=group()
+ box(g,0,0,0,345,2,2090,'#404655')
+ for(let j=-12;j<=12;j++)box(g,0,1.4,j*80,6,1,43,ivory)
+ bothSides(d=>{
+ box(g,d*152,1.4,0,5,1,2060,ivory)
+ for(let j=-10;j<=10;j++)box(g,d*171,4,j*99,8,7,11,'#7effff')
+ for(let j=0;j<6;j++)box(g,d*(23+j*21),1.5,915,12,1,106,ivory)
+ })
+ box(g,-397,0,122,445,3,562,'#78818b')
+ box(g,-398,94,0,384,188,293,'#283a50')
+ box(g,-398,188,0,403,16,310,'#b6ccd5')
+ for(let j=0;j<12;j++)box(g,-398,6+j*11,147,319,10,5,'#627891')
+ for(let d of [-1,1])box(g,-398+174*d,74,149,10,148,10,gold)
+ tube(g,-568,149,-275,40,298,'#a5b6bd',.72,8)
+ tube(g,-568,297,-275,67,51,'#375c79',1.22,8)
+ tube(g,-568,330,-275,84,14,ivory,1,8)
+ rod(g,[-568,334,-275],[-568,420,-275],3,navy)
+ ball(g,-568,420,-275,6,6,6,'#ff5723')
+ let air=setobj(sc,bake(g),strip.x,80,strip.y)
+ mesh(sc,plane,poster('FIGHTER JETS','#ffc256'),strip.x-398,246,strip.y+151,255,36)
+ setobj(sc,fighterModel(0),strip.x-263,106,strip.y+255,.74).rotation.y=.74
+ return air
+}
+let showroom,jetModels,flyer
+function jetView(t,f,i){
+ canvas.hidden=true
+ if(!f){
+ if(flyer)flyer.visible=false
+ if(!showroom){
+ showroom=scene('#1a2d45',1370)
+ let g=group()
+ box(g,0,-7,0,1340,14,1340,'#394861')
+ for(let j=-8;j<=8;j++){
+ box(g,j*62,.25,0,1,1,1200,'#566980');box(g,0,.25,j*62,1200,1,1,'#566980')
+ }
+ box(g,0,218,-370,1200,450,17,'#17283d')
+ for(let d of [-1,1]){
+ box(g,480*d,213,0,18,465,1000,'#223451')
+ for(let j=-2;j<=2;j++){
+ box(g,470*d,111,j*160,12,225,12,'#7edff9')
+ box(g,220*d,99+j*35,-357,412,8,4,j===0?gold:'#395773')
+ }
+ }
+ tube(g,0,3,0,157,6,navy,1,52)
+ tube(g,0,6,0,156,2,'#82edff',1,52);tube(g,0,7.5,0,152,2,navy,1,52)
+ showroom.add(bake(g))
+ jetModels=jets.map((a,j)=>setobj(showroom,fighterModel(j),0,31,0))
+ shadow(showroom,0,0,89,100,9)
+ }
+ jetModels.forEach((o,j)=>{o.visible=j===i;o.rotation.y=t*.00038})
+ let scale=Math.max(1,innerHeight/innerWidth)
+ orbit(showroom,0,9,0,-.44,.46,328*scale);render();return
+ }
+ if(!islandScene)buildIsland()
+ let sc=islandScene
+ sc.userData.terrain(f);sc.userData.pitch.visible=true
+ for(let o of [walker,partner,guide,fieldTank,...citizens,...roamers])if(o)o.visible=false
+ for(let o of isleTrees)o.visible=Math.hypot(o.position.x-f.x,o.position.z-f.y)<2250
+ for(let o of cabins)o.visible=true
+ for(let {o} of isleMobs)if(o)o.visible=false
+ if(heldGun)heldGun.visible=false
+ if(!sc.userData.villa&&s.savedIsland)sc.userData.villa=makeSummerHouse(sc)
+ if(sc.userData.villa){sc.userData.villa(t);sc.userData.estate.visible=!!s.savedIsland}
+ if(!flyer||flyer.userData.id!==i){
+ flyer?.removeFromParent();flyer=group(sc);flyer.userData.id=i
+ setobj(flyer,fighterModel(i))
+ bothSides(d=>rod(flyer,[d*15,0,-84],[d*15,0,-146],6,'#70ecff',.01))
+ }
+ flyer.visible=true;flyer.position.set(f.x,f.h,f.y);flyer.rotation.set(-f.pitch,pi-f.yaw,-f.bank,'YXZ')
+ flyer.children[1].visible=flyer.children[2].visible=!!keys.shift&&f.mode==='Cruise'
+ let distance=innerHeight>innerWidth?Math.min(945,352*innerHeight/innerWidth):365
+ orbit(sc,f.x,f.h+27,f.y,f.yaw,.29+clamp((f.h-200)/4000,0,.21),distance)
+ sunlight(sc,f.x,f.y);render()
+}
 function buildIsland(){
  let sc=islandScene=scene('#add7e9',3650),{x,z}=beacon
+ airStrip(sc)
  let kiosk=group(sc,gunShopSpot.x,80,gunShopSpot.y),shell=group()
  box(shell,0,75,0,264,150,156,navy)
  box(shell,0,128,0,283,7,174,'#3ef3d3')
@@ -4735,8 +4941,8 @@ function buildIsland(){
  let geo=new T.PlaneGeometry(10240,10240,160,160);geo.rotateX(-pi/2)
  let tile=mesh(sc,geo,tex,x,0,z),v=geo.attributes.position,uv=geo.attributes.uv
  let cx,cz
- sc.userData.terrain=()=>{
- let nx=Math.round((s.x-x)/768)*768,nz=Math.round((s.y-z)/768)*768
+ sc.userData.terrain=(point=s)=>{
+ let nx=Math.round((point.x-x)/768)*768,nz=Math.round((point.y-z)/768)*768
  if(nx===cx&&nz===cz)return
  cx=nx;cz=nz;tile.position.set(x+cx,0,z+cz)
  for(let i=0;i<v.count;i++){
@@ -4758,7 +4964,7 @@ function buildIsland(){
  let count=0
  for(let i=ix-3;i<=ix+3;i++)for(let j=iz-3;j<=iz+3;j++)for(let k=0;k<6;k++){
  let n=i*7171+j*3991+k*68,u=(i+noise(n))*380,v=(j+noise(n+6))*380
- if(onPitch(x+u,z+v,340)||atVilla(x+u,z+v)||islandRadius(x+u,z+v)>.965||Math.abs(u)<160||Math.hypot(u,v)<1600||Math.hypot(u,v-32500)<950)continue
+ if(runwayArea(x+u,z+v)||onPitch(x+u,z+v,340)||atVilla(x+u,z+v)||islandRadius(x+u,z+v)>.965||Math.abs(u)<160||Math.hypot(u,v)<1600||Math.hypot(u,v-32500)<950)continue
  let winter=u>0&&v<0,autumn=u<0&&v<0
  let color=winter?'#adc8de':autumn?'#913e23':u<0?'#509344':'#9a933a'
  for(let q=0;q<6;q++){
@@ -4776,7 +4982,7 @@ function buildIsland(){
  }
  for(let j=0;j<310;j++){
  let a=x+(noise(j+974)-.5)*9200*islandScale,b=z+(noise(j*17+234)-.5)*7280*islandScale,r=islandRadius(a,b)
- if(onPitch(a,b,330)||atVilla(a,b,670,710)||ridges.some(([u,v])=>Math.hypot(a-x-u,b-z-v)<1280)||r>.956||Math.abs(r-.67)<.012||Math.abs(a-x)<240||Math.hypot(a-x,b-z)<1700||Math.hypot(a-x,b-townZ+500)<1300)continue
+ if(runwayArea(a,b)||onPitch(a,b,330)||atVilla(a,b,670,710)||ridges.some(([u,v])=>Math.hypot(a-x-u,b-z-v)<1280)||r>.956||Math.abs(r-.67)<.012||Math.abs(a-x)<240||Math.hypot(a-x,b-z)<1700||Math.hypot(a-x,b-townZ+500)<1300)continue
   let k=(a>x?1:0)+(b>z?2:0)
  let tree=cached('season'+k,g=>{
  tube(g,0,55,0,12,110,'#55372c',.65)
@@ -5094,6 +5300,7 @@ function orcFrame(m){
  render()
 }
 function islandFrame(t,moving){
+ if(flyer)flyer.visible=false
  if(!islandScene)buildIsland()
  islandScene.userData.pitch.visible=dist(turf)<2450
  islandScene.userData.terrain();islandScene.userData.meadow()
@@ -5804,7 +6011,7 @@ function tick(t,dt){
  
  if(state==='battle'||state==='busy')fightFrame(t)
 }
-return {studio,dress,soccer,dropView,orcFrame,bayFrame,tankCam(){yaw=0;pitch=.47;zoom=innerWidth<innerHeight?540:430;look=pi*.77;overhead=false},poolView(){yaw=0;pitch=.59;zoom=innerWidth<innerHeight?462:340;look=0;overhead=false},gardenView(){pitch=.31;zoom=innerWidth<innerHeight?Math.min(1760,945*innerHeight/innerWidth):710},street(){yaw=0;pitch=.23;zoom=350;look=pi;overhead=false},thumb,mapFrame,roomFrame,tick,exhibit,rotate,flip(){adult=!adult;exhibit(viewerId,false)},angle:()=>state==='inside'||state==='home'?roomYaw:overhead?0:yaw,facing:()=>look,walk(x,y){if(x||y)look=Math.atan2(x,y)},strike,setHome(n){currentHome=n;look=0;roomYaw=0},resetFight(){if(fx)fx.root.removeFromParent();fx=null;arenaYaw=0;arenaPitch=.23;arenaZoom=388;hitStart=-5000},setOver(){overhead=!overhead},renderStart(){mode='view';let sc=stage('field');if(ally3)ally3.removeFromParent();if(foe3)foe3.removeFromParent();orbit(sc,0,54,0,0,.14,359);render()}}
+return {studio,dress,soccer,jetView,dropView,orcFrame,bayFrame,tankCam(){yaw=0;pitch=.47;zoom=innerWidth<innerHeight?540:430;look=pi*.77;overhead=false},poolView(){yaw=0;pitch=.59;zoom=innerWidth<innerHeight?462:340;look=0;overhead=false},gardenView(){pitch=.31;zoom=innerWidth<innerHeight?Math.min(1760,945*innerHeight/innerWidth):710},street(){yaw=0;pitch=.23;zoom=350;look=pi;overhead=false},thumb,mapFrame,roomFrame,tick,exhibit,rotate,flip(){adult=!adult;exhibit(viewerId,false)},angle:()=>state==='inside'||state==='home'?roomYaw:overhead?0:yaw,facing:()=>look,walk(x,y){if(x||y)look=Math.atan2(x,y)},strike,setHome(n){currentHome=n;look=0;roomYaw=0},resetFight(){if(fx)fx.root.removeFromParent();fx=null;arenaYaw=0;arenaPitch=.23;arenaZoom=388;hitStart=-5000},setOver(){overhead=!overhead},renderStart(){mode='view';let sc=stage('field');if(ally3)ally3.removeFromParent();if(foe3)foe3.removeFromParent();orbit(sc,0,54,0,0,.14,359);render()}}
 }
 let engine=null
 try{engine=build3D()}catch(err){console.error(err);$('gl').hidden=true}
