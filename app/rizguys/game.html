@@ -266,6 +266,17 @@ button,.panel{border-radius:10px;border-width:2px;box-shadow:0 3px 0 #101929,0 7
 .laserLock{position:absolute;translate:-50% -50%;aspect-ratio:1;border:4px solid white;border-radius:50%;box-shadow:0 0 18px 6px var(--beam),inset 0 0 18px var(--beam);animation:sealBeam .48s .14s both}
 @keyframes fireBeam{0%{transform:scaleX(0)}30%,70%{transform:scaleX(1)}100%{opacity:0}}
 @keyframes sealBeam{0%{transform:scale(1.5);opacity:0}30%{opacity:1}100%{transform:scale(.1);background:var(--beam)}}
+#matchUI{position:fixed;inset:0;pointer-events:auto;touch-action:none;color:white}
+#scoreStrip,#quitPitch,#callPlay,#stickPad,#boot{position:absolute;background:#0a2236ed;border:2px solid #ffffff66;box-shadow:0 4px 14px #00192b36;border-radius:28px;color:white}
+#scoreStrip,#callPlay{top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;font-size:14px;white-space:nowrap;padding:8px 15px}
+#scoreStrip b{font-size:21px}#scoreStrip span:first-child{color:#65eeff}#scoreStrip span:last-child{color:#ffa36e}
+#quitPitch{top:12px;left:7px;font-size:13px;padding:9px}
+#callPlay{top:42%;font-size:24px}#callPlay:empty{display:none}
+#stickPad,#boot{border-radius:50%;bottom:4%;width:88px;height:88px;display:grid;place-items:center}
+#stickPad{left:5%;background:#0c243e70}#stickPad i{background:#bffaff;width:40px;height:40px;border-radius:50%}
+#boot{right:5%;font-size:20px;background:#174560}#boot.ready,#boot:active{background:#ffdc52;color:#142843}
+.pitchMenu small{color:#0e7350;letter-spacing:1px}.pitchMenu h2{margin:10px 0}
+@media(max-height:480px){#scoreStrip{padding:3px 12px;font-size:12px;top:4px}#scoreStrip b{font-size:15px}#stickPad{left:2%}#boot{right:2%}#stickPad,#boot{width:72px;height:72px}}
 </style>
 <svg id="sky" viewBox="0 0 1440 850" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -790,15 +801,150 @@ function islandWin(j){
  s.bonus+=2;save();beep(920)
  storyBox(j===7?'Beacon Island saved!':isleBosses[j][0]+' defeated',j===7?'Jimmy grins. “That last hit was ours together.” The lava cools. All ten people in Tidefall are safe.':erupting()?'The ground cracks beneath you. The dormant volcano has erupted! Jimmy grabs your arm. “We have to reach the summit!”':s.fallen.length+' of 7 bosses stopped. Open the island map to find the next one.',j===7?'Return to town':erupting()?'Follow Jimmy':'Keep exploring',j===7?'villageGift()':'explore()')
 }
+const turf={x:beacon.x+2200,y:beacon.z+3190}
+function onPitch(x,y,pad=0){return Math.abs(x-turf.x)<372+pad&&Math.abs(y-turf.y)<530+pad}
+function fieldTrip(){
+ if(!s.island||!s.pact)return
+ s.x=turf.x-206;s.y=turf.y+254;pin=null;tracking=-1;engine?.street();save();explore();soccerInvite()
+}
+function soccerInvite(){
+ if(!s.island||!s.pact||!onPitch(s.x,s.y))return
+ state='menu';target=null;keys={}
+ ui.innerHTML='<div class="panel modal pitchMenu"><small>SUMMER FIELD &nbsp; • &nbsp; 1 V 1</small><h2>Jimmy’s soccer challenge</h2><p>Score 3 goals in the orange net to win $100. No fee if you lose.</p><p>Drag to run or use WASD / arrows. Get close to the ball and hold Kick or Space to shoot.</p><div class="row">'+btn('Challenge Jimmy (CPU)','kickoff()','big')+btn('Leave field','explore()')+'</div></div>'
+}
+let match=null
+function resetBall(){
+ let player=(y)=>({x:y>0?0:Math.sin(match.elapsed*5)*102,y,vx:0,vy:0,angle:y>0?Math.PI:0,phase:0,lock:0})
+ Object.assign(match,{me:player(192),cpu:player(-207),ball:{x:0,y:0,vx:0,vy:0,roll:0},pause:.86,goal:false,shot:0,hold:false,stick:null})
+}
+function kickoff(){
+ if(!s.island||!s.pact||state!=='menu'||!onPitch(s.x,s.y))return
+ resetMotion();keys={};target=null;state='soccer';match={score:[0,0],elapsed:0};resetBall()
+ ui.innerHTML='<div id="matchUI"><div id="scoreStrip"><span>You</span> <b id="goals">0 – 0</b> <span>Jimmy · CPU</span></div><button id="quitPitch" onclick="endMatch()">Exit</button><div id="callPlay">Attack ↑</div><div id="stickPad"><i></i></div><button id="boot">Kick</button></div>'
+ let pad=$('stickPad'),boot=$('boot'),surface=$('matchUI')
+ function move(e){
+ let q=match.stick;if(!q||q.id!==e.pointerId)return
+ let x=e.clientX-q.x,y=e.clientY-q.y,r=Math.max(30,Math.hypot(x,y))
+ q.dx=x/r;q.dy=y/r;pad.firstChild.style.transform='translate('+q.dx*28+'px,'+q.dy*28+'px)'
+ }
+ surface.onpointerdown=e=>{
+ if(e.target.closest('button')||match.stick)return
+ let b=pad.getBoundingClientRect(),fixed=pad.contains(e.target)
+ match.stick={id:e.pointerId,x:fixed?b.left+b.width/2:e.clientX,y:fixed?b.top+b.height/2:e.clientY}
+ surface.setPointerCapture(e.pointerId);move(e)
+ }
+ surface.onpointermove=move
+ surface.onpointercancel=surface.onpointerup=e=>{if(match?.stick?.id===e.pointerId){match.stick=null;pad.firstChild.style.transform=''}}
+ boot.onpointerdown=e=>{e.preventDefault();boot.setPointerCapture(e.pointerId);match.hold=true;match.shot=.32}
+ boot.onpointerup=boot.onpointercancel=()=>{if(match)match.hold=false}
+ soccerFrame(0)
+}
+function endMatch(finished=false){
+ if(state!=='soccer')return
+ let [a,b]=match.score,win=finished&&a===3
+ if(win){s.cash+=100;save()}
+ match=null;keys={};resetMotion()
+ if(!finished)return explore()
+ state='menu'
+ ui.innerHTML='<div class="panel modal pitchMenu"><small>FULL TIME • SUMMER FIELD</small><h2>'+a+' – '+b+'</h2><p>'+(win?'You beat Jimmy! You earned $100.':'Jimmy wins this round. You kept all your money.')+'</p><div class="row">'+btn('Rematch','kickoff()','big')+btn('Back to island','explore()')+'</div></div>'
+}
+function soccerStep(dt){
+ let m=match,{me,cpu,ball:b}=m
+ if(m.pause>0){
+ m.pause-=dt
+ if(m.pause<=0&&m.goal){
+ if(m.score.includes(3))return endMatch(true)
+ resetBall()
+ }
+ return
+ }
+ m.elapsed+=dt;m.shot-=dt
+ function runTo(p,x,y,speed){
+ let len=Math.max(1,Math.hypot(x,y)),f=1-Math.exp(-18*dt)
+ p.vx+=(speed*x/len-p.vx)*f;p.vy+=(speed*y/len-p.vy)*f
+ p.x=clamp(p.x+p.vx*dt,-284,284);p.y=clamp(p.y+p.vy*dt,-416,416)
+ if(Math.hypot(p.vx,p.vy)>10)p.angle=Math.atan2(p.vx,p.vy)
+ p.phase+=Math.hypot(p.vx,p.vy)*dt*.074;p.lock-=dt
+ }
+ let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+(m.stick?.dx||0)
+ let dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+(m.stick?.dy||0)
+ if(innerWidth>innerHeight*1.24)[dx,dy]=[dy,-dx]
+ runTo(me,dx,dy,302)
+ let ahead=cpu.y>b.y+14,wide=Math.abs(cpu.x-b.x)<55
+ let cx=ahead&&wide?b.x+(b.x>0?-68:68):b.x+b.vx*.095
+ let cy=b.y-(ahead?56:18);if(b.y< -400&&ahead){cx=b.x;cy=b.y}
+ runTo(cpu,(cx-cpu.x)/34,(cy-cpu.y)/34,198+17*Math.sin(m.elapsed*1.7))
+ let gap=Math.hypot(cpu.x-me.x,cpu.y-me.y)
+ if(gap>0&&gap<40){
+ let k=(40-gap)/gap*.5,x=(me.x-cpu.x)*k,y=(me.y-cpu.y)*k
+ me.x+=x;me.y+=y;cpu.x-=x;cpu.y-=y
+ }
+ for(let p of [me,cpu]){
+ let mine=p===me,x=b.x-p.x,y=b.y-p.y,d=Math.hypot(x,y)||.01
+ if(p.lock>0)continue
+ if(d<(mine?65:45)&&(mine?(m.hold||m.shot>0||keys[' ']):y>=-4||b.y< -403)){
+ let aim=dx||((cpu.x>b.x?-1:1)*.9)
+ let tx=mine?clamp(aim*85,-85,85):Math.sin(m.elapsed*3)*125
+ let ax=tx-b.x,ay=(mine?-450:450)-b.y,k=(mine?830:502)/Math.max(1,Math.hypot(ax,ay))
+ b.vx=ax*k;b.vy=ay*k;p.lock=mine?.31:.55;p.angle=Math.atan2(ax,ay)
+ if(mine)m.shot=0
+ }else if(d<36){
+ x/=d;y/=d;b.x=p.x+x*36;b.y=p.y+y*36
+ let force=Math.max(0,(p.vx-b.vx)*x+(p.vy-b.vy)*y)
+ b.vx+=x*force*1.32;b.vy+=y*force*1.32
+ }
+ }
+ let friction=Math.exp(-.59*dt)
+ b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=friction;b.vy*=friction;b.roll+=Math.hypot(b.vx,b.vy)*dt/15
+ if(Math.abs(b.x)>288){b.x=Math.sign(b.x)*288;b.vx*=-.8}
+ if(Math.abs(b.y)>428){
+ if(Math.abs(b.x)<101){
+ m.score[b.y<0?0:1]++;m.goal=true;m.pause=1.15;b.y=Math.sign(b.y)*455
+ }else{b.y=Math.sign(b.y)*428;b.vy*=-.8}
+ }
+}
+function soccerFrame(dt){
+ for(let left=dt;left>0&&match;left-=1/120)soccerStep(Math.min(left,1/120))
+ if(!match)return
+ let m=match,score=m.score.join(' – '),label=m.goal?(m.ball.y<0?'GOAL!':'Jimmy scores'):m.pause>0?(innerWidth>innerHeight*1.24?'Attack →':'Attack ↑'):''
+ if($('goals').textContent!==score)$('goals').textContent=score
+ if($('callPlay').textContent!==label)$('callPlay').textContent=label
+ $('boot').classList.toggle('ready',Math.hypot(m.me.x-m.ball.x,m.me.y-m.ball.y)<65)
+ if(engine)engine.soccer(m);else flatSoccer(m)
+}
+function turfPaint(p){
+ p.save();p.fillStyle='#177958';p.fillRect(-380,-535,760,1070)
+ for(let i=0;i<12;i++){p.fillStyle=i%2?'#2d9963':'#319f68';p.fillRect(-300,-440+i*880/12,600,880/12+.5)}
+ p.strokeStyle='#f3fff0';p.lineWidth=4;p.strokeRect(-300,-440,600,880)
+ function circle(x,y,r){p.beginPath();p.arc(x,y,r,0,Math.PI*2);p.stroke()}
+ circle(0,0,84);circle(0,0,4);p.fillStyle='#f3fff0';p.fillRect(-300,-2,600,4)
+ for(let d of [-1,1]){
+ p.strokeRect(-184,440*d,368,-138*d);p.strokeRect(-132,440*d,264,-61*d);circle(0,343*d,4)
+ p.fillStyle=d<0?'#ff8149':'#58eaff';p.fillRect(-115,440*d,230,49*d)
+ p.beginPath();p.moveTo(-25,220*d);p.lineTo(0,246*d);p.lineTo(25,220*d);p.stroke()
+ }
+ p.restore()
+}
+function flatSoccer(m){
+ canvas.hidden=false;canvas.width=innerWidth;canvas.height=innerHeight
+ let wide=innerWidth>innerHeight*1.24,k=wide?Math.min((innerWidth-120)/1070,innerHeight/850):Math.min(innerWidth/760,(innerHeight-172)/1070)
+ ctx.fillStyle='#0d443c';ctx.fillRect(0,0,innerWidth,innerHeight);ctx.translate(innerWidth/2,innerHeight/2-(wide?0:27));ctx.scale(k,k)
+ if(wide)ctx.rotate(Math.PI/2)
+ turfPaint(ctx)
+ for(let [a,c,r] of [[m.cpu,'#ff8149',26],[m.me,'#58eaff',26],[m.ball,'#ffffff',16]]){
+ ctx.beginPath();ctx.arc(a.x,a.y,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();ctx.lineWidth=4;ctx.strokeStyle='#101f34';ctx.stroke()
+ }
+}
 function islandMap(){
  state='menu';keys={};target=null
  let map='<svg viewBox="-5200 -4200 10400 8400" style="width:100%;max-height:46vh;background:#24668b;border-radius:16px"><clipPath id="land"><ellipse rx="4800" ry="'+(beacon.rz/islandScale)+'"/></clipPath><g clip-path="url(#land)"><path fill="#bc6631" d="M-4800 -3900H0V0H-4800Z"/><path fill="#9dc7e7" d="M0 -3900H4800V0H0Z"/><path fill="#79af61" d="M-4800 0H0V3900H-4800Z"/><path fill="#e7c266" d="M0 0H4800V3900H0Z"/><circle r="1300" fill="#644d46"/><circle r="540" fill="'+(erupting()?'#ff5211':'#302735')+'"/></g><g font-size="300" font-weight="bold" fill="white" text-anchor="middle">'
  for(let [x,y,label] of [[-2200,-520,'AUTUMN'],[2200,-520,'WINTER'],[-2200,580,'SPRING'],[2200,580,'SUMMER'],[0,3350,'Tidefall'],[0,80,'Crater']])map+='<text x="'+x+'" y="'+y+'">'+label+'</text>'
  for(let a of islandWild)if(!s.team.includes(a.i))map+='<circle cx="'+((a.homeX-beacon.x)/islandScale)+'" cy="'+((a.homeY-beacon.z)/islandScale)+'" r="61" fill="#fff9ab" stroke="#304052" stroke-width="22"/>'
  for(let a of giants.slice(0,7))map+='<g transform="translate('+((a.x-beacon.x)/islandScale)+' '+((a.y-beacon.z)/islandScale)+')"><circle r="295" fill="'+(s.fallen.includes(a.beacon)?'#176345':'#411c40')+'"/><text y="105">'+(s.fallen.includes(a.beacon)?'✓':a.beacon+1)+'</text></g>'
+ map+='<g transform="translate(1100 1595)" onclick="fieldTrip()" style="cursor:pointer"><rect x="-245" y="-345" width="490" height="690" fill="#126d4c" stroke="white" stroke-width="45"/><circle r="103" fill="none" stroke="white" stroke-width="30"/><path d="M-245 0H245" stroke="white" stroke-width="32"/></g>'
  if(s.savedIsland)map+='<g transform="translate(1175 2460)" onclick="villaTrip()" style="cursor:pointer"><circle r="410" fill="#14344c"/><path d="M-260 0L0 -220L260 0H190V190H-190V0Z" fill="#fff0af"/><path d="M-60 190V30H60V190" fill="#287184"/></g>'
  map+='<circle cx="'+((s.x-beacon.x)/islandScale)+'" cy="'+((s.y-beacon.z)/islandScale)+'" r="140" fill="#165fff" stroke="white" stroke-width="60"/></g></svg>'
- ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>Beacon Island • '+s.fallen.length+'/7</h2>'+btn('Wild '+isleCount()+'/50','collection(2)')+''+btn('Town','islandTrip()')+(s.savedIsland?btn('Summer Mansion','villaTrip()','big'):'')+btn('Sail home','beachTrip()')+btn('Back','explore()')+'</div>'+map+'<div class="row">'+['Spring Falls','Summer Falls','Autumn Ridge','Winter Peaks','Winter Coast'].map((name,j)=>btn(name+' · '+s.team.filter(i=>i>=215+j*10&&i<225+j*10).length+'/10','seasonTrip('+j+')')).join('')+'</div><p>'+(s.savedIsland?'The people of Tidefall gave you Summer Mansion. Visit your pool and palm garden!':erupting()?'Jimmy is waiting at the crater.':'Gold dots show missing Rizguys. Choose a trail to visit a habitat.')+'</p><div class="row">'+giants.filter(a=>a.beacon===7?erupting():!s.fallen.includes(a.beacon)).map(a=>btn((a.beacon===7?'Summit':a.beacon+1)+' · '+isleBosses[a.beacon][0],'trailTrip('+a.beacon+')')).join('')+'</div></div>'
+ ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>Beacon Island • '+s.fallen.length+'/7</h2>'+btn('Wild '+isleCount()+'/50','collection(2)')+''+btn('Town','islandTrip()')+btn('Soccer','fieldTrip()','big')+(s.savedIsland?btn('Summer Mansion','villaTrip()','big'):'')+btn('Sail home','beachTrip()')+btn('Back','explore()')+'</div>'+map+'<div class="row">'+['Spring Falls','Summer Falls','Autumn Ridge','Winter Peaks','Winter Coast'].map((name,j)=>btn(name+' · '+s.team.filter(i=>i>=215+j*10&&i<225+j*10).length+'/10','seasonTrip('+j+')')).join('')+'</div><p>'+(s.savedIsland?'The people of Tidefall gave you Summer Mansion. Visit your pool and palm garden!':erupting()?'Jimmy is waiting at the crater.':'Gold dots show missing Rizguys. Choose a trail to visit a habitat.')+'</p><div class="row">'+giants.filter(a=>a.beacon===7?erupting():!s.fallen.includes(a.beacon)).map(a=>btn((a.beacon===7?'Summit':a.beacon+1)+' · '+isleBosses[a.beacon][0],'trailTrip('+a.beacon+')')).join('')+'</div></div>'
 }
 function seasonTrip(j){tracking=-1;pin=null;
  let [a,b]=ridges[[3,4,0,1,2][j]]
@@ -811,14 +957,15 @@ function trailTrip(j){pin=null;tracking=-1;
 function islandPrompt(){
  let a=giants.find(a=>(a.beacon===7?erupting():!s.fallen.includes(a.beacon))&&dist(a)<195)
  let v=locals.find(v=>dist(v)<122)
- let id=inPool(s.x,s.y)?61:a?30+a.beacon:v?40+locals.indexOf(v):s.savedIsland&&Math.abs(s.x-summerHouse.x)<158&&Math.abs(s.y-summerHouse.y-178)<85?60:-1
+ let id=s.pact&&onPitch(s.x,s.y)?62:inPool(s.x,s.y)?61:a?30+a.beacon:v?40+locals.indexOf(v):s.savedIsland&&Math.abs(s.x-summerHouse.x)<158&&Math.abs(s.y-summerHouse.y-178)<85?60:-1
  if(id===near)return
  near=id;$('enter')?.remove()
  if($('laserGear'))$('laserGear').hidden=id===61
  if(id===61){ui.insertAdjacentHTML('beforeend',btn('Back upstairs','islandAction()').replace('<button','<button id="enter" style="left:3%;bottom:32%;font-size:12px"'));return}
- if(id>=0)ui.insertAdjacentHTML('beforeend',btn('F • '+(id===60?'Enter Summer Mansion':a?'Battle '+isleBosses[a.beacon][0]:v.name),'islandAction()','big').replace('<button','<button id="enter"'))
+ if(id>=0)ui.insertAdjacentHTML('beforeend',btn('F • '+(id===62?'Soccer vs Jimmy':id===60?'Enter Summer Mansion':a?'Battle '+isleBosses[a.beacon][0]:v.name),'islandAction()','big').replace('<button','<button id="enter"'))
 }
 function islandAction(){
+ if(near===62)return soccerInvite()
  if(near===61){villaTrip(true);villaLounge();return upstairs()}
  if(near===60)return villaLounge()
  if(near>=40){let j=near-40;storyBox(locals[j].name,s.savedIsland?'Summer Mansion is yours! All ten of us helped build it. Open your map to visit anytime.':['Open your map to find all seven trails.','The blue peaks are always covered in snow.','Look for the falls at the foot of the mountains.','The volcano hasn’t stirred in a thousand years.','The bosses wander. Watch the numbered markers.','Charge your bracelet before the summit.','Our town is called Tidefall.','Riptusk lives along the summer coast.','I can see the whole island from the crater.','Jimmy promised to stay until we’re safe.'][j],'Back','explore()')}
@@ -1305,7 +1452,7 @@ function heightAt(x,y){
  for(let [a,b] of ridges)plains*=clamp((Math.hypot(u-a,v-b)-1200)/950,0,1)
  h+=plains*coast*(155+81*Math.sin(u/970)*Math.cos(v/810)+57*Math.sin((u+v)/1480))
  for(let [a,b] of ridges)h+=590*Math.max(0,1-Math.hypot(u-a,(v-b)*(v>b?3.45:1))/780)**1.5
- return 80+(h-72)*clamp((Math.hypot(x-summerHouse.x,y-summerHouse.y-185)-790)/410,0,1)
+ return 80+(h-72)*clamp((Math.hypot(x-turf.x,y-turf.y)-750)/300,0,1)*clamp((Math.hypot(x-summerHouse.x,y-summerHouse.y-185)-790)/410,0,1)
 }
 function islandGround(p){
  p.save();p.translate(beacon.x,beacon.z);p.scale(islandScale,islandScale);p.fillStyle='#247ba2';p.fillRect(-7000,-7000,14000,14000)
@@ -1323,7 +1470,7 @@ function islandGround(p){
  p.restore()
 }
 function islandFlat(t){
- islandGround(ctx)
+ islandGround(ctx);ctx.save();ctx.translate(turf.x,turf.y);turfPaint(ctx);ctx.restore()
  if(s.savedIsland){
  let {x,y}=summerHouse
  rect(x-450,y-190,900,820,'#eabe83',20);rect(x-350,y-130,700,263,'#1e526b',13)
@@ -1600,7 +1747,7 @@ function notice(msg){$('notice').textContent=msg;$('notice').hidden=false;notice
 function point(e){if(state==='map')target={x:e.clientX/view.z+view.left,y:e.clientY/view.z+view.top}}
 canvas.onpointerdown=e=>{if(!engine){let q=view.locks?.find(p=>Math.hypot(p.x-e.clientX,p.y-e.clientY)<=p.r);if(!q||!shootLaser(q))aim(e)}};canvas.onpointermove=e=>{if(!engine&&e.buttons)aim(e)}
 onkeydown=e=>{
-let k=e.key.toLowerCase();keys[k]=true;if(k===' '&&state==='map'&&s.car>=0)e.preventDefault()
+let k=e.key.toLowerCase();keys[k]=true;if(state==='soccer'){if(k===' '){e.preventDefault();match.shot=.3}if(k==='escape')endMatch();return}if(k===' '&&state==='map'&&s.car>=0)e.preventDefault()
 if(movie||e.repeat)return;if(state==='balcony'){if(k===' '){e.preventDefault();launchPool(false)}else if(k==='s'||k==='arrowdown')launchPool(true);else if(k==='escape')villaLounge();return}if(k==='l'&&state==='map'&&s.island){laserShop();return}if(engine&&k==='escape'&&['viewer','home'].includes(state)){explore();return}if(engine&&k==='v'&&state==='map'){inspect3D(s.lead);return}if(engine&&['q','e'].includes(k))return
 if(state==='inside'&&k==='escape'){explore();return}
 if(k==='j'&&(state==='map'||state==='inside')){book();return}
@@ -1613,7 +1760,7 @@ else if(state==='map'&&k==='c')collection()
 else if((state==='collection'||state==='menu')&&k==='escape')explore()
 else if(state==='battle'&&['1','2','3','4','5'].includes(k))turn(+k)
 }
-onkeyup=e=>keys[e.key.toLowerCase()]=false;onblur=()=>{keys={};target=null;resetMotion()}
+onkeyup=e=>keys[e.key.toLowerCase()]=false;onblur=()=>{keys={};target=null;if(match){match.stick=null;match.hold=false}resetMotion()}
 // Fixed 120 Hz locomotion. Angles are measured from +Z, in radians.
 const mot={vx:0,vz:0,speed:0,phase:0,face:0,turn:0,weight:0,runMix:0,travel:0,acc:0,steps:0,zone:'',lastX:0,lastZ:0,lean:0}
 const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -1758,7 +1905,7 @@ function advance(pos,x,z,dt,inside){
 }
 let last=0
 function frame(t){
-requestAnimationFrame(frame);music();let dt=Math.max(0,Math.min(100,t-last))/1000;last=t;engine?.tick(t,dt);if(['stairs','balcony','ride'].includes(state))return deckTick(t,dt);if(state==='inside'||state==='home')return indoors(t,dt);if(state!=='map')return
+requestAnimationFrame(frame);music();let dt=Math.max(0,Math.min(100,t-last))/1000;last=t;if(state==='soccer')return soccerFrame(dt);engine?.tick(t,dt);if(['stairs','balcony','ride'].includes(state))return deckTick(t,dt);if(state==='inside'||state==='home')return indoors(t,dt);if(state!=='map')return
 if(storyTick(t))return
 if(s.island)wanderBosses(t)
 let x=+(!!(keys.d||keys.arrowright))-!!(keys.a||keys.arrowleft),y=+(!!(keys.s||keys.arrowdown))-!!(keys.w||keys.arrowup)
@@ -3991,8 +4138,59 @@ function makeSummerHouse(sc){
  glints.forEach((o,j)=>{o.position.x=162*Math.sin(j*27+t*.0003);o.position.z=393+101*Math.cos(j*56);o.scale.x=(10+9*Math.sin(t*.003+j))})
  }
 }
+function soccerGround(){
+ let g=group()
+ pad(g,0,0,760,1070,nyArt('soccerTurf',1520,2140,p=>{p.scale(2,2);p.translate(380,535);turfPaint(p)},true),1)
+ let trim=group()
+ for(let d of [-1,1]){
+ let c=d<0?'#ff7632':'#43dcff'
+ for(let side of [-1,1]){
+ box(trim,side*111,35,d*441,7,70,7,c)
+ box(trim,side*111,69,d*467,5,5,54,ivory)
+ box(trim,side*111,35,d*493,4,70,4,ivory)
+ box(trim,side*302,29,d*442,3,58,3,ivory);box(trim,side*291,51,d*442,22,13,3,c)
+ box(trim,side*212,13,d*478,176,26,10,navy)
+ box(trim,side*212,27,d*478,176,3,10,c)
+ }
+ for(let y=4;y<=68;y+=9)box(trim,0,y,d*493,220,1.5,1.5,ivory)
+ for(let j=-10;j<=10;j++)box(trim,j*10,35,d*493,1.3,68,1.3,ivory)
+ box(trim,0,70,d*441,230,7,7,c)
+ for(let j=-4;j<=4;j++)box(trim,d*344,12,j*96,9,24,92,j%2?navy:'#27506a')
+ }
+ g.add(bake(trim));return g
+}
+let gameField
+function soccer(m){
+ size();canvas.hidden=true
+ if(!gameField){
+ let sc=scene('#0f4239',6000);sc.fog=null;sc.background=new T.Color('#0d443c');sc.add(soccerGround())
+ pad(sc,0,0,7000,7000,'#175447',-2)
+ let orb=group(sc);ball(orb,0,0,0,16,16,16,'#ffffff')
+ for(let i=0;i<12;i++){
+ let a=i*2.4,h=(i+.5)/6-1,r=Math.sqrt(1-h*h)
+ low(orb,14*r*Math.cos(a),14*h,14*r*Math.sin(a),5,5,5,navy)
+ }
+ let lineup=[setobj(sc,trainer()),setobj(sc,jimmyModel())]
+ let halos=lineup.map((o,j)=>{let r=ring(sc,0,3,0,31,j?'#ff8243':'#65eeff');r.rotation.x=pi/2;return r})
+ gameField={sc,orb,lineup,halos,shade:shadow(sc,0,0,17,15,2),cam:new T.OrthographicCamera(-1,1,1,-1,1,5200)}
+ }
+ let {sc,orb,lineup,halos,shade,cam}=gameField
+ let wide=innerWidth>innerHeight*1.24,ratio=innerWidth/innerHeight
+ let height=wide?Math.max(706,1110/ratio):Math.max(760/ratio,905*innerHeight/Math.max(180,innerHeight-170))
+ let offset=wide?0:height*33/innerHeight
+ cam.left=-height*ratio/2;cam.right=-cam.left;cam.top=height/2-offset;cam.bottom=cam.top-height
+ cam.position.set(wide?830:0,1660,wide?0:890);cam.lookAt(0,0,0);cam.updateProjectionMatrix()
+ for(let j=0;j<2;j++){
+ let p=j?m.cpu:m.me,o=lineup[j];o.position.set(p.x,3,p.y);o.rotation.y=p.angle
+ mot.phase=p.phase;mot.weight=Math.min(1,Math.hypot(p.vx,p.vy)/110);mot.runMix=.7
+ o.userData.step(m.elapsed*1000,1);halos[j].position.set(p.x,3,p.y)
+ }
+ let b=m.ball;orb.position.set(b.x,18,b.y);orb.rotation.set(b.roll,0,-b.roll*.52);shade.position.set(b.x,2,b.y)
+ renderer.render(sc,cam)
+}
 function buildIsland(){
  let sc=islandScene=scene('#add7e9',3650),{x,z}=beacon
+ sc.userData.pitch=setobj(sc,soccerGround(),turf.x,80,turf.y)
  isleMobs=islandWild.map(a=>({a,o:null}))
  let span=11000*islandScale
  let tex=nyArt('fourSeasons',3072,3072,p=>{
@@ -4029,7 +4227,7 @@ function buildIsland(){
  let count=0
  for(let i=ix-3;i<=ix+3;i++)for(let j=iz-3;j<=iz+3;j++)for(let k=0;k<6;k++){
  let n=i*7171+j*3991+k*68,u=(i+noise(n))*380,v=(j+noise(n+6))*380
- if(atVilla(x+u,z+v)||islandRadius(x+u,z+v)>.965||Math.abs(u)<160||Math.hypot(u,v)<1600||Math.hypot(u,v-32500)<950)continue
+ if(onPitch(x+u,z+v,95)||atVilla(x+u,z+v)||islandRadius(x+u,z+v)>.965||Math.abs(u)<160||Math.hypot(u,v)<1600||Math.hypot(u,v-32500)<950)continue
  let winter=u>0&&v<0,autumn=u<0&&v<0
  let color=winter?'#adc8de':autumn?'#913e23':u<0?'#509344':'#9a933a'
  for(let q=0;q<6;q++){
@@ -4047,7 +4245,7 @@ function buildIsland(){
  }
  for(let j=0;j<310;j++){
  let a=x+(noise(j+974)-.5)*9200*islandScale,b=z+(noise(j*17+234)-.5)*7280*islandScale,r=islandRadius(a,b)
- if(atVilla(a,b,670,710)||ridges.some(([u,v])=>Math.hypot(a-x-u,b-z-v)<1280)||r>.956||Math.abs(r-.67)<.012||Math.abs(a-x)<240||Math.hypot(a-x,b-z)<1700||Math.hypot(a-x,b-townZ+500)<1300)continue
+ if(onPitch(a,b,160)||atVilla(a,b,670,710)||ridges.some(([u,v])=>Math.hypot(a-x-u,b-z-v)<1280)||r>.956||Math.abs(r-.67)<.012||Math.abs(a-x)<240||Math.hypot(a-x,b-z)<1700||Math.hypot(a-x,b-townZ+500)<1300)continue
   let k=(a>x?1:0)+(b>z?2:0)
  let tree=cached('season'+k,g=>{
  tube(g,0,55,0,12,110,'#55372c',.65)
@@ -4128,6 +4326,7 @@ function poolParty(sc,t,wet){
 }
 function islandFrame(t,moving){
  if(!islandScene)buildIsland()
+ islandScene.userData.pitch.visible=dist(turf)<2450
  islandScene.userData.terrain();islandScene.userData.meadow()
  let sc=islandScene,h=heightAt(s.x,s.y),climb=movie?.kind==='climb',town=movie?.kind==='town'
  mode='world';frameTime=t;heading=overhead?0:yaw*2/pi
@@ -4205,7 +4404,7 @@ function islandFrame(t,moving){
  if(o.visible){o.position.set(a.x,heightAt(a.x,a.y)+8+Math.sin(t*.004)*6-(climb&&j===7?490*clamp((.95-movie.u)*6,0,1):0),a.y);o.rotation.y=Math.atan2(s.x-a.x,s.y-a.y)}
  })
  render();overlay(t)
- if($('district'))$('district').textContent=s.savedIsland&&atVilla(s.x,s.y)?(inPool(s.x,s.y)?'Swimming • '+swimTeam().length+' Rizguys':'Summer Mansion'):Math.abs(s.x-beacon.x)<800&&Math.abs(s.y-townZ+510)<870?'Tidefall • 10 residents':Math.hypot(s.x-beacon.x,s.y-beacon.z)<1480?'Mount Ember • '+(erupting()?'Erupting':'Dormant'):season(s.x,s.y)+' • Beacon Island'
+ if($('district'))$('district').textContent=onPitch(s.x,s.y)?'Summer Field':s.savedIsland&&atVilla(s.x,s.y)?(inPool(s.x,s.y)?'Swimming • '+swimTeam().length+' Rizguys':'Summer Mansion'):Math.abs(s.x-beacon.x)<800&&Math.abs(s.y-townZ+510)<870?'Tidefall • 10 residents':Math.hypot(s.x-beacon.x,s.y-beacon.z)<1480?'Mount Ember • '+(erupting()?'Erupting':'Dormant'):season(s.x,s.y)+' • Beacon Island'
  if(!movie)for(let a of giants)if(roamers[a.beacon].visible&&dist(a)<990){
  let p=new V(a.x,heightAt(a.x,a.y)+(a.beacon===7?410:211),a.y).project(camera3)
  if(Math.abs(p.x)>1||Math.abs(p.y)>1||p.z>1)continue
@@ -4824,7 +5023,7 @@ function tick(t,dt){
  
  if(state==='battle'||state==='busy')fightFrame(t)
 }
-return {studio,dress,poolView(){yaw=0;pitch=.59;zoom=innerWidth<innerHeight?462:340;look=0;overhead=false},gardenView(){pitch=.31;zoom=innerWidth<innerHeight?Math.min(1760,945*innerHeight/innerWidth):710},street(){yaw=0;pitch=.23;zoom=350;look=pi;overhead=false},thumb,mapFrame,roomFrame,tick,exhibit,rotate,flip(){adult=!adult;exhibit(viewerId,false)},angle:()=>state==='inside'||state==='home'?roomYaw:overhead?0:yaw,facing:()=>look,walk(x,y){if(x||y)look=Math.atan2(x,y)},strike,setHome(n){currentHome=n;look=0;roomYaw=0},resetFight(){if(fx)fx.root.removeFromParent();fx=null;arenaYaw=0;arenaPitch=.23;arenaZoom=388;hitStart=-5000},setOver(){overhead=!overhead},renderStart(){mode='view';let sc=stage('field');if(ally3)ally3.removeFromParent();if(foe3)foe3.removeFromParent();orbit(sc,0,54,0,0,.14,359);render()}}
+return {studio,dress,soccer,poolView(){yaw=0;pitch=.59;zoom=innerWidth<innerHeight?462:340;look=0;overhead=false},gardenView(){pitch=.31;zoom=innerWidth<innerHeight?Math.min(1760,945*innerHeight/innerWidth):710},street(){yaw=0;pitch=.23;zoom=350;look=pi;overhead=false},thumb,mapFrame,roomFrame,tick,exhibit,rotate,flip(){adult=!adult;exhibit(viewerId,false)},angle:()=>state==='inside'||state==='home'?roomYaw:overhead?0:yaw,facing:()=>look,walk(x,y){if(x||y)look=Math.atan2(x,y)},strike,setHome(n){currentHome=n;look=0;roomYaw=0},resetFight(){if(fx)fx.root.removeFromParent();fx=null;arenaYaw=0;arenaPitch=.23;arenaZoom=388;hitStart=-5000},setOver(){overhead=!overhead},renderStart(){mode='view';let sc=stage('field');if(ally3)ally3.removeFromParent();if(foe3)foe3.removeFromParent();orbit(sc,0,54,0,0,.14,359);render()}}
 }
 let engine=null
 try{engine=build3D()}catch(err){console.error(err);$('gl').hidden=true}
