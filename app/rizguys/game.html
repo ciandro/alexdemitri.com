@@ -330,6 +330,11 @@ button,.panel{border-radius:10px;border-width:2px;box-shadow:0 3px 0 #101929,0 7
 #hangarCard .row button.big{padding:9px;font-size:15px}
 #cityFlightBtn{position:fixed;right:3%;top:calc(3% + 46px);padding:7px 12px;background:#77f2ef;font-size:13px}
 @media(max-height:510px){#hangarCard .row button.big{font-size:13px;padding:7px}}
+#groundTap{position:fixed;inset:0;pointer-events:auto;touch-action:none;cursor:crosshair}
+#touchPoint{position:absolute;width:46px;height:46px;transform:translate(-50%,-50%);border:4px solid #5affb4;border-radius:50%;box-shadow:0 0 0 2px #123,inset 0 0 0 2px #123;background:#12ff9a44;pointer-events:none}
+#touchPoint:after{content:"";display:block;margin:15px;width:8px;height:8px;background:white;box-shadow:0 0 0 2px #123;border-radius:50%}
+#landLabel{margin:auto}
+@media(max-width:540px){#jetStats{font-size:11px;padding:7px;max-width:44vw}}
 </style>
 <svg id="sky" viewBox="0 0 1440 850" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -1364,6 +1369,128 @@ function airFlat(f,z,w,h){
  }
  if(!f.lock)airAim(w/2,h*.45-z*150)
 }
+function pickCityJet(){
+ if(!s.island&&!s.space&&s.pact&&s.ticket&&s.jets?.length)menu('Fly around Riz City','<p>Choose a jet to take off here.</p><div class="row">'+jets.map(([name],i)=>s.jets.includes(i)?btn(name,'startCityJet('+i+')','big'):'').join('')+'</div>')
+}
+function startCityJet(i,incoming=null){
+ if(!s.jets?.includes(i)||!jets[i]||s.space||!s.pact||!s.ticket||movie)return
+ if(incoming?incoming!==flight||incoming.mode!=='Crossing':state!=='menu'||s.island)return
+ jetIndex=i;keys={};target=null;scope=null;pin=null;tracking=-1;boarding=false;boardAir=null;tankRide=false;resetMotion()
+ if(incoming){s.island=false;s.x=X;s.y=Y;s.car=-1;wild=earthWild;save()}
+ state='flight';ui.className=''
+ flight={city:true,mode:incoming?'Fly':'Lift',time:0,x:incoming?.x??s.x,y:incoming?.y??s.y,h:incoming?.h??29,v:incoming?710:0,bank:0,yaw:incoming?.yaw??0,pitch:0}
+ cityControls()
+ jetRender(performance.now())
+}
+function cityControls(){
+ keys={}
+ ui.innerHTML='<div class="hud"><div class="panel" id="jetStats">Riz City</div>'+btn('Island','crossCoast(jetIndex,true)')+btn('Land','landJet()','big')+'</div><div id="jetBtns"><div>'+btn('◀','void 0')+btn('▶','void 0')+'</div><div>'+btn('Climb','void 0')+btn('Dive','void 0')+btn('Boost','void 0')+'</div></div>'
+ jetKeys(['a','d','w','s','shift'])
+ ui.insertAdjacentHTML('beforeend','<svg id="jetRadar" viewBox="-12000 -4450 18000 12000" style="pointer-events:none;position:fixed;top:calc(4% + 54px);right:3%;width:min(30vw,154px);background:#0b253ccc;border:1px solid #aecae9;border-radius:12px">'+districts.map(d=>'<rect x="'+(d.x-DW/2)+'" y="'+(d.y-DH/2)+'" width="3420" height="3100" fill="#5c8499"/>').join('')+'<path fill="#50af7c" d="M880 -1880h1840v1580H880Z"/><path id="jetArrow" d="M0 -850L610 600L0 350L-610 600Z" fill="#ffe750" stroke="#181f35" stroke-width="130"/></svg>')
+}
+function cityGround(x,y){
+ if(!Number.isFinite(x+y)||x< -11375||x>5325||y< -3795||y>6795||blocked(x,y))return false
+ if(x>3545&&(y<865||y>1435))return false
+ if(blocks.some(b=>Math.abs(x-b.x)<167&&y>b.y-b.h-57&&y<b.y+74))return false
+ let d=districtAt(x,y)
+ if(d){
+ let a=x-d.x,b=y-d.y
+ if(Math.hypot(a+298,b-376)<72)return false
+ if(Math.abs(a-289-Math.round((a-289)/880)*880)<57&&Math.abs(b+289-Math.round((b+289)/800)*800)<48)return false
+ }
+ let p={x,y}
+ resolveMotion(p,0,0,false,false)
+ return Math.hypot(p.x-x,p.y-y)<.01
+}
+function citySpot(x,y){
+ x=clamp(x,-11375,5325);y=clamp(y,-3795,6795)
+ if(x>3545&&(y<865||y>1435))x=3545
+ if(riverNY(x,y))x=x<470?-278:1218
+ if(cityGround(x,y))return {x,y}
+ for(let r=24;r<=1200;r+=24)for(let j=0;j<24;j++){
+ let a=x+r*Math.cos(j*Math.PI/12),b=y+r*Math.sin(j*Math.PI/12)
+ if(cityGround(a,b))return {x:a,y:b}
+ }
+ return null
+}
+function markGround(f,x,y){
+ let p=citySpot(x,y)
+ if(!p)return
+ f.spot=p
+ positionTarget(f)
+ $('landLabel').textContent=Math.hypot(p.x-x,p.y-y)>1?'Moved to clear ground':'Tap to choose a landing spot'
+}
+function positionTarget(f){
+ let p=f.spot,ring=$('touchPoint')
+ if(Math.abs(p.x-f.cx)>innerWidth*f.scale*.45||Math.abs(p.y-f.cy)>innerHeight*f.scale*.37){f.cx=p.x;f.cy=p.y}
+ ring.style.left=(innerWidth/2+(p.x-f.cx)/f.scale)+'px'
+ ring.style.top=(innerHeight/2+(p.y-f.cy)/f.scale)+'px'
+}
+function landingView(f){
+ if(f.mode!=='Fly'&&f.mode!=='Lift')return
+ f.cx=f.x;f.cy=f.y;f.h=Math.max(f.h,740)
+ keys={};f.mode='Choose';f.v=0;f.pitch=f.bank=0
+ ui.innerHTML='<div id="groundTap"><div id="touchPoint"></div></div><div class="hud"><div id="landLabel" class="panel"></div></div><div class="foot">'+btn('Keep flying','resumeCity()')+btn('Land here','touchDown()','big')+'</div>'
+ f.scale=engine?2*1800*Math.tan(49*Math.PI/360)/innerHeight:1/(.085*Math.min(innerWidth,innerHeight)/340)
+ markGround(f,f.x,f.y)
+ $('groundTap').onpointerdown=e=>{
+ let x=f.cx+(e.clientX-innerWidth/2)*f.scale,y=f.cy+(e.clientY-innerHeight/2)*f.scale
+ markGround(f,x,y)
+ }
+ jetRender(performance.now())
+}
+function resumeCity(){
+ if(flight?.mode!=='Choose')return
+ flight.mode='Fly';cityControls()
+}
+function touchDown(){
+ let f=flight
+ if(f?.mode!=='Choose'||!f.spot||!cityGround(f.spot.x,f.spot.y))return
+ keys={};Object.assign(f,{mode:'Descend',time:0,from:{x:f.x,y:f.y,h:f.h}})
+ ui.innerHTML='<div class="hud"><div class="panel">Landing in '+(districtAt(f.spot.x,f.spot.y)?.name||'Riz City')+'</div></div>'
+}
+function cityStep(f,dt){
+ let steer=Number(!!(keys.d||keys.arrowright))-Number(!!(keys.a||keys.arrowleft)),lift=Number(!!(keys.w||keys.arrowup))-Number(!!(keys.s||keys.arrowdown))
+ if(f.mode==='Choose'){
+ if(steer||lift){
+ f.cursorX=clamp((f.cursorX??f.spot.x)+steer*dt*580,-11375,5325)
+ f.cursorY=clamp((f.cursorY??f.spot.y)-lift*dt*580,-3795,6795)
+ markGround(f,f.cursorX,f.cursorY)
+ }else f.cursorX=f.cursorY=null
+ return jetRender(performance.now())
+ }
+ if(f.mode==='Descend'){
+ let u=Math.min(1,f.time+=dt/2.3),q=Math.min(1,u*2.4)
+ q=q*q*(3-2*q)
+ f.x=f.from.x+(f.spot.x-f.from.x)*q;f.y=f.from.y+(f.spot.y-f.from.y)*q
+ let v=clamp((u-.36)/.64,0,1)
+ f.h=f.from.h+(29-f.from.h)*v*v*(3-2*v)
+ if(u===1){
+ s.x=f.spot.x;s.y=f.spot.y;s.car=-1;flight=null;keys={};engine?.street();save();explore();notice('Landed • Map → Fly in city');return
+ }
+ }else if(f.mode==='Lift'){
+ let u=Math.min(1,f.time+=dt/1.75)
+ f.h=29+1151*u*u*(3-2*u)
+ if(u===1)f.mode='Fly'
+ }else{
+ let [,,speed,turn]=jets[jetIndex]
+ f.bank=blend(f.bank,steer*.83,6,dt);f.yaw+=f.bank*turn*1.3*dt
+ f.pitch=blend(f.pitch,lift*.48,5,dt)
+ f.v=blend(f.v,speed*(keys.shift?1.45:.78),2.7,dt)
+ f.x+=Math.sin(f.yaw)*f.v*dt;f.y-=Math.cos(f.yaw)*f.v*dt
+ let x=clamp(f.x,-11400,5350),y=clamp(f.y,-3820,6820)
+ if(x!==f.x||y!==f.y){
+ if(x!==f.x)f.yaw=-f.yaw
+ if(y!==f.y)f.yaw=Math.PI-f.yaw
+ f.x=x;f.y=y;f.bank=0
+ }
+ f.h=clamp(f.h+Math.sin(f.pitch)*f.v*dt,475,2050)
+ }
+ let status=$('jetStats')
+ if(status)$('jetArrow').setAttribute('transform','translate('+f.x+' '+f.y+') rotate('+f.yaw*180/Math.PI+')')
+ if(status)status.textContent=f.mode==='Lift'?'Takeoff':(districtAt(f.x,f.y)?.name||'Riz City')+' · '+Math.round(f.v*.09)+' km/h'
+ jetRender(performance.now())
+}
 function cityJetMenu(){
  if(s.space||s.island||!s.pact||!s.ticket)return
  let options=jets.map(([name],i)=>s.jets?.includes(i)?btn(name,'crossCoast('+i+',true)','big'):'').join('')
@@ -1371,7 +1498,7 @@ function cityJetMenu(){
 }
 function crossCoast(i,returning=false){
  if(!jets[i]||!s.jets?.includes(i)||s.space||!s.pact||movie)return
- if(returning?(s.island||!s.ticket||state!=='menu'):(!s.island||state!=='flight'||flight.mode!=='Cruise'||jetIndex!==i))return
+ if(returning?(s.island||!s.ticket||state!=='menu'&&!(flight?.city&&flight.mode==='Fly')):(!s.island||state!=='flight'||flight.mode!=='Cruise'||jetIndex!==i))return
  jetIndex=i;keys={};target=null;tracking=-1;pin=null;scope=null;boarding=false;boardAir=null;resetMotion()
  state='flight';ui.className=''
  flight={mode:'Crossing',time:0,returning,x:X,y:returning?Y:7650,h:returning?29:740,bank:0,offset:0,yaw:returning?Math.PI:0,pitch:0,v:0}
@@ -1390,17 +1517,17 @@ function coastStep(f,dt){
  f.x=X+f.offset*span*span
  f.y=Y+6350*(1-u*u*(3-2*u))
  let elevation=clamp((f.y-Y-440)/2350,0,1)
- f.h=29+711*elevation*elevation*(3-2*elevation)
+ f.h=f.returning?29+711*elevation*elevation*(3-2*elevation):740+320*clamp(u/.57,0,1)
  f.pitch=-dir*.16*Math.sin(Math.PI*elevation)
  $('legStatus').textContent=(f.returning&&u>.86?'Takeoff':!f.returning&&u>.88?'Landing':Math.floor(f.time*100)+'%')
+ if(!f.returning&&f.time>=.57){f.y=Math.max(f.y,3700);f.h=1060;return startCityJet(jetIndex,f)}
  if(f.time<1)return jetRender(performance.now())
  keys={};flight=null;s.car=-1;engine?.street()
  if(f.returning){
  s.island=true;s.x=jetShop.x;s.y=jetShop.y
  wild=islandWild;save();state='jets';launchJet();landJet();return
  }
- s.island=false;transit(0);notice('Riz City • Map → Fly to island')
-}
+ }
 function launchJet(toCity=false){
  if(state!=='jets'||!s.jets?.includes(jetIndex))return
  state='flight';keys={};flight={x:strip.x,y:strip.y+860,h:105,yaw:0,bank:0,pitch:0,v:0,mode:'Takeoff',time:0,toCity}
@@ -1418,10 +1545,12 @@ function jetKeys(bindings){
 }
 function landJet(){
  if(state!=='flight'||flight.mode==='Crossing'||flight.mode==='Landing')return
+ if(flight.city)return flight.mode==='Choose'?resumeCity():landingView(flight)
  keys={};Object.assign(flight,{mode:'Landing',time:0})
 }
 function flightStep(dt){
  let f=flight,[,,speed,turn]=jets[jetIndex]
+ if(f.city)return cityStep(f,dt)
  if(f.mode==='Crossing')return coastStep(f,dt)
  f.time+=dt
  let u=Math.min(1,f.time/3)
@@ -1458,16 +1587,22 @@ function jetRender(t){
  canvas.hidden=false;canvas.width=innerWidth;canvas.height=innerHeight
  let w=innerWidth,h=innerHeight,z=Math.min(w,h)/340
  ctx.setTransform(z,0,0,z,w/2,h*.45)
- if(flight?.mode==='Crossing'){
+ if(flight?.city||flight?.mode==='Crossing'){
+ if(flight.mode==='Choose'){ctx.translate(0,h*.05/z);positionTarget(flight)}
  rect(-w,-h,w*2,h*2,'#3f95b6')
- ctx.save();ctx.rotate(-flight.yaw);ctx.scale(.085,.085);ctx.translate(-flight.x,-flight.y)
+ ctx.save()
+ if(flight.mode==='Choose'){ctx.scale(.085,.085);ctx.translate(-flight.cx,-flight.cy)}
+ else{ctx.rotate(-flight.yaw);ctx.scale(.085,.085);ctx.translate(-flight.x,-flight.y)}
  rect(-11500,-4500,17500,11000,'#7fb787')
- for(let a of roads)rect(a-130,-3700,260,6850,'#425773')
- for(let a of streets)rect(-580,a-130,3780,260,'#425773')
+ for(let d of districts){
+ for(let a of roads)rect(d.x-X+a-130,d.y-1600,260,3200,'#425773')
+ for(let a of streets)rect(d.x-1760,d.y-Y+a-130,3520,260,'#425773')
+ }
  for(let b of blocks)rect(b.x-108,b.y-b.h,216,b.h,'#24354a')
  ctx.restore()
  }else if(flight){ctx.save();ctx.scale(.105,.105);ctx.rotate(-flight.yaw);ctx.translate(-flight.x,-flight.y);islandFlat(t);ctx.restore();airFlat(flight,z,w,h)}
  else rect(-w,-h,2*w,2*h,'#1c334b')
+ if(flight?.mode==='Choose')return
  ctx.fillStyle=jets[jetIndex][4];ctx.fill(new Path2D('M0 -97L19 -21L91 37L91 47L21 39L37 78L0 65L-37 78L-21 39L-91 47L-91 37L-19 -21Z'))
  oval(0,-25,10,25,jets[jetIndex][5])
 }
@@ -1562,7 +1697,7 @@ function atlas(full=true,focus=-1){
  if(goal)map+='<circle cx="'+goal.x+'" cy="'+goal.y+'" r="'+(full?100:45)+'" fill="#ffb42e" stroke="#613616" stroke-width="12"/>'
  map+='<g pointer-events="none" transform="translate('+s.x+' '+s.y+') scale('+(full?2.25:1)+') rotate('+(overhead?0:heading*90)+')"><circle r="65" fill="#185cf953"/><path d="M0 -55L42 43L0 25L-42 43Z" stroke="white" stroke-width="10" fill="#1263db"/></g></g></svg>'
  let header=full?'New York · 10 districts':d.name
- ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>'+header+'</h2>'+(s.ticket&&s.pact&&s.jets?.length?btn('Fly to island','cityJetMenu()','big'):'')+(full?(s.champ?btn('Visit portal','goGate()'):'')+btn('Times Square','transit(0)')+btn('Central Park','nyTravel(true)')+btn('Brooklyn Bridge','nyTravel(false)')+btn('Ocean','beachTrip()'):btn('All districts','atlas()')+btn('Travel here','transit('+d.id+')','big'))+btn('Back','explore()')+'</div>'+map+'<div>'+(full?'Choose a district to see its shops and travel there for free.':'Tap a building for directions.')+'</div></div>'
+ ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>'+header+'</h2>'+(s.ticket&&s.pact&&s.jets?.length?btn('Fly in city','pickCityJet()','big')+btn('Fly to island','cityJetMenu()'):'')+(full?(s.champ?btn('Visit portal','goGate()'):'')+btn('Times Square','transit(0)')+btn('Central Park','nyTravel(true)')+btn('Brooklyn Bridge','nyTravel(false)')+btn('Ocean','beachTrip()'):btn('All districts','atlas()')+btn('Travel here','transit('+d.id+')','big'))+btn('Back','explore()')+'</div>'+map+'<div>'+(full?'Choose a district to see its shops and travel there for free.':'Tap a building for directions.')+'</div></div>'
 }
 function mark(i){if(s.space)goGate(true)
  let b=blocks[i];pin={x:b.x,y:b.y+45,n:i<16?i:i+100};tracking=-1;explore()
@@ -2359,7 +2494,7 @@ canvas.onpointerdown=e=>{if(!engine){if(scope){scope.x=e.clientX;scope.y=e.clien
 onkeydown=e=>{
 let k=e.key.toLowerCase();keys[k]=true;if(onBoard()&&[' ','z','x'].includes(k)){e.preventDefault();if(!e.repeat)boardJump(k==='z'?'spin':k==='x'?'flip':'jump');return}if(state==='flight'&&(k===' '||k==='m')){e.preventDefault();if(!e.repeat)fireJet(k);return}if(state==='orc'){if(k==='escape')endRaid(false,true);if(k===' '){e.preventDefault();raidShot()}return}if(state==='soccer'){if(k===' '){e.preventDefault();match.shot=.3}if(k==='escape')endMatch();return}if(k===' '&&state==='map'&&s.car>=0)e.preventDefault()
 if(state==='fall'||movie||e.repeat)return
-if(state==='flight'){if(k==='escape')landJet();if(k.startsWith('arrow'))e.preventDefault();return}
+if(state==='flight'){if(k==='escape'||k==='l')landJet();if(k==='enter'&&flight.mode==='Choose'){e.preventDefault();touchDown()}if(k.startsWith('arrow'))e.preventDefault();return}
 if(state==='jets'){if(k==='escape')explore();if(k==='arrowleft')jetStore((jetIndex+2)%3);if(k==='arrowright')jetStore((jetIndex+1)%3);return}
 if(state==='tankBay'){if(k==='escape')explore();if(k==='enter')takeTank();return}
 if(tankRide){if(k==='escape'||k==='f')parkTank();if(k===' ')e.preventDefault();return}
@@ -5212,7 +5347,14 @@ function cityFlight(t,f,i){
  setobj(coastJet,fighterModel(i))
  bothSides(d=>rod(coastJet,[d*15,0,-84],[d*15,0,-174],6,'#66efff',.01))
  }
- coastJet.visible=true
+ let picking=f.mode==='Choose'
+ if(f.mode==='Fly'){
+ for(let {b,ht} of buildings){
+ let dist=Math.hypot(b.x-f.x,b.y-b.h/2-f.y)
+ if(dist<980)f.h=Math.max(f.h,(ht+128)*clamp((980-dist)/640,0,1))
+ }
+ }
+ coastJet.visible=!picking
  coastJet.position.set(f.x,f.h,f.y)
  coastJet.rotation.set(-f.pitch,pi-f.yaw,-f.bank,'YXZ')
  coastJet.children[1].visible=coastJet.children[2].visible=!!keys.shift
@@ -5225,12 +5367,20 @@ function cityFlight(t,f,i){
  world.userData.tide(t,f)
  world.fog.far=4400
  let range=clamp(350*innerHeight/innerWidth,395,945)
- orbit(world,f.x,f.h+32,f.y,f.yaw,.24+f.h*.00017,range)
+ if(picking){
+ f.scale=Math.max(2*1800*Math.tan(49*Math.PI/360)/innerHeight,1560/innerWidth)
+ positionTarget(f)
+ orbit(world,f.cx,0,f.cy,0,pi/2-.00001,f.scale*innerHeight/(2*Math.tan(49*Math.PI/360)))
+ }else{
+ let vertical=f.mode==='Lift'||f.mode==='Descend'
+ orbit(world,f.x,f.h+32,f.y,f.yaw,vertical?1.31:.24+f.h*.00017,range)
+ }
+ for(let {g,b,ht} of buildings)if(g.visible&&!picking&&cameraBetween(g,165,ht))g.visible=false
  sunlight(world,f.x,f.y);render()
 }
 function jetView(t,f,i){
  canvas.hidden=true
- if(f?.mode==='Crossing')return cityFlight(t,f,i)
+ if(f?.city||f?.mode==='Crossing')return cityFlight(t,f,i)
  if(!f){
  if(flyer)flyer.visible=false
  if(airFX)airFX.visible=false
