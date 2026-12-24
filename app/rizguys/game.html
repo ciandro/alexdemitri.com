@@ -698,6 +698,29 @@ function shootLaser(q){
  },650)
  return true
 }
+const summerHouse={x:beacon.x+2350,y:beacon.z+4920}
+function atVilla(x,y,w=530,d=590){
+ return Math.abs(x-summerHouse.x)<w&&Math.abs(y-summerHouse.y-180)<d
+}
+function inPool(x,y){
+ return s.savedIsland&&Math.abs(x-summerHouse.x)<187&&Math.abs(y-summerHouse.y-393)<105
+}
+function villaTrip(door=false){
+ if(!s.savedIsland||!s.island)return
+ s.x=summerHouse.x;s.y=summerHouse.y+(door?186:720);pin=null;tracking=-1
+ engine?.street();if(!door)engine?.gardenView();save();explore()
+}
+function villageGift(){
+ islandTrip()
+ storyBox('Finn • A gift from Tidefall','“We all pitched in. Nia picked the palms, Bo laid every blue tile in the pool, and I kept the key for you. Thanks for saving our island! Summer Mansion is yours.”','Visit Summer Mansion','villaTrip()')
+}
+function villaLounge(){
+ if(!s.savedIsland||!s.island)return
+ if(!engine)return menu('Summer Mansion','<div class="room" style="background:#74dccc"><div class="window"></div><div class="sofa"></div><div class="pet">'+artwork(s.lead)+'</div></div>'+btn('Pool deck','villaTrip()'))
+ state='home';roomID=10;engine.setHome('summer');target=null;keys={};indoor={x:450,y:415};canvas.hidden=true
+ ui.innerHTML='<div class="hud">'+btn('Outside','villaTrip(true)')+'<div class="panel">Summer Mansion</div>'+btn('Pool deck','villaTrip()')+'</div><div class="foot">'+btn('Choose companion','collection(2)')+btn('Island map','islandMap()')+'</div>'
+ engine.roomFrame(0,false)
+}
 function islandTrip(){
  if(!s.ticket)return
  s.island=true;s.space=false;s.car=-1;s.x=beacon.x;s.y=townZ;pin=null;tracking=-1;engine?.street();save();explore()
@@ -710,7 +733,7 @@ function islandWin(j){
  if(j===7)s.savedIsland=true
  else addOnce(s.fallen,j)
  s.bonus+=2;save();beep(920)
- storyBox(j===7?'Beacon Island saved!':isleBosses[j][0]+' defeated',j===7?'Jimmy grins. “That last hit was ours together.” The lava cools. All ten people in Tidefall are safe.':erupting()?'The ground cracks beneath you. The dormant volcano has erupted! Jimmy grabs your arm. “We have to reach the summit!”':s.fallen.length+' of 7 bosses stopped. Open the island map to find the next one.',j===7?'Return to town':erupting()?'Follow Jimmy':'Keep exploring',j===7?'islandTrip()':'explore()')
+ storyBox(j===7?'Beacon Island saved!':isleBosses[j][0]+' defeated',j===7?'Jimmy grins. “That last hit was ours together.” The lava cools. All ten people in Tidefall are safe.':erupting()?'The ground cracks beneath you. The dormant volcano has erupted! Jimmy grabs your arm. “We have to reach the summit!”':s.fallen.length+' of 7 bosses stopped. Open the island map to find the next one.',j===7?'Return to town':erupting()?'Follow Jimmy':'Keep exploring',j===7?'villageGift()':'explore()')
 }
 function islandMap(){
  state='menu';keys={};target=null
@@ -718,8 +741,9 @@ function islandMap(){
  for(let [x,y,label] of [[-2200,-520,'AUTUMN'],[2200,-520,'WINTER'],[-2200,580,'SPRING'],[2200,580,'SUMMER'],[0,3350,'Tidefall'],[0,80,'Crater']])map+='<text x="'+x+'" y="'+y+'">'+label+'</text>'
  for(let a of islandWild)if(!s.team.includes(a.i))map+='<circle cx="'+((a.homeX-beacon.x)/islandScale)+'" cy="'+((a.homeY-beacon.z)/islandScale)+'" r="61" fill="#fff9ab" stroke="#304052" stroke-width="22"/>'
  for(let a of giants.slice(0,7))map+='<g transform="translate('+((a.x-beacon.x)/islandScale)+' '+((a.y-beacon.z)/islandScale)+')"><circle r="295" fill="'+(s.fallen.includes(a.beacon)?'#176345':'#411c40')+'"/><text y="105">'+(s.fallen.includes(a.beacon)?'✓':a.beacon+1)+'</text></g>'
+ if(s.savedIsland)map+='<g transform="translate(1175 2460)" onclick="villaTrip()" style="cursor:pointer"><circle r="410" fill="#14344c"/><path d="M-260 0L0 -220L260 0H190V190H-190V0Z" fill="#fff0af"/><path d="M-60 190V30H60V190" fill="#287184"/></g>'
  map+='<circle cx="'+((s.x-beacon.x)/islandScale)+'" cy="'+((s.y-beacon.z)/islandScale)+'" r="140" fill="#165fff" stroke="white" stroke-width="60"/></g></svg>'
- ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>Beacon Island • '+s.fallen.length+'/7</h2>'+btn('Wild '+isleCount()+'/50','collection(2)')+''+btn('Town','islandTrip()')+btn('Sail home','beachTrip()')+btn('Back','explore()')+'</div>'+map+'<div class="row">'+['Spring Falls','Summer Falls','Autumn Ridge','Winter Peaks','Winter Coast'].map((name,j)=>btn(name+' · '+s.team.filter(i=>i>=215+j*10&&i<225+j*10).length+'/10','seasonTrip('+j+')')).join('')+'</div><p>'+(s.savedIsland?'Tidefall is safe. Mount Ember is dormant again.':erupting()?'Jimmy is waiting at the crater.':'Gold dots show missing Rizguys. Choose a trail to visit a habitat.')+'</p><div class="row">'+giants.filter(a=>a.beacon===7?erupting():!s.fallen.includes(a.beacon)).map(a=>btn((a.beacon===7?'Summit':a.beacon+1)+' · '+isleBosses[a.beacon][0],'trailTrip('+a.beacon+')')).join('')+'</div></div>'
+ ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>Beacon Island • '+s.fallen.length+'/7</h2>'+btn('Wild '+isleCount()+'/50','collection(2)')+''+btn('Town','islandTrip()')+(s.savedIsland?btn('Summer Mansion','villaTrip()','big'):'')+btn('Sail home','beachTrip()')+btn('Back','explore()')+'</div>'+map+'<div class="row">'+['Spring Falls','Summer Falls','Autumn Ridge','Winter Peaks','Winter Coast'].map((name,j)=>btn(name+' · '+s.team.filter(i=>i>=215+j*10&&i<225+j*10).length+'/10','seasonTrip('+j+')')).join('')+'</div><p>'+(s.savedIsland?'The people of Tidefall gave you Summer Mansion. Visit your pool and palm garden!':erupting()?'Jimmy is waiting at the crater.':'Gold dots show missing Rizguys. Choose a trail to visit a habitat.')+'</p><div class="row">'+giants.filter(a=>a.beacon===7?erupting():!s.fallen.includes(a.beacon)).map(a=>btn((a.beacon===7?'Summit':a.beacon+1)+' · '+isleBosses[a.beacon][0],'trailTrip('+a.beacon+')')).join('')+'</div></div>'
 }
 function seasonTrip(j){tracking=-1;pin=null;
  let [a,b]=ridges[[3,4,0,1,2][j]]
@@ -732,13 +756,14 @@ function trailTrip(j){pin=null;tracking=-1;
 function islandPrompt(){
  let a=giants.find(a=>(a.beacon===7?erupting():!s.fallen.includes(a.beacon))&&dist(a)<195)
  let v=locals.find(v=>dist(v)<122)
- let id=a?30+a.beacon:v?40+locals.indexOf(v):-1
+ let id=a?30+a.beacon:v?40+locals.indexOf(v):s.savedIsland&&Math.abs(s.x-summerHouse.x)<158&&Math.abs(s.y-summerHouse.y-178)<85?60:-1
  if(id===near)return
  near=id;$('enter')?.remove()
- if(id>=0)ui.insertAdjacentHTML('beforeend',btn('F • '+(a?'Battle '+isleBosses[a.beacon][0]:v.name),'islandAction()','big').replace('<button','<button id="enter"'))
+ if(id>=0)ui.insertAdjacentHTML('beforeend',btn('F • '+(id===60?'Enter Summer Mansion':a?'Battle '+isleBosses[a.beacon][0]:v.name),'islandAction()','big').replace('<button','<button id="enter"'))
 }
 function islandAction(){
- if(near>=40){let j=near-40;storyBox(locals[j].name,s.savedIsland?'The mountain is quiet again. Thank you and Jimmy!':['Open your map to find all seven trails.','The blue peaks are always covered in snow.','Look for the falls at the foot of the mountains.','The volcano hasn’t stirred in a thousand years.','The bosses wander. Watch the numbered markers.','Charge your bracelet before the summit.','Our town is called Tidefall.','Riptusk lives along the summer coast.','I can see the whole island from the crater.','Jimmy promised to stay until we’re safe.'][j],'Back','explore()')}
+ if(near===60)return villaLounge()
+ if(near>=40){let j=near-40;storyBox(locals[j].name,s.savedIsland?'Summer Mansion is yours! All ten of us helped build it. Open your map to visit anytime.':['Open your map to find all seven trails.','The blue peaks are always covered in snow.','Look for the falls at the foot of the mountains.','The volcano hasn’t stirred in a thousand years.','The bosses wander. Watch the numbered markers.','Charge your bracelet before the summit.','Our town is called Tidefall.','Riptusk lives along the summer coast.','I can see the whole island from the crater.','Jimmy promised to stay until we’re safe.'][j],'Back','explore()')}
  else if(near>=30)islandFight(near-30)
 }
 function beachTrip(){
@@ -1222,7 +1247,7 @@ function heightAt(x,y){
  for(let [a,b] of ridges)plains*=clamp((Math.hypot(u-a,v-b)-1200)/950,0,1)
  h+=plains*coast*(155+81*Math.sin(u/970)*Math.cos(v/810)+57*Math.sin((u+v)/1480))
  for(let [a,b] of ridges)h+=590*Math.max(0,1-Math.hypot(u-a,(v-b)*(v>b?3.45:1))/780)**1.5
- return h+8
+ return 80+(h-72)*clamp((Math.hypot(x-summerHouse.x,y-summerHouse.y-185)-790)/410,0,1)
 }
 function islandGround(p){
  p.save();p.translate(beacon.x,beacon.z);p.scale(islandScale,islandScale);p.fillStyle='#247ba2';p.fillRect(-7000,-7000,14000,14000)
@@ -1241,6 +1266,13 @@ function islandGround(p){
 }
 function islandFlat(t){
  islandGround(ctx)
+ if(s.savedIsland){
+ let {x,y}=summerHouse
+ rect(x-450,y-190,900,820,'#eabe83',20);rect(x-350,y-130,700,263,'#1e526b',13)
+ rect(x-207,y+270,414,246,'#fff7d4',17);rect(x-193,y+283,386,220,'#32bedb',15)
+ for(let d of [-1,1])for(let z of [-88,213,570])for(let k=0;k<7;k++)oval(x+d*427+44*Math.cos(k*6.28/7),y+z+44*Math.sin(k*6.28/7),34,37,k%2?'#279561':'#90cc4f')
+ ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 30px Segoe UI';ctx.fillText('Summer Mansion',x,y)
+ }
  for(let h of cottages)rect(h.x-102,h.y-68,204,136,'#95523c',16)
  for(let v of locals){oval(v.x,v.y+(v===locals[0]&&movie?.kind==='town'?movie.u*239:0),20,24,'#34495e');ctx.fillStyle='white';ctx.fillText(v.name,v.x,v.y-30)}
  for(let a of giants)if(a.beacon===7?erupting():!s.fallen.includes(a.beacon)){ctx.drawImage(bossImages[a.beacon],a.x-70,a.y-90,140,140);ctx.fillStyle='white';ctx.fillText(isleBosses[a.beacon][0],a.x,a.y-98)}
@@ -1554,6 +1586,7 @@ function resolveMotion(pos,dx,dz,inside,car){
  if(s.island){
  let q=Math.max(1,islandRadius(x,z)/.993)
  x=beacon.x+(x-beacon.x)/q;z=beacon.z+(z-beacon.z)/q
+ if(s.savedIsland&&Math.abs(x-summerHouse.x)<364&&Math.abs(z-summerHouse.y)<148)return
  for(let h of cottages)if(Math.abs(x-h.x)<119&&Math.abs(z-h.y)<87)return
  for(let [a,b] of ridges)if(Math.abs(x-beacon.x-a)<335&&Math.abs(z-beacon.z-b)<267)return
  pos.x=x;pos.y=z;return
@@ -1952,6 +1985,7 @@ function leave(msg='',long=true){if(newForms.length)return reveal();
  save();run=false;explore();if(msg)notice(msg)
 }
 function initCity(){
+ if(s.savedIsland&&s.island&&Math.abs(s.x-summerHouse.x)<364&&Math.abs(s.y-summerHouse.y)<148)s.y=summerHouse.y+190
  if(s.beaconScale!==islandScale){
  if(s.island){
  let old=s.beaconScale||1,u=s.x-beacon.x,v=s.y-(old===1?38500:beacon.z)
@@ -3781,6 +3815,89 @@ function storyActors(sc,t){
  runner.userData.step(t,ticket?1:0)
 }
 let isleMobs=[],islandScene,walker,partner,guide,crater,blast,fallDrops=[],citizens=[],isleTrees=[],roamers=[],cabins=[]
+function makeSummerHouse(sc){
+ let root=group(sc,summerHouse.x,80,summerHouse.y),g=group(),cream='#fff3d6',slate='#173444',teak='#b36338',aqua='#38bbcc'
+ // Wraparound balcony, flanking sunrooms and a double-height entrance.
+ for(let j=-1;j<=1;j++){
+ let x=j*228,z=j?12:-18
+ for(let story=0;story<2;story++){
+ let y=story*111,front=z+96-story*22
+ box(g,x,y+56,front-103,228,112,206,cream)
+ box(g,x,y+55,front,207,91,5,slate)
+ for(let k=-2;k<=2;k++){
+ let u=x+40*k
+ box(g,u,y+56,front+3,36,81,4,!j&&!story?teak:'#22607a')
+ box(g,u,y+77,front+6,36,30,2,!j&&!story?'#773e2a':'#599cb1')
+ if(j||story)box(g,u,y+43,front+6,35,4,2,'#82c0c5')
+ }
+ for(let d of [-1,1]){
+ box(g,x+d*104,y+54,front+21,14,110,16,cream)
+ box(g,x+d*104,y+59,front+30,8,34,4,'#ffca62')
+ if(j){box(g,x+j*114,y+56,front-100,4,78,140,slate);for(let i=0;i<4;i++)box(g,x+j*117,y+56,front-151+i*34,4,71,29,'#488fa6')}
+ }
+ box(g,x,y+108,front-75,242,10,258,slate)
+ box(g,x,y+112,front-75,246,7,263,cream)
+ if(story){
+ box(g,x,146,front+66,227,5,5,teak)
+ for(let k=-7;k<=7;k++)box(g,x+15*k,130,front+66,2,32,2,slate)
+ }
+ }
+ let roof=tube(g,x,244,z-18,178,44,'#245067',.55,4);roof.rotation.y=pi/4
+ for(let k=0;k<5;k++){let edge=tube(g,x,225+k*9,z-18,180-16*k,4,'#366478',1,4);edge.rotation.y=pi/4}
+ }
+ box(g,0,52,86,5,95,7,slate)
+ for(let d of [-1,1]){box(g,d*10,48,89,4,28,5,gold);box(g,d*91,116,113,16,233,19,cream)}
+ box(g,0,228,95,210,19,83,slate)
+ ring(g,0,176,103,26,gold);low(g,0,176,105,12,20,8,gold)
+ let villa=setobj(root,bake(g))
+ g=group()
+ box(g,0,0,216,916,5,858,'#e4bc89')
+ for(let j=-12;j<=12;j++)box(g,36*j,2.6,215,1,.4,852,'#c9966c')
+ box(g,0,4,393,420,5,246,cream)
+ box(g,0,7,393,391,4,227,'#116a8e')
+ box(g,0,9,393,382,3,218,'#17bfd1')
+ for(let k=0;k<10;k++)box(g,0,11,295+k*22,380,.5,1,'#7de7ed')
+ for(let k=0;k<17;k++)box(g,k*22-176,11,393,1,.5,216,'#73dee9')
+ for(let d of [-1,1]){
+ for(let z of [326,465]){
+ box(g,290*d,14,z,105,18,48,teak);box(g,290*d,26,z,102,9,46,cream)
+ box(g,330*d,41,z,48,10,46,'#f49562').rotation.z=.6*d
+ }
+ tube(g,358*d,63,393,4,126,cream)
+ tube(g,358*d,129,393,76,37,'#ef7045',.06,10)
+ for(let k=0;k<10;k++){let a=k*pi/5;rod(g,[358*d,149,393],[358*d+76*Math.sin(a),111,393+76*Math.cos(a)],2,cream)}
+ for(let z of [170,609]){
+ box(g,260*d,14,z,264,23,44,cream)
+ for(let j=-4;j<5;j++){let x=260*d+j*28;low(g,x,32,z,24,20,24,'#348452');ball(g,x,48,z,8,7,9,j%2?'#ff8359':'#ffcc51')}
+ }
+ }
+ setobj(root,bake(g))
+ let palms=[]
+ for(let d of [-1,1])for(let z of [-88,213,570]){
+ g=group()
+ let h=z===570?186:238
+ for(let j=0;j<10;j++)rod(g,[d*j*3,h*j/10,0],[d*(j+1)*3,h*(j+1)/10,0],14-j*.55,j%2?'#a2693e':'#845537',.85,8)
+ for(let j=0;j<13;j++){
+ let fr=group(g,d*30,h,0);fr.rotation.y=j*2.4
+ let rise=j%3===0?49:22
+ for(let k=0;k<7;k++){
+ let f=k/7,w=18*Math.sin((k+.6)*pi/7),y=rise*Math.sin(f*pi)-f*f*45
+ let leaf=low(fr,0,y,k*16,w,5,17,['#449b45','#24855a','#78b842'][j%3])
+ leaf.rotation.x=-Math.atan((rise*pi*Math.cos(f*pi)-90*f)/112)
+ }
+ }
+ for(let j=-1;j<=1;j++)ball(g,d*30+j*10,h-9,10,10,13,10,'#75442a')
+ palms.push(setobj(root,bake(g),d*427,0,z))
+ }
+ let glints=Array.from({length:28},(_,j)=>box(root,0,12,0,8+j%5*4,1,2,'#d4ffff'))
+ return t=>{
+ root.visible=s.savedIsland&&dist(summerHouse)<2700
+ if(!root.visible)return
+ villa.visible=!cameraBetween({position:new V(summerHouse.x,80,summerHouse.y)},350,360)
+ palms.forEach(o=>o.visible=!cameraBetween({position:o.getWorldPosition(new V())},78,360))
+ glints.forEach((o,j)=>{o.position.x=162*Math.sin(j*27+t*.0003);o.position.z=393+101*Math.cos(j*56);o.scale.x=(10+9*Math.sin(t*.003+j))})
+ }
+}
 function buildIsland(){
  let sc=islandScene=scene('#add7e9',3650),{x,z}=beacon
  isleMobs=islandWild.map(a=>({a,o:null}))
@@ -3819,7 +3936,7 @@ function buildIsland(){
  let count=0
  for(let i=ix-3;i<=ix+3;i++)for(let j=iz-3;j<=iz+3;j++)for(let k=0;k<6;k++){
  let n=i*7171+j*3991+k*68,u=(i+noise(n))*380,v=(j+noise(n+6))*380
- if(islandRadius(x+u,z+v)>.965||Math.abs(u)<160||Math.hypot(u,v)<1600||Math.hypot(u,v-32500)<950)continue
+ if(atVilla(x+u,z+v)||islandRadius(x+u,z+v)>.965||Math.abs(u)<160||Math.hypot(u,v)<1600||Math.hypot(u,v-32500)<950)continue
  let winter=u>0&&v<0,autumn=u<0&&v<0
  let color=winter?'#adc8de':autumn?'#913e23':u<0?'#509344':'#9a933a'
  for(let q=0;q<6;q++){
@@ -3837,7 +3954,7 @@ function buildIsland(){
  }
  for(let j=0;j<310;j++){
  let a=x+(noise(j+974)-.5)*9200*islandScale,b=z+(noise(j*17+234)-.5)*7280*islandScale,r=islandRadius(a,b)
- if(ridges.some(([u,v])=>Math.hypot(a-x-u,b-z-v)<1280)||r>.956||Math.abs(r-.67)<.012||Math.abs(a-x)<240||Math.hypot(a-x,b-z)<1700||Math.hypot(a-x,b-townZ+500)<1300)continue
+ if(atVilla(a,b,670,710)||ridges.some(([u,v])=>Math.hypot(a-x-u,b-z-v)<1280)||r>.956||Math.abs(r-.67)<.012||Math.abs(a-x)<240||Math.hypot(a-x,b-z)<1700||Math.hypot(a-x,b-townZ+500)<1300)continue
   let k=(a>x?1:0)+(b>z?2:0)
  let tree=cached('season'+k,g=>{
  tube(g,0,55,0,12,110,'#55372c',.65)
@@ -3888,7 +4005,8 @@ function islandFrame(t,moving){
  islandScene.userData.terrain();islandScene.userData.meadow()
  let sc=islandScene,h=heightAt(s.x,s.y),climb=movie?.kind==='climb',town=movie?.kind==='town'
  mode='world';frameTime=t;heading=overhead?0:yaw*2/pi
- orbit(sc,s.x,h+(climb?215:47),s.y,overhead?0:yaw,overhead?1.55:climb?.13:pitch,overhead?980:climb?770:zoom)
+ let garden=s.savedIsland?clamp((s.y-summerHouse.y-345)/350,0,1)*clamp((1050-dist(summerHouse))/300,0,1):0
+ orbit(sc,s.x,h+(climb?215:47+100*garden),s.y,overhead?0:yaw,overhead?1.55:climb?.13:pitch,overhead?980:climb?770:zoom)
  for(let o of cabins)o.visible=!cameraBetween(o,160,238)
  let cam=camera3.position
  for(let k=1;k<=8;k++){
@@ -3898,7 +4016,9 @@ function islandFrame(t,moving){
  }
  camera3.lookAt(target3);camera3.updateMatrixWorld()
  sunlight(sc,s.x,s.y)
- walker.position.set(s.x,h,s.y);walker.rotation.y=look;walker.userData.step(t,moving?1:0)
+ if(s.savedIsland&&dist(summerHouse)<2700&&!sc.userData.villa)sc.userData.villa=makeSummerHouse(sc)
+ sc.userData.villa?.(t)
+ walker.position.set(s.x,h+(inPool(s.x,s.y)?-23+2*Math.sin(t*.005):s.savedIsland&&atVilla(s.x,s.y,455,390)?3:0),s.y);walker.rotation.y=look;walker.userData.step(t,moving?1:0)
  partner=follow(sc,partner,s.lead,s.x+Math.cos(look)*58,s.y-Math.sin(look)*58,look,t);partner.position.y=heightAt(partner.position.x,partner.position.z)
  guide.visible=climb||erupting()&&Math.hypot(s.x-beacon.x,s.y-beacon.z)<490
  guide.position.set(s.x-58,h+10,s.y-48);guide.rotation.y=pi;guide.userData.step(t,climb?1:0)
@@ -3927,7 +4047,7 @@ function islandFrame(t,moving){
  if(o.visible){o.position.set(a.x,heightAt(a.x,a.y)+8+Math.sin(t*.004)*6-(climb&&j===7?490*clamp((.95-movie.u)*6,0,1):0),a.y);o.rotation.y=Math.atan2(s.x-a.x,s.y-a.y)}
  })
  render();overlay(t)
- if($('district'))$('district').textContent=Math.abs(s.x-beacon.x)<800&&Math.abs(s.y-townZ+510)<870?'Tidefall • 10 residents':Math.hypot(s.x-beacon.x,s.y-beacon.z)<1480?'Mount Ember • '+(erupting()?'Erupting':'Dormant'):season(s.x,s.y)+' • Beacon Island'
+ if($('district'))$('district').textContent=s.savedIsland&&atVilla(s.x,s.y)?(inPool(s.x,s.y)?'Mansion pool':'Summer Mansion'):Math.abs(s.x-beacon.x)<800&&Math.abs(s.y-townZ+510)<870?'Tidefall • 10 residents':Math.hypot(s.x-beacon.x,s.y-beacon.z)<1480?'Mount Ember • '+(erupting()?'Erupting':'Dormant'):season(s.x,s.y)+' • Beacon Island'
  if(!movie)for(let a of giants)if(roamers[a.beacon].visible&&dist(a)<990){
  let p=new V(a.x,heightAt(a.x,a.y)+(a.beacon===7?410:211),a.y).project(camera3)
  if(Math.abs(p.x)>1||Math.abs(p.y)>1||p.z>1)continue
@@ -4357,14 +4477,14 @@ function viewFrame(){
  orbit(sc,0,h,0,viewYaw,viewPitch,viewZoom*(viewerId>=50?1.22:1)*Math.max(1,innerHeight/innerWidth));render()
 }
 function interior(n,home=false){
- let key=n+(home?'home'+s.beaten.length:'room')
+ let summer=home&&currentHome==='summer',key=n+(home?'home'+currentHome+'-'+s.beaten.length:'room')
  if(rooms[key])return rooms[key]
- let sc=scene('#a8d8ec',2300),g=group(),c=accents[n];let backwall=group(),fixtures=group()
+ let sc=scene('#a8d8ec',2300),g=group(),c=summer?'#178e95':accents[n];let backwall=group(),fixtures=group()
  box(g,450,-6,340,900,12,580,'#ba815b')
  for(let j=0;j<19;j++)box(g,450,.2,62+j*31,900,.4,1,'#895e54')
  box(backwall,450,125,48,900,250,10,'#355270')
  box(backwall,450,206,57,900,6,6,c)
- mesh(sc,plane,poster(home?homes[currentHome][0]:shops[n],c),450,168,61,320,60)
+ mesh(sc,plane,poster(summer?"Summer Mansion":home?homes[currentHome][0]:shops[n],c),450,168,61,320,60)
  let groundPlane=bake(g);sc.add(groundPlane);g=fixtures;for(let x of [128,772]){
  box(g,x,92,110,169,184,62,navy)
  for(let k=0;k<4;k++){
@@ -4374,7 +4494,8 @@ function interior(n,home=false){
  }
  box(g,450,1,407,360,1,180,home?'#be574d':'#376478')
  if(home){
- furnish(g,currentHome);box(g,450,31,200,307,55,80,c);box(g,450,67,156,313,110,24,c)
+ if(summer)for(let x of [208,692]){tube(g,x,24,211,24,48,'#ea7950',1.3);for(let j=-3;j<=3;j++)low(g,x+j*8,72,211+j*4,10,48,12,j%2?'#219571':'#70bd56').rotation.z=-j*.31}
+ furnish(g,summer?0:currentHome);box(g,450,31,200,307,55,80,c);box(g,450,67,156,313,110,24,c)
  for(let j of s.beaten)ball(g,300+j*21,125,158,9,13,9,j>=10?tones[j-10]:j<5?gold:elite[j-5][5])
  }else{
  box(g,450,41,248,378,82,83,'#794d43');box(g,450,84,248,392,9,94,'#ffce8e')
@@ -4534,7 +4655,7 @@ function tick(t,dt){
  
  if(state==='battle'||state==='busy')fightFrame(t)
 }
-return {studio,dress,street(){yaw=0;pitch=.23;zoom=350;look=pi;overhead=false},thumb,mapFrame,roomFrame,tick,exhibit,rotate,flip(){adult=!adult;exhibit(viewerId,false)},angle:()=>state==='inside'||state==='home'?roomYaw:overhead?0:yaw,facing:()=>look,walk(x,y){if(x||y)look=Math.atan2(x,y)},strike,setHome(n){currentHome=n;look=0;roomYaw=0},resetFight(){if(fx)fx.root.removeFromParent();fx=null;arenaYaw=0;arenaPitch=.23;arenaZoom=388;hitStart=-5000},setOver(){overhead=!overhead},renderStart(){mode='view';let sc=stage('field');if(ally3)ally3.removeFromParent();if(foe3)foe3.removeFromParent();orbit(sc,0,54,0,0,.14,359);render()}}
+return {studio,dress,gardenView(){pitch=.31;zoom=innerWidth<innerHeight?Math.min(1760,945*innerHeight/innerWidth):710},street(){yaw=0;pitch=.23;zoom=350;look=pi;overhead=false},thumb,mapFrame,roomFrame,tick,exhibit,rotate,flip(){adult=!adult;exhibit(viewerId,false)},angle:()=>state==='inside'||state==='home'?roomYaw:overhead?0:yaw,facing:()=>look,walk(x,y){if(x||y)look=Math.atan2(x,y)},strike,setHome(n){currentHome=n;look=0;roomYaw=0},resetFight(){if(fx)fx.root.removeFromParent();fx=null;arenaYaw=0;arenaPitch=.23;arenaZoom=388;hitStart=-5000},setOver(){overhead=!overhead},renderStart(){mode='view';let sc=stage('field');if(ally3)ally3.removeFromParent();if(foe3)foe3.removeFromParent();orbit(sc,0,54,0,0,.14,359);render()}}
 }
 let engine=null
 try{engine=build3D()}catch(err){console.error(err);$('gl').hidden=true}
