@@ -531,8 +531,8 @@ for(let j=0;j<50;j++){
  species[i-9]=[cosmicNames[j],move,c.slice(1),a.slice(1)]
 }
 
-const cityCount=()=>s.team.filter(i=>i>=115&&i<215).length
-const isleCount=()=>s.team.filter(i=>i>=215).length
+const cityCount=()=>s.team.filter(i=>i===sharkID||i>=115&&i<215).length
+const isleCount=()=>s.team.filter(i=>i>=215&&i<sharkID).length
 const boroughThemes=[
  ['Marzi','Apricot','#ff8758','#ffeab3'],
  ['Vellu','Velvet','#9867dd','#ffbcdc'],
@@ -581,11 +581,29 @@ function cityArt(f,t,c,a){
 boroughThemes.forEach(([prefix,theme,c,a],t)=>cityKinds.forEach(([name,,hit],f)=>{
  dex[115+10*t+f]=[prefix+name,theme+' '+hit,26+(t*3+f*5)%9,c,cityArt(f,t,c,a)]
 }))
+const sharkID=265
+function sharkArt(e){
+ let skin=e?'#264572':'#367c9e',edge=e?'#ffc34d':'#68e6ea',deep='#102640'
+ let fins=''
+ for(let j=0;j<7;j++){
+ let x=71+j*14,y=74+Math.abs(3-j)*3
+ fins+=p('M'+x+' '+(y+9)+'l12 -'+(22+j*2)+' 7 '+(23+j*2)+'Z',j===4?edge:skin,3)
+ }
+ return fins+p('M149 93Q185 93 199 66L231 39L214 97L229 148L197 119L150 122Z',skin,4)+
+ p('M18 102Q53 52 137 76Q171 87 203 92L200 117Q154 109 119 136Q68 165 20 127L49 116Z',skin,4)+
+ p('M21 128Q77 129 118 117L200 110L200 117Q152 111 115 139Q72 161 21 128Z','#e4fbff',2)+
+ p('M18 102L65 113L20 126L32 114Z',deep,2)+p('M18 102L26 114L31 106L36 116L42 108L48 115L51 110Z M22 126L31 116L36 123L43 116L48 120Z','#fff7df',1)+
+ p('M23 132L8 172L57 146Z',deep,3)+p('M83 128Q88 166 119 177L108 126Z',skin,3)+
+ p('M131 127L148 149L155 120Z',skin,3)+p('M75 110L70 125M82 109L77 124M89 108L84 123','none',3)+
+ o(58,96,10,11,'#ffffff',3)+o(54,96,6,7,deep,1)+o(52,93,2,2,'white',0)+p('M46 91L70 85','none',4)+
+ p('M99 83L128 86L139 95L104 90Z',edge,0)+(e?p('M83 70L75 32L100 46L113 18L128 45L153 31L141 71Z',edge,4)+o(112,50,8,10,'#62fcff',2):'')
+}
+dex[sharkID]=['Daniel’s Shark','Chin Spike',50,'#56c5dd',sharkArt(false)]
 let tracking=-1
 function nearest(i){
  return wild.filter(a=>a.i===i&&a.until<=performance.now()).sort((a,b)=>dist(a)-dist(b))[0]
 }
-function track(i){if(i>=115){if(i>=215&&!s.pact)return menu('Beacon Island','<p>'+(!s.ticket?'Catch all 10 Earth and 5 space bosses to earn Jimmy’s boat ticket.':'Meet Jimmy at Atlantic Beach and accept Finn’s mission in Tidefall.')+'</p>')
+function track(i){if(i===sharkID)return sharkTrip();if(i>=115){if(i>=215&&!s.pact)return menu('Beacon Island','<p>'+(!s.ticket?'Catch all 10 Earth and 5 space bosses to earn Jimmy’s boat ticket.':'Meet Jimmy at Atlantic Beach and accept Finn’s mission in Tidefall.')+'</p>')
  let a=(i>=215?islandWild:earthWild).find(v=>v.i===i);s.island=i>=215;s.space=false;s.car=-1;s.x=a.homeX;s.y=a.homeY+174;tracking=i;pin=null;engine?.street();save();explore();return}if((i>=60)!==!!s.space){if(!s.champ)return menu('Space locked','<p>Defeat Jimmy to open the portal in Cedar Heights.</p>');goGate(true)}pin=null;tracking=i;explore()}
 function compass(){
  let a=nearest(tracking),el=$('pointer')
@@ -597,11 +615,11 @@ function compass(){
 function collection(city=s.island?2:0){
  state='collection';ui.className=''
  let cards=dex.map(([n,m,d,c],i)=>{
- if((i>=215?2:i>=115?1:0)!==Number(city))return;let owned=s.team.includes(i);if(evolved(i)){n=form(i)[0];m=form(i)[1];d=form(i)[2]}
- let places=i>=215?['Spring','Summer','Autumn','Winter','Winter coast'][Math.floor((i-215)/10)]:city?districts[Math.floor((i-115)/10)].name:i>=60?zones[planetOf(i)]:[...new Set(earthWild.filter(a=>a.i===i).map(a=>inCity(a.x,a.y)?'City':'Forest'))].join(' / ')
+ if((i===sharkID?1:i>=215?2:i>=115?1:0)!==Number(city))return;let owned=s.team.includes(i);if(evolved(i)){n=form(i)[0];m=form(i)[1];d=form(i)[2]}
+ let places=i===sharkID?'Ponds & East River':i>=215?['Spring','Summer','Autumn','Winter','Winter coast'][Math.floor((i-215)/10)]:city?districts[Math.floor((i-115)/10)].name:i>=60?zones[planetOf(i)]:[...new Set(earthWild.filter(a=>a.i===i).map(a=>inCity(a.x,a.y)?'City':'Forest'))].join(' / ')
  return btn('<div style="background:'+c+'66;border-radius:12px">'+artwork(i)+'</div>'+n+'<br><small>'+(owned?(evolved(i)?'★ '+dex[i][0]+'<br>':'Evolves next level<br>')+m+' · '+d:'Track · '+places)+'</small>',owned?'lead('+i+')':'track('+i+')').replace('<button','<button style="background:'+(s.lead===i?'#ffda57':owned?'#d7f8c5':'#fff9ed')+'"')
  })
- ui.innerHTML='<div class="panel modal book"><div class="row"><h2>Collection '+s.team.length+'/'+rosterSize+'</h2>'+btn('Original '+(s.team.length-cityCount()-isleCount())+'/115','collection(0)',city?'':'big')+btn('City '+cityCount()+'/100','collection(1)',city===1?'big':'')+btn('Island '+isleCount()+'/50','collection(2)',city===2?'big':'')+''+(engine?btn('3D viewer','inspect3D(s.lead)'):'')+btn('Back','explore()')+'</div><p>Level '+level()+' • '+s.caught+' catches<br>'+(city===2?(s.pact?'Tap a missing island Rizguy to travel to its habitat.':'Catch all 10 Earth and 5 space bosses and meet Finn on Beacon Island.') :city?'Tap a missing city Rizguy to travel near it. Each district has ten.':'Wild '+regularCount()+'/50 • Space '+spaceCount()+'/50 • Bosses '+bossCount()+'/15<br>Catch all 10 Earth and 5 space bosses for Jimmy’s ticket. Tap a teammate to lead or track a missing Rizguy.')+'</p><div class="grid">'+(city?'':bosses.map((b,j)=>bossCard(j)).join(''))+s.team.filter(i=>!isBoss(i)).map(i=>cards[i]).join('')+cards.filter((c,i)=>!s.team.includes(i)).join('')+'</div>'+'<div class="row">'+btn('Edit trainer','creator(true)','big')+btn('New game','resetGame()')+'</div>'+familyNotice+'</div>'+speaker()
+ ui.innerHTML='<div class="panel modal book"><div class="row"><h2>Collection '+s.team.length+'/'+rosterSize+'</h2>'+btn('Original '+(s.team.length-cityCount()-isleCount())+'/115','collection(0)',city?'':'big')+btn('City '+cityCount()+'/101','collection(1)',city===1?'big':'')+btn('Island '+isleCount()+'/50','collection(2)',city===2?'big':'')+''+(engine?btn('3D viewer','inspect3D(s.lead)'):'')+btn('Back','explore()')+'</div><p>Level '+level()+' • '+s.caught+' catches<br>'+(city===2?(s.pact?'Tap a missing island Rizguy to travel to its habitat.':'Catch all 10 Earth and 5 space bosses and meet Finn on Beacon Island.') :city?'Tap a missing city Rizguy to travel near it. Find Daniel’s Shark at ponds and the East River.':'Wild '+regularCount()+'/50 • Space '+spaceCount()+'/50 • Bosses '+bossCount()+'/15<br>Catch all 10 Earth and 5 space bosses for Jimmy’s ticket. Tap a teammate to lead or track a missing Rizguy.')+'</p><div class="grid">'+(city?'':bosses.map((b,j)=>bossCard(j)).join(''))+s.team.filter(i=>!isBoss(i)).map(i=>cards[i]).join('')+(city===1&&!s.team.includes(sharkID)?cards[sharkID]:'')+cards.filter((c,i)=>i!==sharkID&&!s.team.includes(i)).join('')+'</div>'+'<div class="row">'+btn('Edit trainer','creator(true)','big')+btn('New game','resetGame()')+'</div>'+familyNotice+'</div>'+speaker()
 }
 
 dex.forEach((d,i)=>{
@@ -628,10 +646,12 @@ boroughThemes.forEach(([prefix,theme],t)=>cityKinds.forEach(([,,hit,fin],f)=>{
  let i=115+10*t+f
  evolutions[i]=[prefix+cityKinds[f][1],theme+' '+fin,dex[i][2]+20]
 }))
+evolutions[sharkID]=['Riptide Crown','Cannon Blast',200,'#62fcff']
 function evolved(i){return !!s&&s.team.includes(i)&&level()>(s.joined?.[i]??1)}
-function base(i){return isBoss(i)?bosses[bossIndex(i)]:dex[i]}function life(i){return isBoss(i)?base(i)[3]:100}function form(i){return evolved(i)?(isBoss(i)?ascended[bossIndex(i)]:evolutions[i]):base(i)}
+function base(i){return isBoss(i)?bosses[bossIndex(i)]:dex[i]}function life(i){return i===sharkID?300:isBoss(i)?base(i)[3]:100}function form(i){return evolved(i)?(isBoss(i)?ascended[bossIndex(i)]:evolutions[i]):base(i)}
 function artwork(i){return evolved(i)?(isBoss(i)?ascendedArt(bossIndex(i)):grownArt(i)):portrait(i)}
 function grownArt(i){
+ if(i===sharkID)return art(i).replace(dex[i][4],sharkArt(true))
  let a=['#ffe361','#97faff','#ff9677','#a2f571','#ffbbec'][i%5],b=['#e95d22','#246bc2','#ad3154','#158f71','#9042be'][i%5]
  let k=i<9?[0,1,2,3,4,5,6,7,8][i]:(i-9)%11
  let shape=[
@@ -780,7 +800,7 @@ function equipLaser(i,first){
 }
 function laserReady(){return !tankRide&&s.island&&s.pact&&!movie&&!!islandLasers[s.laser]}
 function inBeam(a){
- if(!laserReady()||a.i<215||a.beacon!=null)return false
+ if(!laserReady()||a.i<215||a.i===sharkID||a.beacon!=null)return false
  let [,,,price,r=6,b=12,region=s.laser]=islandLasers[s.laser]
  return dist(a)<=40*(Math.floor((a.i-215)/10)===region?b:r)
 }
@@ -1697,7 +1717,7 @@ function atlas(full=true,focus=-1){
  if(goal)map+='<circle cx="'+goal.x+'" cy="'+goal.y+'" r="'+(full?100:45)+'" fill="#ffb42e" stroke="#613616" stroke-width="12"/>'
  map+='<g pointer-events="none" transform="translate('+s.x+' '+s.y+') scale('+(full?2.25:1)+') rotate('+(overhead?0:heading*90)+')"><circle r="65" fill="#185cf953"/><path d="M0 -55L42 43L0 25L-42 43Z" stroke="white" stroke-width="10" fill="#1263db"/></g></g></svg>'
  let header=full?'New York · 10 districts':d.name
- ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>'+header+'</h2>'+(s.ticket&&s.pact&&s.jets?.length?btn('Fly in city','pickCityJet()','big')+btn('Fly to island','cityJetMenu()'):'')+(full?(s.champ?btn('Visit portal','goGate()'):'')+btn('Times Square','transit(0)')+btn('Central Park','nyTravel(true)')+btn('Brooklyn Bridge','nyTravel(false)')+btn('Ocean','beachTrip()'):btn('All districts','atlas()')+btn('Travel here','transit('+d.id+')','big'))+btn('Back','explore()')+'</div>'+map+'<div>'+(full?'Choose a district to see its shops and travel there for free.':'Tap a building for directions.')+'</div></div>'
+ ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>'+header+'</h2>'+(s.ticket&&s.pact&&s.jets?.length?btn('Fly in city','pickCityJet()','big')+btn('Fly to island','cityJetMenu()'):'')+(full?(s.champ?btn('Visit portal','goGate()'):'')+btn('Times Square','transit(0)')+btn('Central Park','nyTravel(true)')+btn('Daniel’s Shark','sharkTrip()','big')+btn('Brooklyn Bridge','nyTravel(false)')+btn('Ocean','beachTrip()'):btn('All districts','atlas()')+btn('Travel here','transit('+d.id+')','big'))+btn('Back','explore()')+'</div>'+map+'<div>'+(full?'Choose a district to see its shops and travel there for free.':'Tap a building for directions.')+'</div></div>'
 }
 function mark(i){if(s.space)goGate(true)
  let b=blocks[i];pin={x:b.x,y:b.y+45,n:i<16?i:i+100};tracking=-1;explore()
@@ -1916,6 +1936,26 @@ for(let [x,y,i] of [[1830,-1490,8],[1580,-1090,17],[2100,-1120,27],[1550,-790,32
 for(let d of districts)for(let f=0;f<10;f++){
  let x=d.x+[-1320,-440,0,440,1320][f%5],y=d.y+(f<5?-800:800)-90
  wild.push({x,y,i:115+d.id*10+f,until:0,homeX:x,homeY:y})
+}
+function sharkTrip(){
+ let a=earthWild.find(v=>v.i===sharkID&&v.until<=performance.now())||earthWild.find(v=>v.i===sharkID)
+ s.island=s.space=false;s.car=-1;tracking=sharkID;pin=null
+ s.x=a.bankX;s.y=a.bankY
+ engine?.street();save();explore();nearby()
+}
+function bankShark(){
+ if(s.space||s.island||state!=='map'||movie)return
+ let a=nearest(sharkID)
+ if(a&&dist(a)<365)return a
+}
+function fightShark(){
+ let a=bankShark()
+ if(!a||boardAir)return
+ target=null;keys={};battle(a)
+}
+for(let [j,[x,y,w,h]] of [...ponds,[470,3290,585,88],[-152,4490,64,320],[1080,5180,64,310],[464,4100,590,75],[-154,5810,60,270]].entries()){
+ let [bankX,bankY]=j<4?[x,y+h+58]:[[470,3500],[-301,4490],[1264,5180],[464,3890],[-301,5810]][j-4]
+ wild.push({x,y,i:sharkID,until:0,homeX:x,homeY:y,bankX,bankY,swimX:w*.56,swimY:h*.46,phase:j})
 }
 const earthWild=wild,SW=7800,SH=3600,landing={x:3900,y:1800}
 const spaceWild=Array.from({length:100},(_,j)=>{
@@ -2217,6 +2257,12 @@ function camera(d){if(engine){if(d)engine.rotate(d*.43,0);else engine.setOver();
 function roam(t){
  for(let [i,a] of wild.entries()){
  if(!s.space&&Math.abs(a.x-s.x)>1800)continue
+ if(a.i===sharkID){
+ let q=t*.00083+a.phase
+ a.x=a.homeX+Math.sin(q)*a.swimX;a.y=a.homeY+Math.cos(q)*a.swimY
+ a.heading=Math.atan2(Math.cos(q)*a.swimX,-Math.sin(q)*a.swimY)
+ continue
+ }
  a.homeX??=a.x;a.homeY??=a.y
  if((a.i>=110&&a.i<115)||a.until>t||dist(a)<68)continue
  let x=a.homeX+Math.sin(t/1590+i*42)*42,y=a.homeY+Math.sin(t/2110+i*13)*32
@@ -2381,7 +2427,7 @@ function growGiant(){
 }
 function powerOf(n){return n*(giant?2:1)}
 function controls(){
- return '<div class="row actions">'+bracelet()+btn(base(active)[1]+' • '+powerOf(base(active)[2]),'turn(1)','big')+(evolved(active)?btn(form(active)[1]+' • '+powerOf(form(active)[2]),'turn(5)','eMove'):'')+(charge>=2?btn('Surge • '+powerOf(2*form(active)[2]+(skill(7)?15:0)),'turn(4)','surge'):'<span class="meter" title="Attack twice to charge double damage">Surge '+charge+'/2</span>')+(giant?'':line.length?btn('Switch','swapMenu()'):'')+(giant||enemy.beacon!=null||cpu&&!boss?'':btn('Catch • '+odds+'%','turn(2)'))+btn('Run','turn(3)')+'</div>'
+ return '<div class="row actions">'+bracelet()+btn(base(active)[1]+' • '+powerOf(base(active)[2]),'turn(1)','big')+(active===sharkID?btn('Outrage • '+powerOf(100),'turn(6)','big'):'')+(evolved(active)?btn(form(active)[1]+' • '+powerOf(form(active)[2]),'turn(5)','eMove'):'')+(charge>=2?btn('Surge • '+powerOf(2*form(active)[2]+(skill(7)?15:0)),'turn(4)','surge'):'<span class="meter" title="Attack twice to charge double damage">Surge '+charge+'/2</span>')+(giant?'':line.length?btn('Switch','swapMenu()'):'')+(giant||enemy.beacon!=null||cpu&&!boss?'':btn('Catch • '+odds+'%','turn(2)'))+btn('Run','turn(3)')+'</div>'
 }
 
 function draw(t,moving){if(pin)route();if(engine)return engine.mapFrame(t,moving);
@@ -2504,7 +2550,7 @@ if(state==='map'&&scope){if(k==='escape')toggleScope();if(k===' '){e.preventDefa
 if(state==='balcony'){if(k===' '){e.preventDefault();launchPool(false)}else if(k==='s'||k==='arrowdown')launchPool(true);else if(k==='escape')villaLounge();return}if(k==='l'&&state==='map'&&s.island){laserShop();return}if(engine&&k==='escape'&&['viewer','home'].includes(state)){explore();return}if(engine&&k==='v'&&state==='map'){inspect3D(s.lead);return}if(engine&&['q','e'].includes(k))return
 if(state==='inside'&&k==='escape'){explore();return}
 if(k==='j'&&(state==='map'||state==='inside')){book();return}
-if(k==='f'&&state==='map'&&near>=0){if(near>=30)islandAction();else if(near===23)boardShip();else if(near===22)atlas();else if(near===21)jimmyChat();else if(near===20)goGate(true);else if(near>=16)property(near-16);else enterShop(near);return}
+if(k==='f'&&state==='map'&&near>=0){if(near===24)fightShark();else if(near>=30)islandAction();else if(near===23)boardShip();else if(near===22)atlas();else if(near===21)jimmyChat();else if(near===20)goGate(true);else if(near>=16)property(near-16);else enterShop(near);return}
 if(k==='f'&&state==='inside'){activity();return}
 if(k==='b'&&state==='map'){atlas();return}if(state==='swap'&&k==='escape'){resumeBattle();return}if(state==='map'&&['q','e','m'].includes(k)){camera(k==='q'?-1:k==='e'?1:0);return}
 if(state==='viewer'&&['arrowright','arrowleft'].includes(k)){engine.rotate(k==='arrowleft'?-.35:.35,0);return}if(state==='start'&&'123'.includes(k))pick(+k-1)
@@ -2679,7 +2725,7 @@ if(boarding&&s.island&&inPool(s.x,s.y))toggleBoard()
 boardStep(dt)
 if(t>noticeUntil)$('notice').hidden=true
 nearby();draw(t,moving)
-if(!boardAir&&!tankRide&&t>cool){let a=wild.find(a=>a.until<t&&dist(a)<((a.i>=110&&a.i<115)?107:near<0?53:37));if(a)battle(a)}
+if(!boardAir&&!tankRide&&t>cool){let a=wild.find(a=>a.i!==sharkID&&a.until<t&&dist(a)<((a.i>=110&&a.i<115)?107:near<0?53:37));if(a)battle(a)}
 }
 
 function resetGame(){
@@ -2873,7 +2919,7 @@ function battle(a){giant=false;
  reserves={};guarded=false;healed=false;charge=skill(2)?1:0;championship=a.cpu==='final';round=0;canvas.hidden=true;sky.hidden=true;enemy=a;state='battle';beep(250);maxhp=hp=life(s.lead)
  boss=isBoss(a.i);cpu=a.cpu!==undefined;opponent=a.beacon!=null?[...isleBosses[a.beacon].slice(0,3),a.beacon===7?1000:500]:boss?bosses[bossIndex(a.i)]:dex[a.i]
  owner=championship?'Jimmy':boss?opponent[0]:cpu?rivals[a.cpu][0]:'Wild'
- full=foe=boss?opponent[3]:100
+ full=foe=a.i===sharkID?300:boss?opponent[3]:100
  active=s.lead;line=s.team.filter(i=>i!==active).sort((a,b)=>base(b)[2]-base(a)[2])
  ui.className=boss?'stadium inferno':cpu?'stadium':'stadium clearing';if(engine){ui.className='stadium solid';engine.resetFight();engine.tick(performance.now(),0)}else if(!cpu)fieldBackdrop()
  showBattle(a.beacon!=null?(a.beacon===7?'Jimmy and Spinner will add 30 damage to each attack!':'Stop '+owner+' to protect Tidefall!'):championship?'Jimmy: “Remember our first quest? Look how far we’ve come. Give it everything!”':boss?'Weaken '+owner+' to '+Math.floor(full*.34)+' HP for a guaranteed catch.':cpu?owner+' challenges you! Win to earn $100.':'A wild '+opponent[0]+' appeared! Lower its HP to catch it.')
@@ -2905,8 +2951,8 @@ function awardCapture(afterWin){
  save();beep(740);setTimeout(()=>beep(990),140)
  let text=fresh?n+' joined your team. ':'Repeat catches count too! '
  if(boss)text+=(bossCount()===bosses.length?'All 15 bosses caught! ':'')+'You earned $100 and the '+seals[bossIndex(i)]+' badge for this battle. '
- else if(fresh&&i>=215)text+=isleCount()===50?'All 50 island Rizguys caught! ':isleCount()+'/50 island Rizguys caught. '
- else if(fresh&&i>=115)text+=cityCount()===100?'All 100 city newcomers caught! ':cityCount()+'/100 city newcomers caught. '
+ else if(fresh&&i>=215&&i<sharkID)text+=isleCount()===50?'All 50 island Rizguys caught! ':isleCount()+'/50 island Rizguys caught. '
+ else if(fresh&&i>=115)text+=cityCount()===101?'All 101 city newcomers caught! ':cityCount()+'/101 city newcomers caught. '
  else if(fresh&&i>=60)text+=spaceCount()===50?'All 50 space Rizguys caught! ':spaceCount()+'/50 space Rizguys caught. '
  else if(fresh&&regularCount()===50)text+='All 50 wild Rizguys collected! '
  result('Caught '+n+'!',text+(progress()%2?'50 XP to level up.':'Level up! Your team is now level '+level()+'.'),true)
@@ -2918,7 +2964,7 @@ function turn(choice){
  if(choice===3)return leave('You got away!',false)
  if(choice===2&&Math.random()*100<odds)return captureOpponent()
  if(giant)growStart=Math.min(growStart,performance.now()-650);state='busy';beep(170)
- let move=choice===5||choice===4?form(active):base(active);if(choice===5)choice=1;let surge=choice===4;if(surge){charge=0;choice=1}else if(choice===1)charge=Math.min(2,charge+1);if(choice===1){foe=Math.max(0,foe-(enemy.beacon===7?30:0)-powerOf(move[2]*(surge?2:1)+(skill(7)&&surge?15:0)));s.band=giant?1:Math.min(5,s.band+1);save()}
+ let rage=choice===6&&active===sharkID;let move=rage?['Daniel’s Shark','Outrage',100]:choice===5||choice===4?form(active):base(active);if(choice===5||rage)choice=1;let surge=choice===4;if(surge){charge=0;choice=1}else if(choice===1)charge=Math.min(2,charge+1);if(choice===1){foe=Math.max(0,foe-(enemy.beacon===7?30:0)-powerOf(move[2]*(surge?2:1)+(skill(7)&&surge?15:0)));s.band=giant?1:Math.min(5,s.band+1);save()}
  showBattle(choice===1?(surge?'Surge! ':'')+form(active)[0]+' used '+move[1]+' for '+powerOf(move[2]*(surge?2:1)+(surge&&skill(7)?15:0))+' damage!'+(enemy.beacon===7?' Jimmy’s Spinner used Flip +30!':''):n+' broke free!')
  if(choice===1){
  if(isBoss(active)&&evolved(active)&&move===form(active))document.querySelector('.arena').style.setProperty('--glow',form(active)[3]);if(surge)document.querySelector('.arena').classList.add('power');if(engine)engine.strike(0,move,surge||giant);else if(active===1)$('ally').querySelector('svg').classList.add('flip')
@@ -3055,6 +3101,10 @@ function markHome(i){pin={x:lots[i].x,y:1210,n:16+i};tracking=-1;explore()}
 function placeName(n){if(n>=100){let b=blocks[n-100];return b.area.name+' · '+shops[b.n]}return n<16?shops[n]:homes[n-16][0]}
 function nearby(){
  if(s.island)return islandPrompt()
+ if(bankShark()){
+ if(near!==24){near=24;$('enter')?.remove();ui.insertAdjacentHTML('beforeend',btn('F • Battle Daniel’s Shark','fightShark()','big').replace('<button','<button id="enter"'))}
+ return
+ }
  if(s.ticket&&!s.space&&Math.hypot(s.x+1380,s.y-6750)<250){
  if(near!==23){near=23;$('enter')?.remove();ui.insertAdjacentHTML('beforeend',btn('F • Board cruise with Jimmy','boardShip()','big').replace('<button','<button id="enter"'))}
  return
@@ -3539,8 +3589,54 @@ function boroughModel(g,i,e){
  for(let j=0;j<=t%3;j++)ball(g,(j-t%3/2)*7,45,15,2.5,2.6+t%5*.4,3,e?gold:a)
  eyes(g,32,21,10,3.6)
 }
+function danielShark(g,e){
+ let blue=e?'#243c68':'#287ca2',edge=e?gold:'#54ecef',belly='#d3f4f5',dark='#10223e'
+ function fin(a,b,c,w,color){
+ let v=new V(...b).sub(new V(...a)).cross(new V(...c).sub(new V(...a))).normalize().multiplyScalar(w)
+ let m=new V(...a).lerp(new V(...b),.5).lerp(new V(...c),.16)
+ let geo=new T.BufferGeometry(),points=[a,b,c,m.clone().add(v).toArray(),m.sub(v).toArray()]
+ geo.setAttribute('position',new T.Float32BufferAttribute(points.flat(),3))
+ geo.setIndex([0,1,3,1,2,3,2,0,3,1,0,4,2,1,4,0,2,4]);geo.computeVertexNormals()
+ g.add(new T.Mesh(geo,mat(color)))
+ }
+ ball(g,0,36,12,18,16,35,blue)
+ ball(g,0,30,12,17,12,34,belly)
+ rod(g,[0,36,1],[0,36,-43],14,blue,.29,18)
+ fin([0,35,-34],[0,38,-47],[0,62,-60],4,blue)
+ fin([0,37,-34],[0,35,-47],[0,15,-57],4,blue)
+ for(let j=0;j<7;j++){
+ let z=24-j*7,y=49-Math.max(0,j-3)*2
+ fin([0,y-4,z+6],[0,y-5,z-7],[0,y+9+j,z-6],3,j===4?edge:blue)
+ }
+ ball(g,0,31,42,13,5.6,6,dark)
+ ball(g,0,26,39,13,4,9,belly)
+ ball(g,0,37,38,15,7,12,blue)
+ fin([0,24,46],[0,23,33],[0,4,55],6,dark)
+ for(let j=-3;j<=3;j++){
+ let z=48-j*j*.48
+ rod(g,[j*3.3,34,z],[j*3.3,30,z+.8],1.75,ivory,.02,6)
+ rod(g,[j*3.3,28,z],[j*3.3,30.6,z+.6],1.38,ivory,.02,6)
+ }
+ bothSides(d=>{
+ fin([d*12,31,14],[d*12,29,-4],[d*36,6,-12],4,blue)
+ fin([d*6,29,-12],[d*6,29,-22],[d*13,15,-26],2,blue)
+ ball(g,d*13,40,32,4.6,5.5,6,ivory)
+ ball(g,d*15,40,35,3.4,4.2,3.4,dark)
+ ball(g,d*16,42,37,1.25,1.25,1.25,'#ffffff')
+ rod(g,[d*16,46,27],[d*12,43,39],1.5,dark)
+ for(let j=0;j<5;j++)rod(g,[d*17,36,22-j*3],[d*16,27+j*.65,19-j*3],.72,dark)
+ rod(g,[d*16,43,12],[d*11,40,-15],2,edge,.05)
+ if(e){
+ fin([d*7,45,9],[d*7,47,-5],[d*16,64,0],3,gold)
+ tube(g,d*13,48,4,4,10,dark)
+ rod(g,[d*13,53,0],[d*13,53,24],4,gold)
+ ball(g,d*13,53,24,3,3,2,flash)
+ }
+ })
+}
 function monster(i,e=false){
  return cached('m'+i+e,g=>{
+ if(i===sharkID){danielShark(g,e);return}
  if(i>=115){boroughModel(g,i,e);return}
  if(isBoss(i)){bossModel(g,bossIndex(i),e);return}
  const k=i>=9?(i-9)%11:[-1,-2,0,11,8,4,11,0,2][i]
@@ -4441,6 +4537,9 @@ function furnish(g,i){
 let fx=null,damageAt=0
 function effectType(name){
  let specs=[
+ [/^Chin Spike$/,'slash','#70e2ef','#ffffff'],
+ [/^Outrage$/,'arc','#ff492f','#ffdd70'],
+ [/^Cannon Blast$/,'water','#0b9aff','#aeffff'],
  [/Pumpkin|Harvest/,'pumpkin','#ff8520','#a8ec41'],
  [/Flip|Shell Quake/,'spin','#31d7b0','#feffb2'],
  [/Rise of the Dead|Phantom/,'ghost','#73ffaf','#d6f9ff'],
@@ -6087,6 +6186,9 @@ function makeWorld(){
  }
  tube(tank,0,40,0,6,80,'#90f4ff',.4);ball(tank,0,81,0,4,5,4,'#ebffff')
  buddy=setobj(world,jimmyModel(),jimmySpot.x,0,jimmySpot.y);player=setobj(world,trainer());player.userData.groundShadow=shadow(player,0,0,23,14)
+ for(let [x,y,w,h] of ponds){
+ let water=tube(world,x,.55,y,w,.6,'#268caf',1,48);water.scale.z*=h/w
+ }
  for(let a of earthWild){
  let o=null,sh=null
  mobs.push({o,sh,a})
@@ -6173,7 +6275,18 @@ function mapFrame(t,moving){
  o.visible=sh.visible=visible
  if(!o.visible)continue
  o.position.set(a.x,2+2*Math.sin(t*.004+(a.homeX??a.x)),a.y);sh.position.set(a.x,.8,a.y)
- o.rotation.y=dist(a)<280?Math.atan2(s.x-a.x,s.y-a.y):Math.sin(t/3000+a.x)*2
+ if(a.i===sharkID){
+ if(!entry.wake){
+ let wake=group(o)
+ for(let d of [-1,1])for(let j=0;j<3;j++)
+ rod(wake,[d*(19+j*4),0,15-j*18],[d*(24+j*5),0,1-j*18],1.15,'#aef8ff',.12,5)
+ entry.wake=wake
+ }
+ o.position.y=-19+3*Math.sin(t*.004)
+ entry.wake.position.y=2-o.position.y;entry.wake.scale.x=1+.09*Math.sin(t*.006)
+ o.rotation.y=a.heading??1.57;o.rotation.z=.08*Math.sin(t*.005)
+ sh.position.y=1.2;sh.scale.set(48,24,1);sh.rotation.set(-pi/2,0,o.rotation.y+pi/2,'YXZ')
+ }else o.rotation.y=dist(a)<280?Math.atan2(s.x-a.x,s.y-a.y):Math.sin(t/3000+a.x)*2
  }
  storyActors(world,t);render();overlay(t)
 }
@@ -6414,7 +6527,7 @@ function clickAt(x,y){
  if(state==='map'){
  let a=!tankRide&&view.clicks?.filter(q=>Math.hypot(q.x-x,q.y-y)<q.r).sort((a,b)=>b.r-a.r)[0]
  if(scope){if(a)alignScope(a.a);else rotate((x-innerWidth/2)/innerHeight*1.65,(y-innerHeight/2)/innerHeight*1.65);return}
- if(a){if(!shootLaser(a))target=a.a;return}
+ if(a){if(a.a.i===sharkID){if(bankShark())fightShark();else target={x:a.a.bankX,y:a.a.bankY};return}if(!shootLaser(a))target=a.a;return}
  }
  pointer.set(2*x/innerWidth-1,1-2*y/innerHeight);ray.setFromCamera(pointer,camera3)
  let v=ray.ray.intersectPlane(state==='map'&&s.island?new T.Plane(new V(0,1,0),-heightAt(s.x,s.y)):floor,new V())
