@@ -258,7 +258,7 @@ button,.panel{border-radius:10px;border-width:2px;box-shadow:0 3px 0 #101929,0 7
 .laserList small{display:block;color:var(--beam);font-size:12px}
 .laserList b{margin-left:auto;color:var(--beam);font-size:22px}
 #laserGear{position:fixed;right:3%;bottom:24%;background:#102747ef;color:white;display:grid;justify-items:center;font-size:12px;padding:5px 9px;border:1px solid #94e6ff}
-#laserGear svg{width:70px}
+#laserGear svg{width:70px}#laserGear[hidden]{display:none}
 .laserFX{position:fixed;inset:0;overflow:hidden;pointer-events:none}
 .laserRay{position:absolute;left:78%;top:88%;transform-origin:0 0}
 .laserRay div{position:absolute;width:clamp(94px,19vw,180px);right:93%;top:0;translate:0 -40%}
@@ -714,11 +714,66 @@ function villageGift(){
  islandTrip()
  storyBox('Finn • A gift from Tidefall','“We all pitched in. Nia picked the palms, Bo laid every blue tile in the pool, and I kept the key for you. Thanks for saving our island! Summer Mansion is yours.”','Visit Summer Mansion','villaTrip()')
 }
+// Keep upstairs movement separate from the saved outdoor coordinates.
+let balconyX=0,ride=null,splashAt=-5000,stairStart=0,stairFrom
+function slidePoint(u){
+ let v=u*u*(3-2*u)
+ return [127+34*Math.sin(Math.PI*u)-37*v,119-103*v,171+205*u]
+}
+function upstairs(){
+ if(!s.island||!s.savedIsland||state!=='home'&&engine)return
+ keys={};target=null;resetMotion()
+ if(!engine)return openBalcony()
+ stairFrom={...indoor};state='stairs';stairStart=performance.now();ui.innerHTML=''
+}
+function openBalcony(){
+ state='balcony';balconyX=0;ride=null;keys={};target=null;resetMotion();engine?.street()
+ ui.innerHTML='<div class="hud">'+btn('Downstairs','villaLounge()')+'<div class="panel">Summer Mansion • Balcony</div></div><div class="foot">'+btn('◀','balconyStep(-55)')+btn('Jump','launchPool(false)','big')+btn('Waterslide','launchPool(true)','eMove')+btn('▶','balconyStep(55)')+'</div>'
+}
+function balconyStep(n){if(state==='balcony')balconyX=clamp(balconyX+n,-180,180)}
+function launchPool(slide){
+ if(state!=='balcony')return
+ let goal=slide?127:clamp(balconyX,-74,74)
+ ride={slide,start:performance.now(),from:balconyX,goal,approach:Math.abs(goal-balconyX)*4+190,u:0}
+ state='ride';keys={};ui.innerHTML=''
+}
+function deckTick(t,dt){
+ if(state==='stairs'){
+ let a=clamp((t-stairStart)/700,0,1),b=clamp((t-stairStart-700)/930,0,1)
+ indoor.x=stairFrom.x+(742-stairFrom.x)*a;indoor.y=stairFrom.y+(453-stairFrom.y)*a-172*b
+ mot.weight=1;mot.phase=(t-stairStart)*.018
+ engine.walk(a<1?1:0,a<1?0:-1);engine.roomFrame(t,true)
+ if(b===1)openBalcony()
+ return
+ }
+ if(ride){
+ let ms=t-ride.start,p=clamp(ms/ride.approach,0,1)
+ balconyX=ride.from+(ride.goal-ride.from)*p
+ ride.u=clamp((ms-ride.approach)/(ride.slide?1540:1060),0,1)
+ if(ride.u>=1){
+ let [x,,z]=ride.slide?slidePoint(1):[ride.goal,0,393]
+ s.x=summerHouse.x+x;s.y=summerHouse.y+z;ride=null;splashAt=t
+ engine?.poolView();save();explore();return
+ }
+ }else balconyStep(((keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0))*dt*158)
+ mot.phase+=dt*12;mot.weight=ride&&!ride.u||keys.d||keys.a||keys.arrowleft||keys.arrowright?1:0
+ if(engine)engine.mapFrame(t,false)
+ else{
+ let u=ride?.u||0,[x,,z]=ride?.slide&&u?slidePoint(u):[balconyX,0,150+243*u]
+ canvas.hidden=false;canvas.width=innerWidth;canvas.height=innerHeight
+ let k=Math.min(innerWidth/630,innerHeight/770)
+ ctx.setTransform(k,0,0,k,innerWidth/2-summerHouse.x*k,innerHeight/2-(summerHouse.y+285)*k)
+ islandFlat(t);hero(summerHouse.x+x,summerHouse.y+z-160*u*(1-u),t,true)
+ }
+}
+function onPoolDeck(){return state==='balcony'||state==='ride'||s.island&&inPool(s.x,s.y)}
+function swimTeam(){return [s.lead,...s.team.filter(i=>i!==s.lead).slice(-2)]}
 function villaLounge(){
+ ride=null;resetMotion()
  if(!s.savedIsland||!s.island)return
- if(!engine)return menu('Summer Mansion','<div class="room" style="background:#74dccc"><div class="window"></div><div class="sofa"></div><div class="pet">'+artwork(s.lead)+'</div></div>'+btn('Pool deck','villaTrip()'))
+ if(!engine)return menu('Summer Mansion','<div class="room" style="background:#74dccc"><div class="window"></div><div class="sofa"></div><div class="pet">'+artwork(s.lead)+'</div></div>'+btn('Upstairs','upstairs()','big')+btn('Pool deck','villaTrip()'))
  state='home';roomID=10;engine.setHome('summer');target=null;keys={};indoor={x:450,y:415};canvas.hidden=true
- ui.innerHTML='<div class="hud">'+btn('Outside','villaTrip(true)')+'<div class="panel">Summer Mansion</div>'+btn('Pool deck','villaTrip()')+'</div><div class="foot">'+btn('Choose companion','collection(2)')+btn('Island map','islandMap()')+'</div>'
+ ui.innerHTML='<div class="hud">'+btn('Outside','villaTrip(true)')+'<div class="panel">Summer Mansion</div>'+btn('Upstairs','upstairs()','big')+btn('Pool deck','villaTrip()')+'</div><div class="foot">'+btn('Choose companion','collection(2)')+btn('Island map','islandMap()')+'</div>'
  engine.roomFrame(0,false)
 }
 function islandTrip(){
@@ -756,12 +811,15 @@ function trailTrip(j){pin=null;tracking=-1;
 function islandPrompt(){
  let a=giants.find(a=>(a.beacon===7?erupting():!s.fallen.includes(a.beacon))&&dist(a)<195)
  let v=locals.find(v=>dist(v)<122)
- let id=a?30+a.beacon:v?40+locals.indexOf(v):s.savedIsland&&Math.abs(s.x-summerHouse.x)<158&&Math.abs(s.y-summerHouse.y-178)<85?60:-1
+ let id=inPool(s.x,s.y)?61:a?30+a.beacon:v?40+locals.indexOf(v):s.savedIsland&&Math.abs(s.x-summerHouse.x)<158&&Math.abs(s.y-summerHouse.y-178)<85?60:-1
  if(id===near)return
  near=id;$('enter')?.remove()
+ if($('laserGear'))$('laserGear').hidden=id===61
+ if(id===61){ui.insertAdjacentHTML('beforeend',btn('Back upstairs','islandAction()').replace('<button','<button id="enter" style="left:3%;bottom:32%;font-size:12px"'));return}
  if(id>=0)ui.insertAdjacentHTML('beforeend',btn('F • '+(id===60?'Enter Summer Mansion':a?'Battle '+isleBosses[a.beacon][0]:v.name),'islandAction()','big').replace('<button','<button id="enter"'))
 }
 function islandAction(){
+ if(near===61){villaTrip(true);villaLounge();return upstairs()}
  if(near===60)return villaLounge()
  if(near>=40){let j=near-40;storyBox(locals[j].name,s.savedIsland?'Summer Mansion is yours! All ten of us helped build it. Open your map to visit anytime.':['Open your map to find all seven trails.','The blue peaks are always covered in snow.','Look for the falls at the foot of the mountains.','The volcano hasn’t stirred in a thousand years.','The bosses wander. Watch the numbered markers.','Charge your bracelet before the summit.','Our town is called Tidefall.','Riptusk lives along the summer coast.','I can see the whole island from the crater.','Jimmy promised to stay until we’re safe.'][j],'Back','explore()')}
  else if(near>=30)islandFight(near-30)
@@ -1272,6 +1330,12 @@ function islandFlat(t){
  rect(x-207,y+270,414,246,'#fff7d4',17);rect(x-193,y+283,386,220,'#32bedb',15)
  for(let d of [-1,1])for(let z of [-88,213,570])for(let k=0;k<7;k++)oval(x+d*427+44*Math.cos(k*6.28/7),y+z+44*Math.sin(k*6.28/7),34,37,k%2?'#279561':'#90cc4f')
  ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 30px Segoe UI';ctx.fillText('Summer Mansion',x,y)
+ for(let c of ['#ffa037','#51d9ed']){
+ ctx.strokeStyle=c;ctx.lineWidth=c==='#ffa037'?67:51;ctx.beginPath()
+ for(let j=0;j<=24;j++){let [u,,v]=slidePoint(j/24);ctx.lineTo(x+u,y+v)}
+ ctx.stroke()
+ }
+ if(inPool(s.x,s.y))swimTeam().forEach((id,j)=>{let u=x+(j-1)*125,v=y+393+50*Math.sin(t*.002+j);oval(u,v,38,13,'#afffff');ctx.drawImage(companion(id),u-32,v-47,64,56)})
  }
  for(let h of cottages)rect(h.x-102,h.y-68,204,136,'#95523c',16)
  for(let v of locals){oval(v.x,v.y+(v===locals[0]&&movie?.kind==='town'?movie.u*239:0),20,24,'#34495e');ctx.fillStyle='white';ctx.fillText(v.name,v.x,v.y-30)}
@@ -1537,7 +1601,7 @@ function point(e){if(state==='map')target={x:e.clientX/view.z+view.left,y:e.clie
 canvas.onpointerdown=e=>{if(!engine){let q=view.locks?.find(p=>Math.hypot(p.x-e.clientX,p.y-e.clientY)<=p.r);if(!q||!shootLaser(q))aim(e)}};canvas.onpointermove=e=>{if(!engine&&e.buttons)aim(e)}
 onkeydown=e=>{
 let k=e.key.toLowerCase();keys[k]=true;if(k===' '&&state==='map'&&s.car>=0)e.preventDefault()
-if(movie||e.repeat)return;if(k==='l'&&state==='map'&&s.island){laserShop();return}if(engine&&k==='escape'&&['viewer','home'].includes(state)){explore();return}if(engine&&k==='v'&&state==='map'){inspect3D(s.lead);return}if(engine&&['q','e'].includes(k))return
+if(movie||e.repeat)return;if(state==='balcony'){if(k===' '){e.preventDefault();launchPool(false)}else if(k==='s'||k==='arrowdown')launchPool(true);else if(k==='escape')villaLounge();return}if(k==='l'&&state==='map'&&s.island){laserShop();return}if(engine&&k==='escape'&&['viewer','home'].includes(state)){explore();return}if(engine&&k==='v'&&state==='map'){inspect3D(s.lead);return}if(engine&&['q','e'].includes(k))return
 if(state==='inside'&&k==='escape'){explore();return}
 if(k==='j'&&(state==='map'||state==='inside')){book();return}
 if(k==='f'&&state==='map'&&near>=0){if(near>=30)islandAction();else if(near===23)boardShip();else if(near===22)atlas();else if(near===21)jimmyChat();else if(near===20)goGate(true);else if(near>=16)property(near-16);else enterShop(near);return}
@@ -1641,7 +1705,7 @@ function advance(pos,x,z,dt,inside){
  if(zone!==mot.zone||Math.hypot(pos.x-mot.lastX,pos.y-mot.lastZ)>80){
  resetMotion();mot.zone=zone;mot.face=engine?.facing()??0
  }
- let len=Math.hypot(x,z),input=len>.001,top=car?cars[s.car][3]*(skill(4)?1.15:1):inside?(keys.shift?263:154):keys.shift||run?(skill(0)?390:320):165
+ let len=Math.hypot(x,z),input=len>.001,top=!inside&&s.island&&inPool(pos.x,pos.y)?104:car?cars[s.car][3]*(skill(4)?1.15:1):inside?(keys.shift?263:154):keys.shift||run?(skill(0)?390:320):165
  if(input){x/=len;z/=len}
  let old=mot.speed
  mot.acc+=clamp(dt,0,.1)
@@ -1683,7 +1747,7 @@ function advance(pos,x,z,dt,inside){
  if(!car){
  let prev=Math.floor(mot.phase/Math.PI)
  mot.phase+=travelled*Math.PI/(40+mot.runMix*14)
- if(prev!==Math.floor(mot.phase/Math.PI))stepSound(pos.x,pos.y)
+ if(prev!==Math.floor(mot.phase/Math.PI)&&!(s.island&&inPool(pos.x,pos.y)))stepSound(pos.x,pos.y)
  }
  if(target&&dist<.005&&input)target=null
  }
@@ -1694,7 +1758,7 @@ function advance(pos,x,z,dt,inside){
 }
 let last=0
 function frame(t){
-requestAnimationFrame(frame);music();let dt=Math.max(0,Math.min(100,t-last))/1000;last=t;engine?.tick(t,dt);if(state==='inside'||state==='home')return indoors(t,dt);if(state!=='map')return
+requestAnimationFrame(frame);music();let dt=Math.max(0,Math.min(100,t-last))/1000;last=t;engine?.tick(t,dt);if(['stairs','balcony','ride'].includes(state))return deckTick(t,dt);if(state==='inside'||state==='home')return indoors(t,dt);if(state!=='map')return
 if(storyTick(t))return
 if(s.island)wanderBosses(t)
 let x=+(!!(keys.d||keys.arrowright))-!!(keys.a||keys.arrowleft),y=+(!!(keys.s||keys.arrowdown))-!!(keys.w||keys.arrowup)
@@ -2154,6 +2218,7 @@ function indoors(t,dt){
  if(x||y){target=null;if(engine){let a=engine.angle();[x,y]=[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)]}}
  if(target){x=target.x-indoor.x;y=target.y-indoor.y}
  let moving=advance(indoor,x,y,dt,true)
+ if(state==='home'&&s.island&&roomID===10&&Math.abs(indoor.x-742)<55&&indoor.y<444)return upstairs()
  if(state!=='home'&&indoor.y<=315&&Math.abs(indoor.x-450)<193)return activity()
  if(state!=='home'&&indoor.y>=505&&Math.abs(indoor.x-450)<110)return explore()
  drawRoom(t,moving)
@@ -3002,6 +3067,18 @@ function trainer(style=s?.avatar||defaults){
  if(d===1&&!v.jimmy){tube(arm,3,-17,0,6,5,gold);low(arm,8,-17,0,3,4,4,'#45fffb')}
  limbs.push({d,leg,shin,foot,arm})
  })
+ body.userData.aqua=(t,pose,u)=>{
+ let swim=pose==='swim',slide=pose==='slide',phase=t*(.004+mot.weight*.004)
+ torso.rotation.x=slide?-.09:0
+ for(let {d,leg,shin,foot,arm} of limbs){
+ let stroke=phase+d*pi/2
+ leg.rotation.x=slide?-1.45:swim?.32*Math.sin(2*phase)*d:-.36+d*.33
+ shin.rotation.x=slide?.16:swim?.24+.2*Math.cos(stroke):.66
+ foot.rotation.x=0
+ arm.rotation.x=swim?-1.34+1.14*Math.sin(stroke):slide?-1.9:-1.6*Math.sin(pi*u)
+ arm.rotation.z=d*(swim?.8+.52*Math.cos(stroke):1.21)
+ }
+}
  body.userData.step=(t,v)=>{
  let weight=mot.weight,run=mot.runMix,cycle=mot.phase,range=(40+14*run)*.5
  let sway=Math.sin(cycle)*weight
@@ -3837,7 +3914,7 @@ function makeSummerHouse(sc){
  }
  box(g,x,y+108,front-75,242,10,258,slate)
  box(g,x,y+112,front-75,246,7,263,cream)
- if(story){
+ if(story&&j!==0){
  box(g,x,146,front+66,227,5,5,teak)
  for(let k=-7;k<=7;k++)box(g,x+15*k,130,front+66,2,32,2,slate)
  }
@@ -3849,6 +3926,22 @@ function makeSummerHouse(sc){
  for(let d of [-1,1]){box(g,d*10,48,89,4,28,5,gold);box(g,d*91,116,113,16,233,19,cream)}
  box(g,0,228,95,210,19,83,slate)
  ring(g,0,176,103,26,gold);low(g,0,176,105,12,20,8,gold)
+ // A continuous chute with a flat entry and a shallow runout.
+ for(let j=0;j<32;j++){
+ let [x,y,z]=slidePoint(j/32),[X,Y,Z]=slidePoint((j+1)/32)
+ let delta=new V(X-x,Y-y,Z-z)
+ let panel=box(g,(x+X)/2,(y+Y)/2-3,(z+Z)/2,61,6,delta.length()+3,j%4?'#1ecbeb':'#70edff')
+ panel.rotation.x=-Math.atan2(Y-y,Z-z)
+ for(let d of [-1,1])rod(g,[x+d*29,y+5,z],[X+d*29,Y+5,Z],7,'#ff9a34')
+ if(j===7||j===17||j===24)tube(g,x,(y-8)/2,z,6,y-8,cream)
+ }
+ box(g,0,112,135,405,10,80,cream)
+ for(let d of [-1,1]){
+ box(g,d*91,130,170,6,34,6,teak)
+ box(g,d*191,130,170,6,34,6,teak)
+ }
+ box(g,-141,147,170,106,5,5,teak)
+ box(g,176,147,170,34,5,5,teak)
  let villa=setobj(root,bake(g))
  g=group()
  box(g,0,0,216,916,5,858,'#e4bc89')
@@ -3893,7 +3986,7 @@ function makeSummerHouse(sc){
  return t=>{
  root.visible=s.savedIsland&&dist(summerHouse)<2700
  if(!root.visible)return
- villa.visible=!cameraBetween({position:new V(summerHouse.x,80,summerHouse.y)},350,360)
+ villa.visible=state==='ride'||state==='balcony'||!cameraBetween({position:new V(summerHouse.x,80,summerHouse.y)},350,360)
  palms.forEach(o=>o.visible=!cameraBetween({position:o.getWorldPosition(new V())},78,360))
  glints.forEach((o,j)=>{o.position.x=162*Math.sin(j*27+t*.0003);o.position.z=393+101*Math.cos(j*56);o.scale.x=(10+9*Math.sin(t*.003+j))})
  }
@@ -4000,13 +4093,53 @@ function buildIsland(){
  for(let j=0;j<8;j++)roamers.push(setobj(sc,islandMonster(j),0,0,0,j===7?4.6:1.8))
  illuminate(sc)
 }
+function poolParty(sc,t,wet){
+ let fx=sc.userData.poolFX
+ if(!wet){if(fx)fx.root.visible=false;return}
+ if(!fx){
+ let root=group(sc)
+ fx=sc.userData.poolFX={root,pals:[],waves:Array.from({length:5},()=>{let o=ring(root,0,0,0,1,'#ebffff');o.rotation.x=pi/2;return o}),drops:Array.from({length:25},()=>ball(root,0,0,0,2,3,2,'#bafcff'))}
+ }
+ fx.root.visible=true
+ let team=swimTeam()
+ for(let j=1;j<team.length;j++){
+ let a=t*.0013+j*pi,d=j===1?1:-1
+ let x=summerHouse.x+d*(136+16*Math.sin(a)),z=summerHouse.y+393+54*Math.cos(a)
+ if(Math.abs(x-s.x)<74&&Math.abs(z-s.y)<65)z=summerHouse.y+393+(s.y>summerHouse.y+393?-73:73)
+ let pal=fx.pals[j]=follow(fx.root,fx.pals[j],team[j],x,z,a+pi/2,t,isBoss(team[j])?.46:.76)
+ pal.position.y=77+4*Math.sin(a*3);pal.rotation.z=.13*Math.sin(a*2)
+ }
+ fx.pals.forEach((o,j)=>o.visible=j<team.length)
+ let age=(t-splashAt)/940
+ fx.waves.forEach((o,j)=>{
+ let p=j<3?j?fx.pals[j]?.position:walker.position:partner.position
+ let u=(t*.0015+.41*j)%1
+ if(j===4){p=walker.position;u=age}
+ o.visible=!!p&&u>=0&&u<1&&(j>=3||j<team.length)
+ if(!o.visible)return
+ o.position.set(p.x,93,p.z);let r=j===4?34+u*60:17+u*17
+ o.scale.set(r,r,.9);o.scale.z=.7
+ })
+ fx.drops.forEach((o,j)=>{
+ let u=age*(1+j%4*.13)
+ o.visible=u>=0&&u<1
+ if(o.visible)o.position.set(s.x+u*72*Math.cos(j*4),93+u*(1-u)*(135+j%6*26),s.y+u*72*Math.sin(j*4))
+ })
+}
 function islandFrame(t,moving){
  if(!islandScene)buildIsland()
  islandScene.userData.terrain();islandScene.userData.meadow()
  let sc=islandScene,h=heightAt(s.x,s.y),climb=movie?.kind==='climb',town=movie?.kind==='town'
  mode='world';frameTime=t;heading=overhead?0:yaw*2/pi
+ let onDeck=state==='balcony'||state==='ride',wet=!onDeck&&inPool(s.x,s.y)
+ let u=ride?.u||0,sliding=ride?.slide&&u>0
+ let [bx,by,bz]=sliding?slidePoint(u):[balconyX,117-107*u+325*u*(1-u),150+243*u]
  let garden=s.savedIsland?clamp((s.y-summerHouse.y-345)/350,0,1)*clamp((1050-dist(summerHouse))/300,0,1):0
  orbit(sc,s.x,h+(climb?215:47+100*garden),s.y,overhead?0:yaw,overhead?1.55:climb?.13:pitch,overhead?980:climb?770:zoom)
+ if(onDeck){
+ let portrait=innerWidth<innerHeight
+ orbit(sc,summerHouse.x+bx*.65,80+by*.73+15,summerHouse.y+229+u*110,-.53,.44,portrait?560:418)
+ }
  for(let o of cabins)o.visible=!cameraBetween(o,160,238)
  let cam=camera3.position
  for(let k=1;k<=8;k++){
@@ -4018,8 +4151,33 @@ function islandFrame(t,moving){
  sunlight(sc,s.x,s.y)
  if(s.savedIsland&&dist(summerHouse)<2700&&!sc.userData.villa)sc.userData.villa=makeSummerHouse(sc)
  sc.userData.villa?.(t)
- walker.position.set(s.x,h+(inPool(s.x,s.y)?-23+2*Math.sin(t*.005):s.savedIsland&&atVilla(s.x,s.y,455,390)?3:0),s.y);walker.rotation.y=look;walker.userData.step(t,moving?1:0)
- partner=follow(sc,partner,s.lead,s.x+Math.cos(look)*58,s.y-Math.sin(look)*58,look,t);partner.position.y=heightAt(partner.position.x,partner.position.z)
+ walker.rotation.set(0,look,0,'YXZ');walker.userData.step(t,moving?1:0)
+ walker.children.at(-1).visible=!wet&&!onDeck
+ walker.position.set(s.x,h+(s.savedIsland&&atVilla(s.x,s.y,455,390)?3:0),s.y)
+ if(onDeck){
+ walker.position.set(summerHouse.x+bx,80+by-(sliding?34*Math.min(1,u*9):0),summerHouse.y+bz);walker.rotation.y=0
+ if(u)walker.userData.aqua(t,sliding?'slide':'jump',u)
+ }else if(wet){
+ let tilt=.29+.52*mot.weight
+ walker.rotation.x=tilt
+ walker.position.set(s.x-54*Math.sin(tilt)*Math.sin(look),93-47*Math.cos(tilt)+2*Math.sin(t*.006),s.y-54*Math.sin(tilt)*Math.cos(look))
+ walker.userData.aqua(t,'swim',0)
+ }
+ let px=s.x+Math.cos(look)*58,pz=s.y-Math.sin(look)*58
+ if(wet){
+ px=summerHouse.x+clamp(s.x-summerHouse.x+(s.x<summerHouse.x?90:-90),-81,81)
+ pz=summerHouse.y+393+clamp(s.y-summerHouse.y-420,-70,70)
+ }
+ if(onDeck){px=summerHouse.x+bx-52;pz=summerHouse.y+bz}
+ partner=follow(sc,partner,s.lead,px,pz,onDeck?0:look,t)
+ if(sliding){
+ let lag=clamp((u-.23)/.77,0,1),[x,y,z]=slidePoint(lag)
+ partner.position.set(summerHouse.x+x,80+y,summerHouse.y+z)
+ partner.rotation.y=0
+ }else partner.position.y=onDeck?80+by:wet?76+3*Math.sin(t*.006):heightAt(partner.position.x,partner.position.z)
+ partner.children[0].scale.setScalar(sliding?(isBoss(s.lead)?.34:.58):wet&&isBoss(s.lead)?.49:.88)
+ partner.rotation.z=wet?.14*Math.sin(t*.004):0
+ poolParty(sc,t,wet)
  guide.visible=climb||erupting()&&Math.hypot(s.x-beacon.x,s.y-beacon.z)<490
  guide.position.set(s.x-58,h+10,s.y-48);guide.rotation.y=pi;guide.userData.step(t,climb?1:0)
  if(town){mot.phase=movie.u*23;mot.weight=1}
@@ -4047,7 +4205,7 @@ function islandFrame(t,moving){
  if(o.visible){o.position.set(a.x,heightAt(a.x,a.y)+8+Math.sin(t*.004)*6-(climb&&j===7?490*clamp((.95-movie.u)*6,0,1):0),a.y);o.rotation.y=Math.atan2(s.x-a.x,s.y-a.y)}
  })
  render();overlay(t)
- if($('district'))$('district').textContent=s.savedIsland&&atVilla(s.x,s.y)?(inPool(s.x,s.y)?'Mansion pool':'Summer Mansion'):Math.abs(s.x-beacon.x)<800&&Math.abs(s.y-townZ+510)<870?'Tidefall • 10 residents':Math.hypot(s.x-beacon.x,s.y-beacon.z)<1480?'Mount Ember • '+(erupting()?'Erupting':'Dormant'):season(s.x,s.y)+' • Beacon Island'
+ if($('district'))$('district').textContent=s.savedIsland&&atVilla(s.x,s.y)?(inPool(s.x,s.y)?'Swimming • '+swimTeam().length+' Rizguys':'Summer Mansion'):Math.abs(s.x-beacon.x)<800&&Math.abs(s.y-townZ+510)<870?'Tidefall • 10 residents':Math.hypot(s.x-beacon.x,s.y-beacon.z)<1480?'Mount Ember • '+(erupting()?'Erupting':'Dormant'):season(s.x,s.y)+' • Beacon Island'
  if(!movie)for(let a of giants)if(roamers[a.beacon].visible&&dist(a)<990){
  let p=new V(a.x,heightAt(a.x,a.y)+(a.beacon===7?410:211),a.y).project(camera3)
  if(Math.abs(p.x)>1||Math.abs(p.y)>1||p.z>1)continue
@@ -4297,7 +4455,7 @@ function mapFrame(t,moving){
  if(Math.abs(s.x+dx*f-b.x)<120+Math.abs(Math.cos(angle))*88&&Math.abs(s.y+dz*f-b.y+b.h/2)<b.h/2+12+Math.abs(Math.sin(angle))*88&&target3.y+(cam.y-target3.y)*f<ht+10){g.visible=false;break}
  }
  }
- for(let h of houses3)h.villa.visible=!cameraBetween(h.villa,144,h.height+52);for(let tr of forest)tr.visible=Math.abs(tr.position.x-s.x)<1350&&Math.abs(tr.position.z-s.y)<1350&&!cameraBetween(tr,75*tr.scale.x+72,162*tr.scale.x)
+ for(let h of houses3)h.villa.visible=state==='ride'||state==='balcony'||!cameraBetween(h.villa,144,h.height+52);for(let tr of forest)tr.visible=Math.abs(tr.position.x-s.x)<1350&&Math.abs(tr.position.z-s.y)<1350&&!cameraBetween(tr,75*tr.scale.x+72,162*tr.scale.x)
  for(let m of mills)m.children[1].rotation.z=t/3200
  tank.scale.y=.87+.16*Math.sin(t*.002)
  for(let entry of mobs){
@@ -4336,7 +4494,7 @@ function overlay(t){
  ctx.fillStyle=navy;ctx.fillText(n,x,y-r-12)
  }
  }
- if(!movie&&!overhead)radar()
+ if(!movie&&!overhead&&!onPoolDeck())radar()
  let tag=$('district'),name=(s.space?zones[Math.floor(s.x/1560)]:s.x>3550?'Cedar Heights':localName())+' · '+['N','NE','E','SE','S','SW','W','NW'][(Math.round(heading*2)%8+8)%8]
  if(tag&&tag.textContent!==name)tag.textContent=name
  if(tracking>=0)compass()
@@ -4494,6 +4652,15 @@ function interior(n,home=false){
  }
  box(g,450,1,407,360,1,180,home?'#be574d':'#376478')
  if(home){
+ if(summer){
+ for(let j=0;j<12;j++){
+ let h=(j+1)*10
+ box(g,742,h/2,445-j*15,110,h,15,'#754832')
+ box(g,742,h,445-j*15,115,3,16,'#f8d398')
+ for(let d of [-1,1])box(g,742+d*55,h+18,445-j*15,3,36,3,navy)
+ }
+ for(let d of [-1,1])rod(g,[742+d*55,46,445],[742+d*55,156,280],3,gold)
+ }
  if(summer)for(let x of [208,692]){tube(g,x,24,211,24,48,'#ea7950',1.3);for(let j=-3;j<=3;j++)low(g,x+j*8,72,211+j*4,10,48,12,j%2?'#219571':'#70bd56').rotation.z=-j*.31}
  furnish(g,summer?0:currentHome);box(g,450,31,200,307,55,80,c);box(g,450,67,156,313,110,24,c)
  for(let j of s.beaten)ball(g,300+j*21,125,158,9,13,9,j>=10?tones[j-10]:j<5?gold:elite[j-5][5])
@@ -4511,9 +4678,11 @@ function interior(n,home=false){
 let currentHome=null,indoorPal
 function roomFrame(t,moving){
  mode='room';let {sc,p,rear,decor}=interior(roomID,currentHome!==null)
- p.position.set(indoor.x,carpet(indoor.x,indoor.y)?4.6:1.5,indoor.y);p.rotation.y=look;p.userData.step(t,moving?1:0)
+ let rise=state==='stairs'?clamp((453-indoor.y)*.70,0,120):0
+ p.position.set(indoor.x,rise?rise+2:carpet(indoor.x,indoor.y)?4.6:1.5,indoor.y);p.rotation.y=look;p.userData.step(t,moving?1:0)
  indoorPal=follow(sc,indoorPal?.parent===sc?indoorPal:(indoorPal?.removeFromParent(),null),s.lead,indoor.x-56,indoor.y,look,t)
- let radius=roomZoom,tilt=roomPitch;if(Math.cos(roomYaw)<0)tilt=Math.max(.66,tilt);orbit(sc,indoor.x,54,indoor.y,roomYaw,tilt,radius)
+ indoorPal.position.y=rise
+ let radius=currentHome==='summer'?Math.max(roomZoom,420):roomZoom,tilt=roomPitch;if(Math.cos(roomYaw)<0)tilt=Math.max(.66,tilt);orbit(sc,indoor.x,54+rise,indoor.y,roomYaw,tilt,radius)
  rear.visible=camera3.position.z>54;for(let o of decor)o.visible=rear.visible;
  render()
 }
@@ -4537,7 +4706,7 @@ function clickAt(x,y){
  if(a){if(!shootLaser(a))target=a.a;return}
  }
  pointer.set(2*x/innerWidth-1,1-2*y/innerHeight);ray.setFromCamera(pointer,camera3)
- let v=ray.ray.intersectPlane(s.island?new T.Plane(new V(0,1,0),-heightAt(s.x,s.y)):floor,new V())
+ let v=ray.ray.intersectPlane(state==='map'&&s.island?new T.Plane(new V(0,1,0),-heightAt(s.x,s.y)):floor,new V())
  if(v)target={x:v.x,y:v.z}
 }
 const interactive=()=>['map','battle','busy','inside','viewer','home'].includes(state)
@@ -4655,7 +4824,7 @@ function tick(t,dt){
  
  if(state==='battle'||state==='busy')fightFrame(t)
 }
-return {studio,dress,gardenView(){pitch=.31;zoom=innerWidth<innerHeight?Math.min(1760,945*innerHeight/innerWidth):710},street(){yaw=0;pitch=.23;zoom=350;look=pi;overhead=false},thumb,mapFrame,roomFrame,tick,exhibit,rotate,flip(){adult=!adult;exhibit(viewerId,false)},angle:()=>state==='inside'||state==='home'?roomYaw:overhead?0:yaw,facing:()=>look,walk(x,y){if(x||y)look=Math.atan2(x,y)},strike,setHome(n){currentHome=n;look=0;roomYaw=0},resetFight(){if(fx)fx.root.removeFromParent();fx=null;arenaYaw=0;arenaPitch=.23;arenaZoom=388;hitStart=-5000},setOver(){overhead=!overhead},renderStart(){mode='view';let sc=stage('field');if(ally3)ally3.removeFromParent();if(foe3)foe3.removeFromParent();orbit(sc,0,54,0,0,.14,359);render()}}
+return {studio,dress,poolView(){yaw=0;pitch=.59;zoom=innerWidth<innerHeight?462:340;look=0;overhead=false},gardenView(){pitch=.31;zoom=innerWidth<innerHeight?Math.min(1760,945*innerHeight/innerWidth):710},street(){yaw=0;pitch=.23;zoom=350;look=pi;overhead=false},thumb,mapFrame,roomFrame,tick,exhibit,rotate,flip(){adult=!adult;exhibit(viewerId,false)},angle:()=>state==='inside'||state==='home'?roomYaw:overhead?0:yaw,facing:()=>look,walk(x,y){if(x||y)look=Math.atan2(x,y)},strike,setHome(n){currentHome=n;look=0;roomYaw=0},resetFight(){if(fx)fx.root.removeFromParent();fx=null;arenaYaw=0;arenaPitch=.23;arenaZoom=388;hitStart=-5000},setOver(){overhead=!overhead},renderStart(){mode='view';let sc=stage('field');if(ally3)ally3.removeFromParent();if(foe3)foe3.removeFromParent();orbit(sc,0,54,0,0,.14,359);render()}}
 }
 let engine=null
 try{engine=build3D()}catch(err){console.error(err);$('gl').hidden=true}
