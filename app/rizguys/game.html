@@ -309,6 +309,15 @@ button,.panel{border-radius:10px;border-width:2px;box-shadow:0 3px 0 #101929,0 7
 #jetBtns button:active{background:#ffb922}
 @media(max-height:510px){#hangarCard{display:flex;min-width:0;align-items:center;padding:5px 8px;white-space:nowrap}#hangarCard strong{font-size:16px;min-width:96px}#hangarCard small{display:none}#hangarCard button{font-size:14px}}
 @media(max-width:440px){#jetBtns button{padding:12px 8px;font-size:14px}}
+#airFire{position:fixed;bottom:calc(5% + 63px);right:3%;display:flex}
+#airFire button{background:#142e48;color:white;border:2px solid #86ddff;min-width:85px}
+#airFire #jetMissile{border-color:#ffb67e;background:#702e25;min-width:110px}
+#airFire button:active{background:#ffc859;color:#172233}
+#airFire small{color:#aaf4ff}
+#airScore{position:fixed;top:calc(3% + 46px);left:3%;padding:5px 10px;color:white;background:#122039db;border-radius:9px;font-size:13px}
+#airLock{position:fixed;transform:translate(-50%,-50%);width:32px;height:32px;border:2px dashed white;border-radius:50%;box-shadow:0 0 4px #192643;pointer-events:none}
+#airLock.locked{width:62px;height:62px;line-height:148px;text-align:center;white-space:nowrap;border:2px solid #afff58;color:#c8ff85;font:bold 12px/145px monospace;text-shadow:1px 1px 2px black,-1px -1px 2px black}
+@media(pointer:coarse){#airFire small{display:none}}
 </style>
 <svg id="sky" viewBox="0 0 1440 850" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -559,7 +568,7 @@ let tracking=-1
 function nearest(i){
  return wild.filter(a=>a.i===i&&a.until<=performance.now()).sort((a,b)=>dist(a)-dist(b))[0]
 }
-function track(i){if(i>=115){if(i>=215&&!s.pact)return menu('Beacon Island','<p>'+(!s.ticket?'Catch the original 115 to earn Jimmy’s boat ticket.':'Meet Jimmy at Atlantic Beach and accept Finn’s mission in Tidefall.')+'</p>')
+function track(i){if(i>=115){if(i>=215&&!s.pact)return menu('Beacon Island','<p>'+(!s.ticket?'Catch all 10 Earth and 5 space bosses to earn Jimmy’s boat ticket.':'Meet Jimmy at Atlantic Beach and accept Finn’s mission in Tidefall.')+'</p>')
  let a=(i>=215?islandWild:earthWild).find(v=>v.i===i);s.island=i>=215;s.space=false;s.car=-1;s.x=a.homeX;s.y=a.homeY+174;tracking=i;pin=null;engine?.street();save();explore();return}if((i>=60)!==!!s.space){if(!s.champ)return menu('Space locked','<p>Defeat Jimmy to open the portal in Cedar Heights.</p>');goGate(true)}pin=null;tracking=i;explore()}
 function compass(){
  let a=nearest(tracking),el=$('pointer')
@@ -575,7 +584,7 @@ function collection(city=s.island?2:0){
  let places=i>=215?['Spring','Summer','Autumn','Winter','Winter coast'][Math.floor((i-215)/10)]:city?districts[Math.floor((i-115)/10)].name:i>=60?zones[planetOf(i)]:[...new Set(earthWild.filter(a=>a.i===i).map(a=>inCity(a.x,a.y)?'City':'Forest'))].join(' / ')
  return btn('<div style="background:'+c+'66;border-radius:12px">'+artwork(i)+'</div>'+n+'<br><small>'+(owned?(evolved(i)?'★ '+dex[i][0]+'<br>':'Evolves next level<br>')+m+' · '+d:'Track · '+places)+'</small>',owned?'lead('+i+')':'track('+i+')').replace('<button','<button style="background:'+(s.lead===i?'#ffda57':owned?'#d7f8c5':'#fff9ed')+'"')
  })
- ui.innerHTML='<div class="panel modal book"><div class="row"><h2>Collection '+s.team.length+'/'+rosterSize+'</h2>'+btn('Original '+(s.team.length-cityCount()-isleCount())+'/115','collection(0)',city?'':'big')+btn('City '+cityCount()+'/100','collection(1)',city===1?'big':'')+btn('Island '+isleCount()+'/50','collection(2)',city===2?'big':'')+''+(engine?btn('3D viewer','inspect3D(s.lead)'):'')+btn('Back','explore()')+'</div><p>Level '+level()+' • '+s.caught+' catches<br>'+(city===2?(s.pact?'Tap a missing island Rizguy to travel to its habitat.':'Catch the original 115 and meet Finn on Beacon Island.') :city?'Tap a missing city Rizguy to travel near it. Each district has ten.':'Wild '+regularCount()+'/50 • Space '+spaceCount()+'/50 • Bosses '+bossCount()+'/15<br>Catch the original 115 for Jimmy’s ticket. Tap a teammate to lead or track a missing Rizguy.')+'</p><div class="grid">'+(city?'':bosses.map((b,j)=>bossCard(j)).join(''))+s.team.filter(i=>!isBoss(i)).map(i=>cards[i]).join('')+cards.filter((c,i)=>!s.team.includes(i)).join('')+'</div>'+'<div class="row">'+btn('Edit trainer','creator(true)','big')+btn('New game','resetGame()')+'</div>'+familyNotice+'</div>'+speaker()
+ ui.innerHTML='<div class="panel modal book"><div class="row"><h2>Collection '+s.team.length+'/'+rosterSize+'</h2>'+btn('Original '+(s.team.length-cityCount()-isleCount())+'/115','collection(0)',city?'':'big')+btn('City '+cityCount()+'/100','collection(1)',city===1?'big':'')+btn('Island '+isleCount()+'/50','collection(2)',city===2?'big':'')+''+(engine?btn('3D viewer','inspect3D(s.lead)'):'')+btn('Back','explore()')+'</div><p>Level '+level()+' • '+s.caught+' catches<br>'+(city===2?(s.pact?'Tap a missing island Rizguy to travel to its habitat.':'Catch all 10 Earth and 5 space bosses and meet Finn on Beacon Island.') :city?'Tap a missing city Rizguy to travel near it. Each district has ten.':'Wild '+regularCount()+'/50 • Space '+spaceCount()+'/50 • Bosses '+bossCount()+'/15<br>Catch all 10 Earth and 5 space bosses for Jimmy’s ticket. Tap a teammate to lead or track a missing Rizguy.')+'</p><div class="grid">'+(city?'':bosses.map((b,j)=>bossCard(j)).join(''))+s.team.filter(i=>!isBoss(i)).map(i=>cards[i]).join('')+cards.filter((c,i)=>!s.team.includes(i)).join('')+'</div>'+'<div class="row">'+btn('Edit trainer','creator(true)','big')+btn('New game','resetGame()')+'</div>'+familyNotice+'</div>'+speaker()
 }
 
 dex.forEach((d,i)=>{
@@ -653,7 +662,7 @@ const isleBosses=[
 const locals=['Finn','Nia','Bo','Jules','Emi','Leo','Mira','Sol','Ari','Kaiya'].map((name,j)=>({name,x:beacon.x+(j%2?1:-1)*(j<2?112:322),y:townZ-290-Math.floor(j/2)*167}))
 const giants=isleBosses.map(([name,move,power,x,y],j)=>({i:50+j,beacon:j,x:x*islandScale+beacon.x,y:y*islandScale+beacon.z,until:0}))
 const season=(x,y)=>y>beacon.z?(x<beacon.x?'Spring':'Summer'):(x<beacon.x?'Autumn':'Winter')
-const doneDex=()=>s.team.length>=115&&Array.from({length:115},(_,i)=>i).every(i=>s.team.includes(i))
+const caughtAllBosses=()=>bosses.every((_,j)=>s.team.includes(bossId(j)))
 const erupting=()=>s.fallen.length===7&&!s.savedIsland
 let movie=null
 function storyBox(name,line,label,action){
@@ -667,7 +676,7 @@ function sceneStart(kind){
 }
 function storyTick(t){
  if(!movie){
- if(!s.ticket&&doneDex()){tracking=-1;pin=null;sceneStart('ticket')}
+ if(!s.ticket&&caughtAllBosses()){tracking=-1;pin=null;sceneStart('ticket')}
  else if(s.island&&!s.pact)sceneStart('town')
  else if(s.island&&erupting()&&!s.summit){s.x=beacon.x;s.y=beacon.z+1670;sceneStart('climb')}
  else return false
@@ -677,7 +686,7 @@ function storyTick(t){
  draw(t,kind==='climb')
  if(u<1)return true
  movie=null
- if(kind==='ticket')storyBox('Jimmy • Boat ticket','You caught all 115 original Rizguys! Here’s your boat ticket. Meet me at the shore. Our ship leaves from Atlantic Beach.','Take the ticket','s.ticket=true;save();explore()')
+ if(kind==='ticket')storyBox('Jimmy • Boat ticket','You caught all 15 bosses on Earth and in space! Here’s your boat ticket. Meet me at the shore. Our ship leaves from Atlantic Beach.','Take the ticket','s.ticket=true;save();explore()')
  if(kind==='sail')islandTrip()
  if(kind==='town')storyBox('Finn • Tidefall','Will you be willing to stop the 7 bosses roaming the land? They’ve driven everyone indoors. There are only ten of us left.','I’ll help','s.pact=true;save();explore();laserShop(true)')
  if(kind==='climb'){s.summit=true;save();storyBox('Jimmy • The crater','Pyroclast is breaking through! I’ll send Spinner in beside you. Every time you attack, I’ll hit it too.','Fight together','islandFight(7)')}
@@ -1255,6 +1264,94 @@ function purchaseJet(i){
  if(state!=='jets'||!s.island||!s.pact||jetIndex!==i||!jets[i]||s.jets?.includes(i)||s.cash<jets[i][1])return
  s.cash-=jets[i][1];(s.jets??=[]).push(i);save();jetStore(i)
 }
+function airControls(){
+ let f=flight
+ Object.assign(f,{drones:[],shots:[],bursts:[],score:0,wave:0,spawn:0,reload:0,gunWait:0,side:1})
+ $('jetBtns').insertAdjacentHTML('beforeend','<div id="airFire"><button id="jetGun">Guns <small>Space</small></button><button id="jetMissile">Missile <small>M</small></button></div><div id="airScore">Target drones · 0</div><div id="airLock" hidden></div>')
+ for(let [el,k] of [[$('jetGun'),' '],[$('jetMissile'),'m']]){
+ el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);keys[k]=true;fireJet(k)}
+ el.onpointerup=el.onpointercancel=el.onlostpointercapture=()=>keys[k]=false
+ el.onclick=e=>{if(!e.detail)fireJet(k)}
+ }
+ airStep(f,0)
+}
+function fireJet(k){
+ let f=flight,m=k==='m'
+ if(state!=='flight'||f.mode!=='Cruise'||(m?f.reload:f.gunWait)>0)return
+ if(m){f.reload=2.4;f.side*=-1}else f.gunWait=.09
+ let dx=Math.sin(f.yaw),dy=-Math.cos(f.yaw)
+ for(let d of m?[f.side]:[-1,1]){
+ let offset=d*(m?46:23),lead=m?-10:49
+ f.shots.push({m,x:f.x+dx*lead-dy*offset*Math.cos(f.bank),y:f.y+dy*lead+dx*offset*Math.cos(f.bank),
+ h:f.h+lead*Math.sin(f.pitch)-offset*Math.sin(f.bank)-(m?9:0),dx,dy,dh:Math.sin(f.pitch),target:f.lock,ttl:m?1.55:.8})
+ }
+}
+function airStep(f,dt){
+ let active=f.mode==='Cruise',dx=Math.sin(f.yaw),dy=-Math.cos(f.yaw)
+ if(!active){f.shots=[];f.drones=[];f.bursts=[];f.lock=null}
+ else{
+ f.spawn-=dt
+ if(f.spawn<=0){
+ let side=[0,165,-135,75,-190][f.wave++%5],x=f.x+dx*1870-dy*side,y=f.y+dy*1870+dx*side
+ f.drones.push({x,y,h:Math.max(heightAt(x,y)+275,f.h+40),dx,dy,hp:6,v:jets[jetIndex][2]*.41})
+ f.spawn=1.65
+ }
+ f.lock=null
+ let best=Infinity
+ f.drones=f.drones.filter(a=>{
+ a.x+=a.dx*a.v*dt;a.y+=a.dy*a.v*dt;a.h=Math.max(a.h,heightAt(a.x,a.y)+210)
+ let x=a.x-f.x,y=a.y-f.y,z=a.h-f.h,range=x*dx+y*dy
+ if(range<40||range>2800||a.hp<=0)return false
+ let error=Math.hypot(x*dy-y*dx,z-range*Math.sin(f.pitch))
+ if(error<range*.19+65&&range<best){best=range;f.lock=a}
+ return true
+ })
+ f.gunWait=Math.max(0,f.gunWait-dt);f.reload=Math.max(0,f.reload-dt)
+ if(keys[' '])fireJet(' ')
+
+ f.bursts=f.bursts.filter(a=>(a.life-=dt)>0)
+ f.shots=f.shots.filter(p=>{
+ let step=(p.m?2520:3950)*dt,a=p.target
+ if(a&&a.hp>0){
+ let x=a.x-p.x,y=a.y-p.y,h=a.h-p.h,r=Math.hypot(x,y,h)
+ if(r<=step+48){
+ a.hp-=p.m?6:1
+ let kill=a.hp<=0
+ if(kill){f.score++;if(f.lock===a)f.lock=null}
+ f.bursts.push({x:a.x,y:a.y,h:a.h,kill,life:kill?.5:.13})
+ return false
+ }
+ p.dx=x/r;p.dy=y/r;p.dh=h/r
+ }
+ p.x+=step*p.dx;p.y+=step*p.dy;p.h+=step*p.dh
+ return (p.ttl-=dt)>0&&p.h>heightAt(p.x,p.y)
+ })
+ }
+ let caption='Target drones · '+f.score
+ if($('airScore').textContent!==caption)$('airScore').textContent=caption
+ $('jetGun').disabled=!active
+ let button=$('jetMissile'),label=f.reload>0?'Reload '+f.reload.toFixed(1)+'s':'Missile <small>M</small>'
+ button.disabled=!active||f.reload>0
+ if(button.innerHTML!==label)button.innerHTML=label
+ $('airLock').hidden=!active
+}
+function airAim(x,y){
+ let a=flight.lock,el=$('airLock')
+ el.style.left=x+'px';el.style.top=y+'px'
+ el.classList.toggle('locked',!!a)
+ el.textContent=a?'LOCK '+Math.max(0,a.hp)+'/6':''
+}
+function airFlat(f,z,w,h){
+ let dx=Math.sin(f.yaw),dy=Math.cos(f.yaw)
+ for(let p of [...f.drones,...f.shots,...f.bursts]){
+ let x=p.x-f.x,y=p.y-f.y,u=(x*dy+y*dx)*.105,v=(y*dy-x*dx)*.105
+ if(p.hp>0){oval(u,v,18,9,'#34273e');oval(u,v,9,8,'#ff5435')}
+ else if(p.life)oval(u,v,p.kill?24:10,12,'#ffb626')
+ else if(p.ttl)oval(u,v,p.m?5:2,9,p.m?'#ff652e':'#fff293')
+ if(p===f.lock)airAim(w/2+z*u,h*.45+z*v)
+ }
+ if(!f.lock)airAim(w/2,h*.45-z*150)
+}
 function launchJet(){
  if(state!=='jets'||!s.jets?.includes(jetIndex))return
  state='flight';keys={};flight={x:strip.x,y:strip.y+860,h:105,yaw:0,bank:0,pitch:0,v:0,mode:'Takeoff',time:0}
@@ -1264,6 +1361,7 @@ function launchJet(){
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[key]=true}
  b.onpointerup=b.onpointercancel=()=>keys[key]=false
  })
+ airControls()
 }
 function landJet(){
  if(state!=='flight'||flight.mode==='Landing')return
@@ -1294,6 +1392,7 @@ function flightStep(dt){
  let floor=Math.max(505,heightAt(f.x,f.y)+285,heightAt(f.x+Math.sin(f.yaw)*315,f.y-Math.cos(f.yaw)*315)+260)
  f.h=clamp(f.h+Math.sin(f.pitch)*f.v*dt,floor,1720)
  }
+ airStep(f,Math.min(dt,.1))
  let label=(keys.shift&&f.mode==='Cruise'?'Boost':f.mode)+' · '+Math.round(f.v*.09)+' km/h · '+Math.round(f.h/40)+' m'
  if($('jetStats').textContent!==label)$('jetStats').textContent=label
  jetRender(performance.now())
@@ -1303,7 +1402,7 @@ function jetRender(t){
  canvas.hidden=false;canvas.width=innerWidth;canvas.height=innerHeight
  let w=innerWidth,h=innerHeight,z=Math.min(w,h)/340
  ctx.setTransform(z,0,0,z,w/2,h*.45)
- if(flight){ctx.save();ctx.scale(.06,.06);ctx.rotate(-flight.yaw);ctx.translate(-flight.x,-flight.y);islandFlat(t);ctx.restore()}
+ if(flight){ctx.save();ctx.scale(.105,.105);ctx.rotate(-flight.yaw);ctx.translate(-flight.x,-flight.y);islandFlat(t);ctx.restore();airFlat(flight,z,w,h)}
  else rect(-w,-h,2*w,2*h,'#1c334b')
  ctx.fillStyle=jets[jetIndex][4];ctx.fill(new Path2D('M0 -97L19 -21L91 37L91 47L21 39L37 78L0 65L-37 78L-21 39L-91 47L-91 37L-19 -21Z'))
  oval(0,-25,10,25,jets[jetIndex][5])
@@ -2130,7 +2229,7 @@ function notice(msg){$('notice').textContent=msg;$('notice').hidden=false;notice
 function point(e){if(state==='map')target={x:e.clientX/view.z+view.left,y:e.clientY/view.z+view.top}}
 canvas.onpointerdown=e=>{if(!engine){if(scope){scope.x=e.clientX;scope.y=e.clientY;return}let q=view.locks?.find(p=>Math.hypot(p.x-e.clientX,p.y-e.clientY)<=p.r);if(!q||!shootLaser(q))aim(e)}};canvas.onpointermove=e=>{if(!engine&&e.buttons){if(scope){scope.x=e.clientX;scope.y=e.clientY}else aim(e)}}
 onkeydown=e=>{
-let k=e.key.toLowerCase();keys[k]=true;if(state==='orc'){if(k==='escape')endRaid(false,true);if(k===' '){e.preventDefault();raidShot()}return}if(state==='soccer'){if(k===' '){e.preventDefault();match.shot=.3}if(k==='escape')endMatch();return}if(k===' '&&state==='map'&&s.car>=0)e.preventDefault()
+let k=e.key.toLowerCase();keys[k]=true;if(state==='flight'&&(k===' '||k==='m')){e.preventDefault();if(!e.repeat)fireJet(k);return}if(state==='orc'){if(k==='escape')endRaid(false,true);if(k===' '){e.preventDefault();raidShot()}return}if(state==='soccer'){if(k===' '){e.preventDefault();match.shot=.3}if(k==='escape')endMatch();return}if(k===' '&&state==='map'&&s.car>=0)e.preventDefault()
 if(state==='fall'||movie||e.repeat)return
 if(state==='flight'){if(k==='escape')landJet();if(k.startsWith('arrow'))e.preventDefault();return}
 if(state==='jets'){if(k==='escape')explore();if(k==='arrowleft')jetStore((jetIndex+2)%3);if(k==='arrowright')jetStore((jetIndex+1)%3);return}
@@ -2595,6 +2694,7 @@ function leave(msg='',long=true){if(newForms.length)return reveal();
  save();run=false;explore();if(msg)notice(msg)
 }
 function initCity(){
+ if(s.island||s.pact||s.savedIsland)s.ticket=true
  if(s.island&&Math.abs(s.x-strip.x+398)<210&&Math.abs(s.y-strip.y)<165){s.x=jetShop.x;s.y=jetShop.y}
  if(s.island&&Math.abs(s.x-gunShopSpot.x)<145&&Math.abs(s.y-gunShopSpot.y)<96)s.y=gunShopSpot.y+179
  if(s.savedIsland&&s.island&&Math.abs(s.x-summerHouse.x)<364&&Math.abs(s.y-summerHouse.y)<148)s.y=summerHouse.y+190
@@ -4829,6 +4929,8 @@ function fighterModel(i){
  box(fin,0,14,-6,4,i===0?43:34,22,body).rotation.x=-.53
  box(fin,0,i===0?32:28,-15,5,7,22,trim)
  }
+ rod(g,[d*21,1,8],[d*21,1,52],2.8,carbon)
+ rod(g,[d*45,-7,-56],[d*45,-7,1],5,ivory);rod(g,[d*45,-7,1],[d*45,-7,15],5,rust,.04)
  rod(g,[d*9,11,-48],[d*9,11,2],1.7,trim)
  })
  for(let [x,z] of [[0,49],[-18,-45],[18,-45]]){
@@ -4861,10 +4963,53 @@ function airStrip(sc){
  return air
 }
 let showroom,jetModels,flyer
+let airFX
+function airDraw(sc,f){
+ if(!airFX){
+ airFX=group(sc)
+ let glow=c=>new T.MeshBasicMaterial({color:c,fog:false})
+ let hot=glow('#ff5525'),light=glow('#fff9a1'),trail=glow('#ffac46')
+ airFX.userData={
+ drone:()=>cached('rangeDrone',g=>{
+ box(g,0,0,0,190,15,32,navy)
+ bothSides(d=>{
+ ball(g,d*88,0,0,21,25,35,rust)
+ box(g,d*88,0,31,29,10,7,ivory)
+ box(g,d*66,15,0,8,36,22,rust).rotation.z=-d*.45
+ })
+ ball(g,0,0,0,47,39,38,rust)
+ ring(g,0,0,25,32,ivory)
+ ball(g,0,0,36,17,17,9,gold)
+ }),
+ bullet:()=>{let g=group();box(g,0,0,0,6,6,96,light);return g},
+ rocket:()=>{let g=group();box(g,0,0,0,14,14,63,ivory);box(g,0,0,30,15,15,15,hot);box(g,0,0,-24,34,5,15,navy);rod(g,[0,0,-32],[0,0,-180],10,trail,.01);return g},
+ boom:()=>{let g=group();low(g,0,0,0,47,47,47,light)
+ for(let j=0;j<8;j++)low(g,Math.cos(j*.785)*61,Math.sin(j*.785)*61,j%2*35,22,22,22,j%2?hot:trail)
+ return g}
+ }
+ }
+ airFX.visible=true
+ for(let o of airFX.children)o.visible=false
+ function show(type,p){
+ let o=airFX.children.find(q=>!q.visible&&q.name===type)
+ if(!o){o=airFX.userData[type]();o.name=type;airFX.add(o)}
+ o.visible=true;o.position.set(p.x,p.h,p.y);return o
+ }
+ for(let a of f.drones)if(a.hp>0)show('drone',a).rotation.y=Math.atan2(-a.dx,-a.dy)
+ for(let p of f.shots)show(p.m?'rocket':'bullet',p).lookAt(p.x+p.dx,p.h+p.dh,p.y+p.dy)
+ for(let p of f.bursts){
+ let o=show('boom',p),u=p.life/(p.kill?.5:.13)
+ o.scale.setScalar((p.kill?1.6:.52)*Math.sin(pi*u+.12));o.rotation.z=u*2
+ }
+ let a=f.lock||{x:f.x+Math.sin(f.yaw)*1480,y:f.y-Math.cos(f.yaw)*1480,h:f.h+Math.sin(f.pitch)*1480}
+ let v=new V(a.x,a.h,a.y).project(camera3)
+ airAim((1+v.x)*innerWidth/2,(1-v.y)*innerHeight/2)
+}
 function jetView(t,f,i){
  canvas.hidden=true
  if(!f){
  if(flyer)flyer.visible=false
+ if(airFX)airFX.visible=false
  if(!showroom){
  showroom=scene('#1a2d45',1370)
  let g=group()
@@ -4908,7 +5053,8 @@ function jetView(t,f,i){
  flyer.visible=true;flyer.position.set(f.x,f.h,f.y);flyer.rotation.set(-f.pitch,pi-f.yaw,-f.bank,'YXZ')
  flyer.children[1].visible=flyer.children[2].visible=!!keys.shift&&f.mode==='Cruise'
  let distance=innerHeight>innerWidth?Math.min(945,352*innerHeight/innerWidth):365
- orbit(sc,f.x,f.h+27,f.y,f.yaw,.29+clamp((f.h-200)/4000,0,.21),distance)
+ orbit(sc,f.x,f.h+27,f.y,f.yaw,.235-f.pitch*.82,distance)
+ airDraw(sc,f)
  sunlight(sc,f.x,f.y);render()
 }
 function buildIsland(){
@@ -5301,6 +5447,7 @@ function orcFrame(m){
 }
 function islandFrame(t,moving){
  if(flyer)flyer.visible=false
+ if(airFX)airFX.visible=false
  if(!islandScene)buildIsland()
  islandScene.userData.pitch.visible=dist(turf)<2450
  islandScene.userData.terrain();islandScene.userData.meadow()
