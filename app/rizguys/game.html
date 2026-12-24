@@ -3403,6 +3403,134 @@ if(j>=10){
  if(j!==1||e){low(g,0,30,16,11,14,6,gold);low(g,0,30,20,8,11,5,glow)}
  if(e){ring(g,0,55,-18,33,glow);low(g,0,69,20,4,7,4,glow)}
 }
+// Smooth skull profiles with denser sampling across the eyes, nose and mouth.
+const headShapes=[]
+function faceSurface(f){
+ if(headShapes[f])return headShapes[f]
+ let jaw=[.89,1,.81][f],w=[1,.96,1.04][f]
+ let rows=[[65.35,.14,.1,6],[65.8,2.85,2.42,5.96],[66.8,5.1*jaw,4.36,4.83],[68.5,7.35*jaw,6.88,2.49],[70.6,8.7*jaw,8.41,1.19],[73.6,9.74*w,9.79,.43],[75.65,10*w,10.24,.02],[78.6,10.39*w,10.36,0],[81.4,10.48*w,10.22,-.16],[85,9.34,9.31,-.2],[88,6.5,6.78,0],[90,.12,.11,0]]
+ let pos=[],uv=[],tri=[],cols=96,ny=77
+ for(let j=0;j<=ny;j++){
+ let y=65.35+(90-65.35)*j/ny,i=0
+ while(i<rows.length-2&&rows[i+1][0]<y)i++
+ let A=rows[Math.max(0,i-1)],B=rows[i],C=rows[i+1],D=rows[Math.min(rows.length-1,i+2)],dy=C[0]-B[0],t=(y-B[0])/dy
+ function shape(k){
+ let m=(C[k]-A[k])*dy/(C[0]-A[0]),n=(D[k]-B[k])*dy/(D[0]-B[0])
+ return B[k]+t*(m+t*(3*(C[k]-B[k])-2*m-n+t*(2*(B[k]-C[k])+m+n)))
+ }
+ let rx=shape(1),rz=shape(2),center=shape(3)
+ for(let k=0;k<=cols;k++){
+ let u=k/cols*2-1,angle=Math.sign(u)*Math.PI*(.52*Math.abs(u)+.48*u*u)
+ let x=rx*Math.sin(angle),z=center+rz*Math.cos(angle),a=Math.abs(x)
+ if(Math.abs(angle)<1.55){
+ let mound=(cx,cy,sx,sy)=>Math.exp(-(((a-cx)/sx)**2+((y-cy)/sy)**2))
+ let relief=.55*mound(4,78.1,3.5,1.04)-.63*mound(4.04,75.72,3,1.55)
+ relief+=.57*mound(4.04,75.55,1.76,1.06)+.37*mound(5.2,73.36,3.28,2.16)
+ relief+=1.08*mound(0,74.85,1.05,2.6)+[1.55,1.86,1.31][f]*mound(0,72.85,1.14,.93)
+ relief+=.74*mound(1.13,72.55,.68,.58)-.23*mound(0,71.6,.46,.45)
+ relief+=.52*mound(0,70.1,2.8,1.36)+.31*mound(.7,70.5,1.35,.33)+.49*mound(0,69.72,1.79,.42)
+ relief+=.43*mound(0,67.35,2.18,.85)-.16*mound(2.6,70.56,.52,.66)
+ z+=relief*clamp((1.55-Math.abs(angle))*3,0,1)
+ }
+ pos.push(x,y,z)
+ uv.push(.5+(Math.abs(angle)<1.55?x:Math.sign(angle)*11.97)/24,(y-65)/26)
+ if(k<cols&&j<ny){let n=j*(cols+1)+k;tri.push(n,n+1,n+cols+1,n+1,n+cols+2,n+cols+1)}
+ }
+ }
+ let geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ geo.setIndex(tri);geo.computeVertexNormals()
+ // Soften the transition from cheek plane to jaw without flattening the profile.
+ let normals=geo.attributes.normal,n=new V(),baseNormal=new V(),blink=[]
+ for(let j=0;j<pos.length;j+=3){
+ let x=pos[j],y=pos[j+1],z=pos[j+2]
+ n.fromBufferAttribute(normals,j/3)
+ baseNormal.set(x/11,(y-77)/15,Math.max(0,z)/11).normalize()
+ if(z>0)n.lerp(baseNormal,clamp(z/5,0,1)*(.34+.22*clamp((Math.abs(x)-2)/3,0,1))).normalize()
+ normals.setXYZ(j/3,n.x,n.y,n.z)
+ let distance=y-75.56,mask=z>5?clamp((3.22-Math.abs(Math.abs(x)-4.04))/.91,0,1):0
+ let close=mask*clamp((2.38-Math.abs(distance))/.99,0,1)
+ blink.push(0,-close*(distance*.96+.11),0)
+ }
+ geo.morphTargetsRelative=true
+ geo.morphAttributes.position=[new T.Float32BufferAttribute(blink,3)]
+ headShapes[f]=geo;return geo
+}
+function portraitSkin(v){
+ const skin=looks.skin[v.skin],iris=looks.eyes[v.eyes],f=v.face
+ let canvas=document.createElement('canvas');canvas.width=480;canvas.height=520
+ let p=canvas.getContext('2d');p.scale(20,20);p.translate(12,91);p.scale(1,-1)
+ p.fillStyle=skin;p.fillRect(-12,65,24,26)
+ function wash(x,y,w,h,color){
+ p.save();p.translate(x,y);p.scale(w,h)
+ let g=p.createRadialGradient(0,0,0,0,0,1)
+ g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00')
+ p.fillStyle=g;p.fillRect(-1,-1,2,2);p.restore()
+ }
+ function paint(path,c,l=0){
+ let outline=new Path2D(path)
+ if(l){p.strokeStyle=c;p.lineWidth=l;p.stroke(outline)}
+ else{p.fillStyle=c;p.fill(outline)}
+ }
+ function dot(x,y,w,h,c){
+ p.fillStyle=c;p.beginPath();p.ellipse(x,y,w,h,0,0,Math.PI*2);p.fill()
+ }
+ p.lineCap='round'
+ wash(0,80,7,4,'#ffedce24');wash(0,67.4,3,1.3,'#ffccaa22')
+ wash(0,68.9,2.4,.57,'#49182748');wash(0,72.79,2.4,1.3,'#ae42312b')
+ wash(0,72.25,2.15,.54,'#60232954');wash(0,73.2,.68,.63,'#fff1d857')
+ wash(0,74.9,.49,1.8,'#ffedda29')
+ for(let d of [-1,1]){
+ p.save();p.scale(d,1)
+ wash(8,70,4.6,6,'#52202b33')
+ wash(5.44,73.12,3.7,2.15,'#dc4f493b');wash(5.1,73.76,2.4,.62,'#ffe4cc23')
+ wash(4.1,76.1,3.85,2.42,'#57203466');wash(3.7,74.5,2.42,.8,'#78332833')
+ wash(1.05,73.72,.7,1.65,'#74282932')
+ paint('M.54 72.34 Q1.02 72.84 1.42 72.39 Q1.04 72.51 .54 72.34','#48191acc')
+ paint('M1.52 72.29 Q1.85 72.64 1.45 73.02','#65322470',.075)
+ paint('M.33 71.9 Q.41 71.35 .58 70.89','#ffe0ba21',.09)
+ for(let j=0;j<15;j++){
+ let x=1.5+Math.abs(Math.sin(9*j+f+d))*5.1,y=73.1+.49*Math.sin(j*3.7+d)
+ dot(x,y,.04+.04*(j%2),.06,'#662d2026')
+ }
+ p.translate(4.04,75.56);p.scale(1,[1,.87,1.12][f])
+ let rim='M-2.13 -.17 Q-.64 1.82 2.25 .28 Q.1 -1.52 -2.13 -.17Z'
+ paint('M-2.2 -.14 Q-.95 2.42 2.03 .85','#47132565',.11)
+ paint('M-1.84 -.42 Q.25 -1.49 2.17 .12','#732c334f',.16)
+ p.save();p.clip(new Path2D(rim))
+ let white=p.createLinearGradient(0,-.72,0,1.07)
+ white.addColorStop(0,'#fff5e7');white.addColorStop(.53,'#fffaf1');white.addColorStop(1,'#877778')
+ p.fillStyle=white;p.fillRect(-3,-2,6,4)
+ let radial=p.createRadialGradient(-.07,0,.22,-.07,0,1.03)
+ radial.addColorStop(0,'#191825');radial.addColorStop(.45,iris);radial.addColorStop(.74,iris);radial.addColorStop(.92,'#20212c');radial.addColorStop(1,'#271929')
+ dot(-.07,.02,1.03,1.03,radial)
+ for(let i=0;i<27;i++){let a=i*2.4;dot(-.07+.73*Math.cos(a),.73*Math.sin(a),.04,.087,'#ffedbc40')}
+ dot(-.07,.075,.49,.63,'#14121a')
+ wash(0,.89,2.6,.96,'#151022aa')
+ dot(-.07-d*.31,.35,.21,.195,'#ffffff');dot(d*.36,-.38,.081,.085,'#fff9d6')
+ p.restore()
+ paint('M-2.16 -.17 Q-.58 1.92 2.47 .29 L2.14 .13 Q-.52 1.57 -2.16 -.17','#271923')
+ paint('M-1.27 -.54 Q.09 -.94 1.46 -.24','#ffe5bf94',.11)
+ p.restore()
+ p.save();p.scale(d,1)
+ let brow=['#311d1b','#592f23','#88542f','#78311d','#36304a','#736462'][v.hair]
+ p.translate(0,[0,-.16,.19][f])
+ paint('M1.57 77.68 Q1.51 78.12 1.91 78.21 C3.85 78.51 5.47 79.5 7.19 77.98 C5.44 78.78 4.01 77.92 1.57 77.68',brow)
+ for(let j=0;j<15;j++){
+ let x=1.64+.29*j,y=77.68+.58*Math.sin(j*.155)
+ paint('M'+x+' '+y+'q.14 .33 .42 .49',brow+'ae',.089)
+ }
+ p.restore()
+ }
+ let lip=v.skin>3?'#7c3f43':'#c7675a'
+ paint('M-2.78 70.55 Q-1.9 70.36 -.66 70.75 L0 70.6 L.66 70.75 Q1.88 70.38 2.78 70.55 Q0 69.65 -2.78 70.55',lip+'ce')
+ paint('M-2.66 70.51 Q0 68.36 2.66 70.51 Q0 69.75 -2.66 70.51',lip+'a6')
+ paint('M-2.72 70.59 Q-1.66 70.12 0 70.18 Q1.72 70.12 2.72 70.59','#561e26',.125)
+ wash(0,69.85,1.16,.21,'#ffd7b17a')
+ for(let d of [-1,1])wash(2.59*d,70.49,.39,.33,'#7e303676')
+ let tex=texture(canvas);tex.anisotropy=2
+ return new T.MeshLambertMaterial({map:tex})
+}
 function trainer(style=s?.avatar||defaults){
  let body=group(),limbs=[],v={...defaults,...style},skin=looks.skin[v.skin],hair=looks.hair[v.hair],eye=looks.eyes[v.eyes],cloth=v.jimmy?'#738799':looks.dye[v.dye],cream='#fdf4dc',ink='#162034',sleeve=v.fit===1?cream:cloth
  const shade=(c,k)=>'#'+new T.Color(c).multiplyScalar(k).getHexString()
@@ -3442,29 +3570,13 @@ function trainer(style=s?.avatar||defaults){
  ball(g,0,52,-10,11,14,6,ink);box(g,0,51,-11,19,21,7,ink)
  ball(g,0,48,-15,9.5,7,3,'#384058');box(g,0,51,-17,16,1,1,gold)
  box(g,0,59,-15,10,4,1,dark);box(g,0,59,-15.6,4,1.5,1,cream)
- let jaw=[.86,.95,.81][v.face],w=[1,.96,1.06][v.face]
- profile([[65.4,0,1,6],[65.9,3,.95,5],[67.6,7*jaw,1,3],[70,9.2*jaw,1.06,1],[74,10*w,1.02,.4],[79,10.5*w,1],[84,10,.98],[88,7],[90,0]],skin)
- ball(g,0,73.15,10.37,.95,.86,1.04,shade(skin,.91))
- let lip=shade('#aa544d',v.skin>3?.38:.79)
+ let w=[1,.96,1.04][v.face]
  bothSides(d=>{
- ball(g,10.25*d,74,0,1.77,2.9,1.65,skin);ball(g,10.9*d,74,.96,.82,1.85,.78,tan)
- let x=d*4.25,z=9.56+(w-1)*1.1
- let q=group(g,x,75.5,z);q.rotation.y=d*.41
- let h=[1.83,1.51,2.08][v.face]
- ball(q,0,0,0,2.29,h,.71,'#fffbeb')
- ball(q,-d*.18,.05,.59,1.34,h*.94,.33,'#211831')
- ball(q,-d*.18,-.05,.79,1.13,h*.83,.29,eye)
- ball(q,-d*.18,.17,1,.74,h*.62,.17,'#131523')
- ball(q,-d*.6,.82,1.2,.38,.38,.18,'#ffffff')
- ball(q,d*.23,-.75,1.05,.17,.17,.12,'#ffffff')
- for(let k=-2;k<2;k++){
- let line=j=>[j*1.13,h*(1-j*j*.23)+d*j*.12,.52-.04*j*j]
- rod(q,line(k),line(k+1),.22,'#261b27')
- }
- rod(q,[-d*2,3,.26],[d*.8,3.5+v.face*.19,.42],.48,brow,.86)
- rod(q,[d*.8,3.5+v.face*.19,.42],[d*2.46,2.99,.22],.39,brow,.3)
- rod(g,[0,70.32,10.11],[d*1.6,70.43,9.96],.21,lip)
- rod(g,[d*1.6,70.43,9.96],[d*2.43,70.98,9.79],.2,lip,.49)
+ let ear=group(g,d*9.93*w,74.3,0);ear.rotation.z=-d*.18
+ ball(ear,0,0,0,1.64,2.83,1.32,skin)
+ ball(ear,d*.23,.22,.93,.99,1.91,.42,tan)
+ ball(ear,-d*.24,-.18,1.21,.59,1.21,.21,skin)
+ let q=group(g,d*4.13,75.56,9.55);q.rotation.y=d*.36
  if(v.gear===1){let r=ring(q,0,0,1.64,3.06,ink);r.scale.y*=.9;rod(g,[d*7.7,76,9],[d*11,76,0],.34,ink)}
  if(v.gear===3){ball(g,d*11.7,75,0,3,5,4,ink);ball(g,d*13.55,75,0,1.8,3.6,3.2,cloth);rod(g,[d*12,76,0],[d*11,87,0],1,ink)}
  })
@@ -3505,6 +3617,14 @@ function trainer(style=s?.avatar||defaults){
  ball(g,0,47,6,10,6,3,coat)
  }
  let torso=bake(g)
+ let faceMesh=new T.Mesh(faceSurface(v.face),portraitSkin(v))
+ torso.add(faceMesh)
+ let delay=(v.jimmy?1380:v.cut*283+v.skin*131+v.eyes*51)
+ faceMesh.onBeforeRender=()=>{
+ let moment=(performance.now()+delay)%4350
+ faceMesh.morphTargetInfluences[0]=clamp(1-Math.abs(moment-3180)/98,0,1)
+ }
+ torso.geometry.addEventListener('dispose',()=>{faceMesh.material.map.dispose();faceMesh.material.dispose()})
  g.traverse(o=>{if(o.isMesh&&(o.geometry.type==='TubeGeometry'||o.geometry.type==='LatheGeometry'))o.geometry.dispose()})
  body.add(torso)
  bothSides(d=>{
@@ -5649,7 +5769,7 @@ function studio(){
  p.drawImage(backdrop,0,0,w,rect.height)
  atelier.background?.dispose?.();atelier.background=texture(c)
  }
- let zoom=closeUp?54:144,range=zoom/Math.min(rect.height/h,rect.width/h/.84)
+ let zoom=closeUp?51:144,range=zoom/Math.min(rect.height/h,rect.width/h/.84)
  camera3.setViewOffset(w,h,(w-rect.width)/2,(h-rect.height)/2,w,h)
  camera3.position.set(0,closeUp?78:57,range);camera3.lookAt(0,closeUp?75:48,0)
  renderer.render(atelier,camera3);camera3.clearViewOffset()
@@ -5660,7 +5780,7 @@ function dress(){
  let fresh=trainer(s.avatar)
  human.children[0].geometry.dispose()
  for(let child of [...human.children])if(child!==human.children.at(-1))human.remove(child)
- let shadow=human.children[0];human.remove(shadow);human.add(...fresh.children);human.add(shadow);human.userData.step=fresh.userData.step
+ let shadow=human.children[0];human.remove(shadow);human.add(...fresh.children);human.add(shadow);Object.assign(human.userData,fresh.userData)
  }
 }
 
