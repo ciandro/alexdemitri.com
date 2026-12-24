@@ -285,6 +285,12 @@ button,.panel{border-radius:10px;border-width:2px;box-shadow:0 3px 0 #101929,0 7
 .gearGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px}
 .gearGrid button{display:grid;align-items:end;justify-items:center;gap:4px;border-top:3px solid var(--beam);background:linear-gradient(#204665,#102745)}
 .gearGrid svg{width:100%;max-width:140px}.gearGrid b{color:var(--beam)}.gearGrid button:hover b{color:inherit}
+#aimBar{position:fixed;right:3%;bottom:calc(24% + 92px);display:flex;flex-direction:column;gap:10px}
+#aimBar[hidden],#fireGun[hidden],#ui.scoped>:is(.hud,.foot,.objective,#pointer,#enter,#laserGear,#route){display:none}
+#aimMode,#fireGun{font-size:16px;background:#102747ec;color:white;border:2px solid #adf4ff;padding:11px 19px;border-radius:30px}
+.scoped #aimBar{bottom:9%;right:6%;align-items:center}
+#fireGun{width:84px;height:84px;border-radius:50%}#fireGun.locked{background:#7bfac8;color:#092d39}
+@media(max-height:500px){#aimBar{bottom:26%;right:calc(4% + 106px)}}
 </style>
 <svg id="sky" viewBox="0 0 1440 850" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -734,6 +740,57 @@ function inBeam(a){
  let [,,,price,r=6,b=12,region=s.laser]=islandLasers[s.laser]
  return dist(a)<=40*(Math.floor((a.i-215)/10)===region?b:r)
 }
+let scope=null,shotTarget=null,muzzle=null
+function canCarry(){
+ return state==='map'&&laserReady()&&!inPool(s.x,s.y)
+}
+function aimHUD(){
+ if(!laserReady())return ''
+ return '<div id="aimBar"><button id="aimMode" onclick="toggleScope()">Aim</button><button id="fireGun" hidden onclick="fireScope()">Fire</button></div>'
+}
+function toggleScope(){
+ if(!canCarry())return
+ if(scope){scope=null;explore();return}
+ keys={};target=null;resetMotion()
+ let pick=(view.clicks||view.locks||[]).filter(q=>inBeam(q.a)).sort((a,b)=>(a.a.i===tracking?-1:b.a.i===tracking?1:dist(a.a)-dist(b.a)))[0]
+ scope={yaw:engine?.angle()||0,tilt:.18,lock:null,x:pick?.x??innerWidth/2,y:pick?.y??innerHeight/2}
+ if(engine&&pick)alignScope(pick.a)
+ ui.classList.add('scoped');$('aimMode').textContent='Exit aim';$('fireGun').hidden=false
+ draw(performance.now(),false)
+}
+function alignScope(a){
+ let d=dist(a),off=Math.min(innerWidth<innerHeight?44:62,d*.78)
+ scope.yaw=Math.atan2(a.x-s.x,s.y-a.y)-Math.asin(off/Math.max(d,1))
+ scope.tilt=Math.atan2(heightAt(s.x,s.y)+97-heightAt(a.x,a.y)-44,Math.sqrt(Math.max(0,d*d-off*off))+175)
+}
+function reticle(){
+ if(!scope||!$('fireGun'))return
+ let x=engine?innerWidth/2:scope.x,y=engine?innerHeight/2:scope.y
+ let q=(view.clicks||view.locks||[]).filter(v=>inBeam(v.a)&&Math.hypot(v.x-x,v.y-y)<Math.max(32,v.r+9)).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]
+ scope.lock=q
+ let c=q?'#77ffb7':'#ffffff',label=q?base(q.a.i)[0]+' · '+Math.ceil(dist(q.a)/40)+' m':'Drag to aim'
+ $('fireGun').classList.toggle('locked',!!q)
+ ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.translate(x,y)
+ ctx.shadowColor='#041528';ctx.shadowBlur=4;ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=2.6
+ ctx.beginPath();ctx.arc(0,0,17,0,Math.PI*2);ctx.stroke()
+ for(let j=0;j<4;j++){ctx.fillRect(-1.5,12,3,15);ctx.rotate(Math.PI/2)}
+ ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill()
+ ctx.font='bold 14px Segoe UI';ctx.textAlign='center'
+ let w=ctx.measureText(label).width+24
+ rect(-w/2,-82,w,26,'#10243ee8',10);ctx.fillStyle=c;ctx.fillText(label,0,-64);ctx.restore()
+}
+function fireScope(){
+ if(!scope||!canCarry())return
+ if(scope.lock)return shootLaser(scope.lock)
+ beamFlash(engine?innerWidth/2:scope.x,engine?innerHeight/2:scope.y,12,false)
+}
+function beamFlash(x,y,r,hit){
+ let from=muzzle||{x:innerWidth*.55,y:innerHeight*.55}
+ let dx=x-from.x,dy=y-from.y,c=islandLasers[s.laser][2]
+ let fx=document.createElement('div');fx.className='laserFX';fx.style.setProperty('--beam',c)
+ fx.innerHTML='<div class="laserRay" style="left:'+from.x+'px;top:'+from.y+'px;width:'+Math.hypot(dx,dy)+'px;transform:rotate('+Math.atan2(dy,dx)+'rad)"><i></i></div>'+(hit?'<div class="laserLock" style="left:'+x+'px;top:'+y+'px;width:'+Math.max(65,r*2.6)+'px"></div>':'')
+ ui.append(fx);if(!hit)setTimeout(()=>fx.remove(),650)
+}
 function laserHUD(){
  if(!s.island||!s.pact)return ''
  return '<button id="laserGear" onclick="laserShop()">'+lensArt(s.laser??0)+'<span>'+(islandLasers[s.laser]?.[0]||'Pick laser')+'</span></button>'
@@ -748,9 +805,12 @@ function shootLaser(q){
  let {a,x,y,r}=q
  if(state!=='map'||!laserReady()||!islandWild.includes(a)||a.until>performance.now())return false
  if(!inBeam(a)){notice('Move closer or equip '+islandLasers[Math.floor((a.i-215)/10)][0]);return true}
- state='beaming';keys={};target=null;resetMotion()
- let c=islandLasers[s.laser][2],dx=x-innerWidth*.78,dy=y-innerHeight*.88,len=Math.hypot(dx,dy),angle=Math.atan2(dy,dx)
- ui.innerHTML='<div class="laserFX" style="--beam:'+c+'"><div class="laserRay" style="width:'+len+'px;transform:rotate('+angle+'rad)"><i></i><div style="transform:scaleY('+(dx<0?-1:1)+')">'+lensArt(s.laser)+'</div></div><div class="laserLock" style="left:'+x+'px;top:'+y+'px;width:'+Math.max(65,r*2.6)+'px"></div></div>'
+ shotTarget=a;keys={};target=null;resetMotion()
+ draw(performance.now(),false)
+ let current=(view.clicks||view.locks||[]).find(v=>v.a===a)
+ if(current){x=current.x;y=current.y;r=current.r}
+ state='beaming';scope=null;shotTarget=null;ui.innerHTML='';ui.className=''
+ beamFlash(x,y,r,true)
  setTimeout(()=>{
  if(state!=='beaming')return
  enemy=a;opponent=base(a.i);cpu=boss=giant=championship=false;hp=life(s.lead)
@@ -1011,6 +1071,7 @@ function islandPrompt(){
  if(id===near)return
  near=id;$('enter')?.remove()
  if($('laserGear'))$('laserGear').hidden=id===61
+ if($('aimBar'))$('aimBar').hidden=id===61
  if(id===61){ui.insertAdjacentHTML('beforeend',btn('Back upstairs','islandAction()').replace('<button','<button id="enter" style="left:3%;bottom:32%;font-size:12px"'));return}
  if(id>=0)ui.insertAdjacentHTML('beforeend',btn('F • '+(id===63?'Gun Shop':id===62?'Soccer vs Jimmy':id===60?'Enter Summer Mansion':a?'Battle '+isleBosses[a.beacon][0]:v.name),'islandAction()','big').replace('<button','<button id="enter"'))
 }
@@ -1782,24 +1843,27 @@ if(inBeam(a)){let q={a,x:(x-left)*z,y:(y-36-top)*z,r:42*z};(view.locks??=[]).pus
 if(a.i===tracking){oval(x,y-77,9,9,"#ffce36",3)}else if(dist(a)<112){ctx.fillStyle=ink;ctx.font='bold 16px Segoe UI';ctx.textAlign='center';ctx.fillText(dex[i][0],x,y-78)}}
 if(movie?.kind==='ticket'){hero(s.x+62,s.y-300+270*movie.u,t,true)}
 if(!s.space&&!s.island&&s.ticket&&s.y>6100){let x=-1380+(movie?.kind==='sail'?movie.u*500:0);rect(x-230,6890,460,114,'#14284b',36);rect(x-200,6872,400,70,'#ffffff',18);for(let n=-4;n<=4;n++)rect(x+n*38,6890,20,20,'#3d93ac',5);hero(-1450,6770,t,false)}
-if(s.car>=0){ctx.save();ctx.translate(s.x,s.y);ctx.scale(facing,1);ctx.drawImage(autos[s.car],-62,-55,124,62);ctx.restore()}else hero(s.x,s.y,t,moving);if(tracking>=0)compass()
+if(s.car>=0){ctx.save();ctx.translate(s.x,s.y);ctx.scale(facing,1);ctx.drawImage(autos[s.car],-62,-55,124,62);ctx.restore()}else hero(s.x,s.y,t,moving);if(canCarry()){let c=islandLasers[s.laser][2];rect(s.x+11,s.y-48,48,16,c,6);rect(s.x+12,s.y-38,10,16,ink,3);muzzle={x:(s.x+59-left)*z,y:(s.y-40-top)*z};reticle()}if(tracking>=0)compass()
 }
 function level(){return 1+Math.floor(progress()/2)}
-function explore(){resetMotion();if(s.champ&&!s.rift)return openRift()
+function explore(){scope=null;shotTarget=null;muzzle=null;resetMotion();if(s.champ&&!s.rift)return openRift()
 wild=s.island?islandWild:s.space?spaceWild:earthWild;near=-1;roomID=-1;
 ui.className='';initCity();run=false;state='map';sky.hidden=true;canvas.hidden=false;target=null;keys={};cool=performance.now()+1100
 ui.innerHTML='<div class="hud"><div class="panel">'+form(s.lead)[0]+' &nbsp; • &nbsp; Lv. '+level()+'<div class="bar"><div style="width:'+progress()%2*50+'%"></div></div>'+ (100-progress()%2*50)+' XP to level up</div><div class="row">'+(s.island?btn('Bosses • '+s.fallen.length+'/7','atlas()'):btn('Missions '+(ready()||''),'book()'))+(s.island?btn('Tidefall','islandTrip()'):btn('League • '+s.beaten.length+'/15','league()'))+(s.island?btn('Sail home','beachTrip()'):s.space?btn('Portal','goGate()'):btn('City Shop •'+wallet(),'garage()'))+btn('Collection '+s.team.length+'/'+rosterSize,'collection()')+'</div>'+'</div><div id="notice" hidden class="panel"></div><div class="foot"><div id="district" class="panel"></div><div class="panel tips">'+(s.car>=0?'WASD · Space to brake':'WASD · Drag to orbit')+'</div>'+btn('Map','atlas()')+(engine?btn('3D View','inspect3D(s.lead)'):'')+btn(sound?'♫ On':'♫ Off','toggleSound();explore()')+btn('↶ Q','camera(-1)')+btn('View M','camera(0)')+btn('E ↷','camera(1)')+''+(s.car>=0?btn('Park '+cars[s.car][0],'s.car=-1;save();explore()'):btn('Run &nbsp; ○',"toggleRun(this)"))+'</div>'
-ui.insertAdjacentHTML('beforeend',laserHUD()+missionHUD());if(pin)ui.insertAdjacentHTML('beforeend',btn('Directions','pin=null;explore()').replace('<button','<button id="route"'));if(tracking>=0)ui.insertAdjacentHTML('beforeend',btn('Tracking','tracking=-1;explore()').replace('<button','<button id="pointer"'))
+ui.insertAdjacentHTML('beforeend',laserHUD()+aimHUD()+missionHUD());if(pin)ui.insertAdjacentHTML('beforeend',btn('Directions','pin=null;explore()').replace('<button','<button id="route"'));if(tracking>=0)ui.insertAdjacentHTML('beforeend',btn('Tracking','tracking=-1;explore()').replace('<button','<button id="pointer"'))
 draw(performance.now(),false)
 }
 let run=false
 function toggleRun(el){run=!run;el.innerHTML=run?'Run &nbsp; ●':'Run &nbsp; ○'}
 function notice(msg){$('notice').textContent=msg;$('notice').hidden=false;noticeUntil=performance.now()+3000}
 function point(e){if(state==='map')target={x:e.clientX/view.z+view.left,y:e.clientY/view.z+view.top}}
-canvas.onpointerdown=e=>{if(!engine){let q=view.locks?.find(p=>Math.hypot(p.x-e.clientX,p.y-e.clientY)<=p.r);if(!q||!shootLaser(q))aim(e)}};canvas.onpointermove=e=>{if(!engine&&e.buttons)aim(e)}
+canvas.onpointerdown=e=>{if(!engine){if(scope){scope.x=e.clientX;scope.y=e.clientY;return}let q=view.locks?.find(p=>Math.hypot(p.x-e.clientX,p.y-e.clientY)<=p.r);if(!q||!shootLaser(q))aim(e)}};canvas.onpointermove=e=>{if(!engine&&e.buttons){if(scope){scope.x=e.clientX;scope.y=e.clientY}else aim(e)}}
 onkeydown=e=>{
 let k=e.key.toLowerCase();keys[k]=true;if(state==='soccer'){if(k===' '){e.preventDefault();match.shot=.3}if(k==='escape')endMatch();return}if(k===' '&&state==='map'&&s.car>=0)e.preventDefault()
-if(movie||e.repeat)return;if(state==='balcony'){if(k===' '){e.preventDefault();launchPool(false)}else if(k==='s'||k==='arrowdown')launchPool(true);else if(k==='escape')villaLounge();return}if(k==='l'&&state==='map'&&s.island){laserShop();return}if(engine&&k==='escape'&&['viewer','home'].includes(state)){explore();return}if(engine&&k==='v'&&state==='map'){inspect3D(s.lead);return}if(engine&&['q','e'].includes(k))return
+if(movie||e.repeat)return
+if(state==='map'&&canCarry()&&k==='g'){toggleScope();return}
+if(state==='map'&&scope){if(k==='escape')toggleScope();if(k===' '){e.preventDefault();fireScope()}return}
+if(state==='balcony'){if(k===' '){e.preventDefault();launchPool(false)}else if(k==='s'||k==='arrowdown')launchPool(true);else if(k==='escape')villaLounge();return}if(k==='l'&&state==='map'&&s.island){laserShop();return}if(engine&&k==='escape'&&['viewer','home'].includes(state)){explore();return}if(engine&&k==='v'&&state==='map'){inspect3D(s.lead);return}if(engine&&['q','e'].includes(k))return
 if(state==='inside'&&k==='escape'){explore();return}
 if(k==='j'&&(state==='map'||state==='inside')){book();return}
 if(k==='f'&&state==='map'&&near>=0){if(near>=30)islandAction();else if(near===23)boardShip();else if(near===22)atlas();else if(near===21)jimmyChat();else if(near===20)goGate(true);else if(near>=16)property(near-16);else enterShop(near);return}
@@ -1960,6 +2024,7 @@ function frame(t){
 requestAnimationFrame(frame);music();let dt=Math.max(0,Math.min(100,t-last))/1000;last=t;if(state==='soccer')return soccerFrame(dt);engine?.tick(t,dt);if(['stairs','balcony','ride'].includes(state))return deckTick(t,dt);if(state==='inside'||state==='home')return indoors(t,dt);if(state!=='map')return
 if(storyTick(t))return
 if(s.island)wanderBosses(t)
+if(scope){roam(t);draw(t,false);return}
 let x=+(!!(keys.d||keys.arrowright))-!!(keys.a||keys.arrowleft),y=+(!!(keys.s||keys.arrowdown))-!!(keys.w||keys.arrowup)
 let [rightX,rightY]=engine?[Math.cos(engine.angle()),Math.sin(engine.angle())]:axis[heading];roam(t);if(x||y){target=null;backwards=y>0;if(!overhead&&(engine||!s.space&&s.x<3440&&!outerMap(s.x,s.y))){let [u,v]=[rightX,rightY];[x,y]=[x*u-y*v,x*v+y*u]}}
 if(target){x=target.x-s.x;y=target.y-s.y;backwards=y*rightX-x*rightY>0;if(dist(target)<6){target=null;x=y=0}}
@@ -3265,7 +3330,7 @@ function trainer(style=s?.avatar||defaults){
 
  ball(arm,d*2,-8,0,4.6,12,5.5,sleeve);tube(arm,d*2.6,-15,0,4.55,4,ink);ball(arm,d*3,-21,0,3.6,5,4.1,skin);ball(arm,d*2,-20,3.7,1.8,3,1.5,skin)
  if(d===1&&!v.jimmy){tube(arm,3,-17,0,6,5,gold);low(arm,8,-17,0,3,4,4,'#45fffb')}
- limbs.push({d,leg,shin,foot,arm})
+ limbs.push({d,leg,shin,foot,arm});if(d===-1)body.userData.hand=arm
  })
  body.userData.aqua=(t,pose,u)=>{
  let swim=pose==='swim',slide=pose==='slide',phase=t*(.004+mot.weight*.004)
@@ -4390,6 +4455,50 @@ function poolParty(sc,t,wet){
  if(o.visible)o.position.set(s.x+u*72*Math.cos(j*4),93+u*(1-u)*(135+j%6*26),s.y+u*72*Math.sin(j*4))
  })
 }
+function carryModel(i){
+ return cached('captureGun'+i,g=>{
+ let [,place,c,,,boost,region=i]=islandLasers[i],tier=i<5?0:(i-5)%10+1
+ let dark='#192941',shell=tier%2?'#e5f2ff':'#7289ac',tip=31+tier*.8
+ box(g,0,1,0,6,16,7,dark).rotation.x=.18
+ box(g,0,9,5,12,11,24,shell)
+ box(g,0,10,-7,10,8,4,c)
+ box(g,0,17,4,6,5,11,dark)
+ box(g,0,17,-2,4,3,1,c)
+ rod(g,[0,10,10],[0,10,tip],5.6,dark,1,12)
+ for(let k=0;k<=tier%5;k++)box(g,0,10,k*3-4,13,6,1.8,c)
+ for(let d of [-1,1]){
+ rod(g,[d*5,10,13],[d*8,10,13],7,dark)
+ rod(g,[d*8,10,13],[d*9,10,13],5,c)
+ if(region===0)low(g,0,10+d*6,tip-6,5,4,10,c).rotation.x=-d*.46
+ if(region===1)box(g,0,10+d*6,tip-6,11,4,13,c)
+ if(region===2)low(g,d*6,10,tip-7,5,8,10,c).rotation.y=d*.5
+ if(region===3)low(g,0,10+d*7,tip-6,8,6,9,c)
+ }
+ if(region===4)ring(g,0,10,tip-5,10,c)
+ ring(g,0,10,tip,5.8,c);ball(g,0,10,tip,4.8,4.8,3,'#cfffff')
+ })
+}
+let heldGun
+function poseGun(sc){
+ muzzle=null
+ if(heldGun)heldGun.visible=false
+ if(!canCarry())return
+ let i=s.laser
+ if(heldGun?.userData.gunId!==i){
+ heldGun?.removeFromParent()
+ heldGun=setobj(sc,carryModel(i));heldGun.userData.gunId=i
+ }
+ heldGun.visible=true
+ let raised=!!(scope||shotTarget),hand=walker.userData.hand
+ let aimPoint=shotTarget?new V(shotTarget.x,heightAt(shotTarget.x,shotTarget.y)+43,shotTarget.y):scope?camera3.getWorldDirection(new V()).multiplyScalar(360).add(camera3.position):null
+ if(raised)walker.rotation.y=shotTarget?Math.atan2(shotTarget.x-s.x,shotTarget.y-s.y):pi-scope.yaw
+ hand.rotation.x=raised?-1.10:-.78;hand.rotation.z=raised?-.18:-.41
+ heldGun.position.copy(hand.localToWorld(new V(-3,-21,0)))
+ if(raised){aimPoint.y-=10;heldGun.lookAt(aimPoint)}
+ else heldGun.rotation.set(.29,look-.47,0,'YXZ')
+ let tip=heldGun.localToWorld(new V(0,10,34+(i<5?0:((i-5)%10+1)*.8))).project(camera3)
+ muzzle={x:(tip.x+1)*innerWidth/2,y:(1-tip.y)*innerHeight/2}
+}
 function islandFrame(t,moving){
  if(!islandScene)buildIsland()
  islandScene.userData.pitch.visible=dist(turf)<2450
@@ -4405,10 +4514,17 @@ function islandFrame(t,moving){
  let portrait=innerWidth<innerHeight
  orbit(sc,summerHouse.x+bx*.65,80+by*.73+15,summerHouse.y+229+u*110,-.53,.44,portrait?560:418)
  }
+ if(scope){
+ let a=scope.yaw,side=innerWidth<innerHeight?44:62
+ let x=s.x+side*Math.cos(a),z=s.y+side*Math.sin(a)
+ target3.set(x+165*Math.sin(a),h+97-340*Math.tan(scope.tilt),z-165*Math.cos(a))
+ camera3.position.set(x-175*Math.sin(a),h+97,z+175*Math.cos(a))
+ }
  for(let o of cabins)o.visible=!cameraBetween(o,160,238)
  let cam=camera3.position
  for(let k=1;k<=8;k++){
  let f=k/8
+ if(scope)break
  let ground=heightAt(s.x+(cam.x-s.x)*f,s.y+(cam.z-s.y)*f)
  cam.y=Math.max(cam.y,target3.y+(ground+22-target3.y)/f)
  }
@@ -4469,6 +4585,7 @@ function islandFrame(t,moving){
  let a=giants[j];o.visible=(j===7?erupting():!s.fallen.includes(j))&&dist(a)<2850
  if(o.visible){o.position.set(a.x,heightAt(a.x,a.y)+8+Math.sin(t*.004)*6-(climb&&j===7?490*clamp((.95-movie.u)*6,0,1):0),a.y);o.rotation.y=Math.atan2(s.x-a.x,s.y-a.y)}
  })
+ poseGun(sc);partner.visible=!scope
  render();overlay(t)
  if($('district'))$('district').textContent=onPitch(s.x,s.y)?'Summer Field':s.savedIsland&&atVilla(s.x,s.y)?(inPool(s.x,s.y)?'Swimming • '+swimTeam().length+' Rizguys':'Summer Mansion'):Math.abs(s.x-beacon.x)<800&&Math.abs(s.y-townZ+510)<870?'Tidefall • 10 residents':Math.hypot(s.x-beacon.x,s.y-beacon.z)<1480?'Mount Ember • '+(erupting()?'Erupting':'Dormant'):season(s.x,s.y)+' • Beacon Island'
  if(!movie)for(let a of giants)if(roamers[a.beacon].visible&&dist(a)<990){
@@ -4752,13 +4869,14 @@ function overlay(t){
  let x=(p.x+1)*innerWidth/2,y=(1-p.y)*innerHeight/2,r=innerHeight*36/o.position.distanceTo(camera3.position)
  if(inBeam(a)){r=Math.max(26,r+7);sight(a,x,y,r)}
  clicks.push({x,y,r,a})
- if(dist(a)<275||tracking===a.i||(a.i>=110&&a.i<115)){if((a.i>=110&&a.i<115))y=Math.max(132,y)
+ if(!scope&&(dist(a)<275||tracking===a.i||(a.i>=110&&a.i<115))){if((a.i>=110&&a.i<115))y=Math.max(132,y)
  ctx.font='bold 14px Segoe UI';ctx.textAlign='center'
  let n=(((a.i>=110&&a.i<115)?'♛ ':'')+base(a.i)[0]),w=ctx.measureText(n).width+20
  rect(x-w/2,y-r-28,w,23,tracking===a.i?'#ffda57':'#fffbed',10,2)
  ctx.fillStyle=navy;ctx.fillText(n,x,y-r-12)
  }
  }
+ if(scope){reticle();return}
  if(!movie&&!overhead&&!onPoolDeck())radar()
  let tag=$('district'),name=(s.space?zones[Math.floor(s.x/1560)]:s.x>3550?'Cedar Heights':localName())+' · '+['N','NE','E','SE','S','SW','W','NW'][(Math.round(heading*2)%8+8)%8]
  if(tag&&tag.textContent!==name)tag.textContent=name
@@ -4953,6 +5071,7 @@ function roomFrame(t,moving){
 }
 let drag=null,touches=new Map(),spread=0
 function rotate(dx,dy){
+ if(state==='map'&&scope){scope.yaw+=dx*.55;scope.tilt=clamp(scope.tilt+dy*.55,-.35,.62);return}
  if(state==='map'&&(dx||dy)){overhead=false;yaw+=dx;pitch=clamp(pitch+dy,.07,1.46)}
  if(state==='viewer'){viewYaw+=dx;viewPitch=clamp(viewPitch+dy,-1.565,1.565)}
  if(state==='battle'||state==='busy'){arenaYaw+=dx;arenaPitch=clamp(arenaPitch+dy,.05,1.39)}
@@ -4968,6 +5087,7 @@ function clickAt(x,y){
  if(!['map','inside','home'].includes(state))return
  if(state==='map'){
  let a=view.clicks?.filter(q=>Math.hypot(q.x-x,q.y-y)<q.r).sort((a,b)=>b.r-a.r)[0]
+ if(scope){if(a)alignScope(a.a);else rotate((x-innerWidth/2)/innerHeight*1.65,(y-innerHeight/2)/innerHeight*1.65);return}
  if(a){if(!shootLaser(a))target=a.a;return}
  }
  pointer.set(2*x/innerWidth-1,1-2*y/innerHeight);ray.setFromCamera(pointer,camera3)
