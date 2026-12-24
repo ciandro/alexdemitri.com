@@ -2125,7 +2125,7 @@ function adventure(t,moving){
  if(type==='hero'){
  if(s.car>=0){if(sideDrive){ctx.scale(facing,1);ctx.drawImage(autos[s.car],-80,-70,160,80)}else ctx.drawImage(rearAutos[s.car],-72,-65,144,72)}
  else{
- hero(0,0,t,moving)
+ rider2D(0,0,t,moving)
  }
  }
  }
@@ -2209,22 +2209,42 @@ if(inBeam(a)){let q={a,x:(x-left)*z,y:(y-36-top)*z,r:42*z};(view.locks??=[]).pus
 if(a.i===tracking){oval(x,y-77,9,9,"#ffce36",3)}else if(dist(a)<112){ctx.fillStyle=ink;ctx.font='bold 16px Segoe UI';ctx.textAlign='center';ctx.fillText(dex[i][0],x,y-78)}}
 if(movie?.kind==='ticket'){hero(s.x+62,s.y-300+270*movie.u,t,true)}
 if(!s.space&&!s.island&&s.ticket&&s.y>6100){let x=-1380+(movie?.kind==='sail'?movie.u*500:0);rect(x-230,6890,460,114,'#14284b',36);rect(x-200,6872,400,70,'#ffffff',18);for(let n=-4;n<=4;n++)rect(x+n*38,6890,20,20,'#3d93ac',5);hero(-1450,6770,t,false)}
-if(tankRide){ctx.save();ctx.translate(s.x,s.y);ctx.rotate(-mot.face);rect(-59,-75,118,150,'#1a2934',18);rect(-43,-64,86,128,'#608054',9);oval(0,0,36,36,'#96b880');rect(-8,0,16,109,'#364637',4);ctx.restore()}else if(s.car>=0){ctx.save();ctx.translate(s.x,s.y);ctx.scale(facing,1);ctx.drawImage(autos[s.car],-62,-55,124,62);ctx.restore()}else hero(s.x,s.y,t,moving);if(canCarry()){let c=islandLasers[s.laser][2];rect(s.x+11,s.y-48,48,16,c,6);rect(s.x+12,s.y-38,10,16,ink,3);muzzle={x:(s.x+59-left)*z,y:(s.y-40-top)*z};reticle()}if(tracking>=0)compass()
+if(tankRide){ctx.save();ctx.translate(s.x,s.y);ctx.rotate(-mot.face);rect(-59,-75,118,150,'#1a2934',18);rect(-43,-64,86,128,'#608054',9);oval(0,0,36,36,'#96b880');rect(-8,0,16,109,'#364637',4);ctx.restore()}else if(s.car>=0){ctx.save();ctx.translate(s.x,s.y);ctx.scale(facing,1);ctx.drawImage(autos[s.car],-62,-55,124,62);ctx.restore()}else rider2D(s.x,s.y,t,moving);if(canCarry()){let c=islandLasers[s.laser][2];rect(s.x+11,s.y-48,48,16,c,6);rect(s.x+12,s.y-38,10,16,ink,3);muzzle={x:(s.x+59-left)*z,y:(s.y-40-top)*z};reticle()}if(tracking>=0)compass()
 }
 function level(){return 1+Math.floor(progress()/2)}
-function explore(driving=false){tankRide=driving===true&&s.island&&s.savedIsland;scope=null;shotTarget=null;muzzle=null;resetMotion();if(s.champ&&!s.rift)return openRift()
+function explore(driving=false){boarding=false;tankRide=driving===true&&s.island&&s.savedIsland;scope=null;shotTarget=null;muzzle=null;resetMotion();if(s.champ&&!s.rift)return openRift()
 wild=s.island?islandWild:s.space?spaceWild:earthWild;near=-1;roomID=-1;
 ui.className='';initCity();run=false;state='map';sky.hidden=true;canvas.hidden=false;target=null;keys={};cool=performance.now()+1100
 if(tankRide){
  ui.innerHTML='<div class="hud"><div class="panel">Tidefall tank</div>'+btn('Garage','mansionGarage()')+'</div><div id="notice" class="panel" hidden></div><div class="foot"><div class="panel" id="district"></div>'+btn('Park & exit','parkTank()','big')+'</div>'
  draw(performance.now(),false);notice('Tap to drive • Drag to look around');return
 }
-ui.innerHTML='<div class="hud"><div class="panel">'+form(s.lead)[0]+' &nbsp; • &nbsp; Lv. '+level()+'<div class="bar"><div style="width:'+progress()%2*50+'%"></div></div>'+ (100-progress()%2*50)+' XP to level up</div><div class="row">'+(s.island?btn('Bosses • '+s.fallen.length+'/7','atlas()'):btn('Missions '+(ready()||''),'book()'))+(s.island?btn('Tidefall','islandTrip()'):btn('League • '+s.beaten.length+'/15','league()'))+(s.island?btn('Sail home','beachTrip()'):s.space?btn('Portal','goGate()'):btn('City Shop •'+wallet(),'garage()'))+btn('Collection '+s.team.length+'/'+rosterSize,'collection()')+'</div>'+'</div><div id="notice" hidden class="panel"></div><div class="foot"><div id="district" class="panel"></div><div class="panel tips">'+(s.car>=0?'WASD · Space to brake':'WASD · Drag to orbit')+'</div>'+btn('Map','atlas()')+(engine?btn('3D View','inspect3D(s.lead)'):'')+btn(sound?'♫ On':'♫ Off','toggleSound();explore()')+btn('↶ Q','camera(-1)')+btn('View M','camera(0)')+btn('E ↷','camera(1)')+''+(s.car>=0?btn('Park '+cars[s.car][0],'s.car=-1;save();explore()'):btn('Run &nbsp; ○',"toggleRun(this)"))+'</div>'
+ui.innerHTML='<div class="hud"><div class="panel">'+form(s.lead)[0]+' &nbsp; • &nbsp; Lv. '+level()+'<div class="bar"><div style="width:'+progress()%2*50+'%"></div></div>'+ (100-progress()%2*50)+' XP to level up</div><div class="row">'+(s.island?btn('Bosses • '+s.fallen.length+'/7','atlas()'):btn('Missions '+(ready()||''),'book()'))+(s.island?btn('Tidefall','islandTrip()'):btn('League • '+s.beaten.length+'/15','league()'))+(s.island?btn('Sail home','beachTrip()'):s.space?btn('Portal','goGate()'):btn('City Shop •'+wallet(),'garage()'))+btn('Collection '+s.team.length+'/'+rosterSize,'collection()')+'</div>'+'</div><div id="notice" hidden class="panel"></div><div class="foot"><div id="district" class="panel"></div><div class="panel tips">'+(s.car>=0?'WASD · Space to brake':'WASD · Drag to orbit')+'</div>'+btn('Map','atlas()')+(engine?btn('3D View','inspect3D(s.lead)'):'')+btn(sound?'♫ On':'♫ Off','toggleSound();explore()')+btn('↶ Q','camera(-1)')+btn('View M','camera(0)')+btn('E ↷','camera(1)')+''+(s.car>=0?btn('Park '+cars[s.car][0],'s.car=-1;save();explore()'):'<button id="boardBtn" onclick="toggleBoard()">Hoverboard</button><button id="paceBtn" onclick="toggleRun(this)">Run ○</button>')+'</div>'
 ui.insertAdjacentHTML('beforeend',laserHUD()+aimHUD()+missionHUD());if(pin)ui.insertAdjacentHTML('beforeend',btn('Directions','pin=null;explore()').replace('<button','<button id="route"'));if(tracking>=0)ui.insertAdjacentHTML('beforeend',btn('Tracking','tracking=-1;explore()').replace('<button','<button id="pointer"'))
 draw(performance.now(),false)
 }
+let boarding=false
+function onBoard(){return boarding&&state==='map'&&!movie&&!scope&&!tankRide&&s.car<0&&!(s.island&&inPool(s.x,s.y))}
+function toggleBoard(){
+ if(state!=='map'||movie||scope||tankRide||s.car>=0)return
+ if(!boarding&&s.island&&inPool(s.x,s.y))return notice('Step out of the pool first')
+ boarding=!boarding;run=false;target=null;resetMotion()
+ $('boardBtn').textContent=boarding?'Hop off':'Hoverboard'
+ $('boardBtn').classList.toggle('big',boarding)
+ $('paceBtn').textContent=boarding?'Boost ○':'Run ○'
+ if(boarding)notice('Hoverboard • Tap Boost or hold Shift')
+}
+function rider2D(x,y,t,moving){
+ if(!onBoard())return hero(x,y,t,moving)
+ let h=y-14-2*Math.sin(t*.005)
+ oval(x,y,31,6,'#13244455')
+ rect(x-35,h-2,70,8,'#182640',4)
+ rect(x-32,h+2,64,3,'#55ffff',2)
+ if(moving)for(let d of [-1,1])rect(x+d*22,h+4,5,run||keys.shift?23:10,'#4bf9ff',2)
+ hero(x,h,t,false)
+}
 let run=false
-function toggleRun(el){run=!run;el.innerHTML=run?'Run &nbsp; ●':'Run &nbsp; ○'}
+function toggleRun(el){run=!run;el.textContent=(boarding?'Boost':'Run')+(run?' ●':' ○')}
 function notice(msg){$('notice').textContent=msg;$('notice').hidden=false;noticeUntil=performance.now()+3000}
 function point(e){if(state==='map')target={x:e.clientX/view.z+view.left,y:e.clientY/view.z+view.top}}
 canvas.onpointerdown=e=>{if(!engine){if(scope){scope.x=e.clientX;scope.y=e.clientY;return}let q=view.locks?.find(p=>Math.hypot(p.x-e.clientX,p.y-e.clientY)<=p.r);if(!q||!shootLaser(q))aim(e)}};canvas.onpointermove=e=>{if(!engine&&e.buttons){if(scope){scope.x=e.clientX;scope.y=e.clientY}else aim(e)}}
@@ -2235,6 +2255,7 @@ if(state==='flight'){if(k==='escape')landJet();if(k.startsWith('arrow'))e.preven
 if(state==='jets'){if(k==='escape')explore();if(k==='arrowleft')jetStore((jetIndex+2)%3);if(k==='arrowright')jetStore((jetIndex+1)%3);return}
 if(state==='tankBay'){if(k==='escape')explore();if(k==='enter')takeTank();return}
 if(tankRide){if(k==='escape'||k==='f')parkTank();if(k===' ')e.preventDefault();return}
+if(state==='map'&&k==='h'){toggleBoard();return}
 if(state==='map'&&canCarry()&&k==='g'){toggleScope();return}
 if(state==='map'&&scope){if(k==='escape')toggleScope();if(k===' '){e.preventDefault();fireScope()}return}
 if(state==='balcony'){if(k===' '){e.preventDefault();launchPool(false)}else if(k==='s'||k==='arrowdown')launchPool(true);else if(k==='escape')villaLounge();return}if(k==='l'&&state==='map'&&s.island){laserShop();return}if(engine&&k==='escape'&&['viewer','home'].includes(state)){explore();return}if(engine&&k==='v'&&state==='map'){inspect3D(s.lead);return}if(engine&&['q','e'].includes(k))return
@@ -2348,13 +2369,13 @@ function advance(pos,x,z,dt,inside){
  if(zone!==mot.zone||Math.hypot(pos.x-mot.lastX,pos.y-mot.lastZ)>80){
  resetMotion();mot.zone=zone;mot.face=engine?.facing()??0
  }
- let len=Math.hypot(x,z),input=len>.001,top=tankRide?460:!inside&&s.island&&inPool(pos.x,pos.y)?104:car?cars[s.car][3]*(skill(4)?1.15:1):inside?(keys.shift?263:154):keys.shift||run?(skill(0)?390:320):165
+ let len=Math.hypot(x,z),input=len>.001,top=tankRide?460:!inside&&s.island&&inPool(pos.x,pos.y)?104:car?cars[s.car][3]*(skill(4)?1.15:1):inside?(keys.shift?263:154):onBoard()?(keys.shift||run?675:445):keys.shift||run?(skill(0)?390:320):165
  if(input){x/=len;z/=len}
  let old=mot.speed
  mot.acc+=clamp(dt,0,.1)
  while(mot.acc>=1/120-1e-9){
  let h=1/120;mot.acc-=h
- let speed=Math.hypot(mot.vx,mot.vz),brake=car?1350:2350
+ let speed=Math.hypot(mot.vx,mot.vz),brake=car?1350:onBoard()?1750:2350
  let distance=target?Math.hypot(target.x-pos.x,target.y-pos.y):Infinity
  if(distance<4){target=null;input=false}
  let desired=input?Math.min(top,Math.sqrt(2*brake*Math.max(0,distance-2))):0
@@ -2387,7 +2408,7 @@ function advance(pos,x,z,dt,inside){
  mot.travel+=travelled
  mot.weight=blend(mot.weight,mot.speed>3?1:0,22,h)
  mot.runMix=blend(mot.runMix,clamp((mot.speed-170)/125,0,1),12,h)
- if(!car){
+ if(!car&&!onBoard()){
  let prev=Math.floor(mot.phase/Math.PI)
  mot.phase+=travelled*Math.PI/(40+mot.runMix*14)
  if(prev!==Math.floor(mot.phase/Math.PI)&&!(s.island&&inPool(pos.x,pos.y)))stepSound(pos.x,pos.y)
@@ -2411,6 +2432,7 @@ let [rightX,rightY]=engine?[Math.cos(engine.angle()),Math.sin(engine.angle())]:a
 if(target){x=target.x-s.x;y=target.y-s.y;backwards=y*rightX-x*rightY>0;if(dist(target)<6){target=null;x=y=0}}
 if(x||y)sideDrive=Math.abs(x*rightX+y*rightY)>Math.abs(y*rightX-x*rightY);if(overhead&&x)facing=Math.sign(x);else if(!overhead&&(x||y))facing=Math.sign(x*rightX+y*rightY)||facing
 let moving=advance(s,x,y,dt,false)
+if(boarding&&s.island&&inPool(s.x,s.y))toggleBoard()
 if(t>noticeUntil)$('notice').hidden=true
 nearby();draw(t,moving)
 if(!tankRide&&t>cool){let a=wild.find(a=>a.until<t&&dist(a)<((a.i>=110&&a.i<115)?107:near<0?53:37));if(a)battle(a)}
@@ -3724,6 +3746,54 @@ function portraitSkin(v){
  let tex=texture(canvas);tex.anisotropy=2
  return new T.MeshLambertMaterial({map:tex})
 }
+function hoverDeck(){
+ let g=group(),neon=new T.MeshBasicMaterial({color:'#64ffff'})
+ let frame=cached('hoverDeck',o=>{
+ box(o,0,-3,0,31,5,66,navy)
+ box(o,0,-1.4,0,29,2,65,'#384b6d')
+ bothSides(d=>{
+ box(o,0,-.6,d*16,26,1.2,17,'#101e30')
+ for(let j=0;j<4;j++)box(o,0,.1,d*(11+j*3),21,.3,1,'#506681')
+ box(o,0,-1,d*35,27,5,10,gold).rotation.x=-d*.32
+ box(o,d*16,-3,0,5,7,48,navy)
+ for(let z of [-23,23]){
+ tube(o,d*16,-5,z,8,7,'#314361',.8,10)
+ tube(o,d*16,-1,z,6,2,navy,1,10)
+ }
+ })
+ })
+ g.add(frame)
+ bothSides(d=>{
+ box(g,d*18.6,-3,0,1,2,40,neon)
+ box(g,0,-2,d*40,25,2,1,neon)
+ for(let z of [-23,23]){
+ tube(g,d*16,-8,z,6,2,neon,1,10)
+ tube(g,d*16,.2,z,3,1,neon,1,10)
+ }
+ })
+ let jets=group(g,0,-5,-30)
+ bothSides(d=>rod(jets,[d*16,0,0],[d*16,-3,-55],3.6,neon,.01))
+ g.userData.trails=jets
+ return g
+}
+function boardPose(rider,t){
+ let data=rider.userData
+ data.groundShadow.position.set(0,.85,0);data.groundShadow.rotation.set(-pi/2,0,0)
+ if(!onBoard()){
+ if(data.deck)data.deck.visible=false
+ return
+ }
+ if(!data.deck){data.deck=hoverDeck();rider.add(data.deck)}
+ let deck=data.deck,bank=clamp(mot.turn*.037,-.24,.24)*mot.weight
+ deck.visible=true;deck.userData.trails.scale.z=mot.speed/650*(.95+.05*Math.sin(t*.03))
+ deck.userData.trails.visible=mot.speed>8
+ let lift=18+2*Math.sin(t*.005)
+ rider.position.y+=lift
+ data.groundShadow.position.set(-Math.sin(bank)*lift,.85-Math.cos(bank)*lift,0)
+ data.groundShadow.rotation.set(-pi/2,0,-bank,'ZXY')
+ rider.rotation.z=bank
+ data.glide(bank)
+}
 function trainer(style=s?.avatar||defaults){
  let body=group(),limbs=[],v={...defaults,...style},skin=looks.skin[v.skin],hair=looks.hair[v.hair],eye=looks.eyes[v.eyes],cloth=v.jimmy?'#738799':looks.dye[v.dye],cream='#fdf4dc',ink='#162034',sleeve=v.fit===1?cream:cloth
  const shade=(c,k)=>'#'+new T.Color(c).multiplyScalar(k).getHexString()
@@ -3835,6 +3905,16 @@ function trainer(style=s?.avatar||defaults){
  if(d===1&&!v.jimmy){tube(arm,3,-17,0,6,5,gold);low(arm,8,-17,0,3,4,4,'#45fffb')}
  limbs.push({d,leg,shin,foot,arm});if(d===-1)body.userData.hand=arm
  })
+ body.userData.glide=bank=>{
+ let hip=34-mot.weight*2
+ torso.position.set(0,hip-38,0);torso.rotation.set(.15+mot.weight*.15,.45,-bank*.5)
+ for(let {d,leg,shin,foot,arm} of limbs){
+ let bend=Math.acos(Math.hypot(hip-5.5,10)/36)
+ leg.position.y=hip;leg.rotation.x=-Math.atan2(d*10,hip-5.5)-bend
+ shin.rotation.x=2*bend;foot.rotation.x=-leg.rotation.x-shin.rotation.x
+ arm.position.y=hip+22;arm.rotation.x=-d*.47;arm.rotation.z=d*.72-bank
+ }
+ }
  body.userData.aqua=(t,pose,u)=>{
  let swim=pose==='swim',slide=pose==='slide',phase=t*(.004+mot.weight*.004)
  torso.rotation.x=slide?-.09:0
@@ -4301,7 +4381,7 @@ function makeSpace(){
  }
  let belt=group()
  for(let j=0;j<360;j++){let r=noise(j*18)*55+8;low(belt,noise(j*7)*SW,220+noise(j*88)*460,noise(j*5)*SH,r,r*.74,r,'#615185')}
- cosmos.add(bake(belt));spacePlayer=setobj(cosmos,trainer());shadow(spacePlayer,0,0,23,14)
+ cosmos.add(bake(belt));spacePlayer=setobj(cosmos,trainer());spacePlayer.userData.groundShadow=shadow(spacePlayer,0,0,23,14)
  for(let a of spaceWild){
  let scale=(a.i>=110&&a.i<115)?2.1:1
  spaceMobs.push({a,o:setobj(cosmos,monster(a.i),0,0,0,scale),sh:shadow(cosmos,a.x,a.y,25*scale,19*scale)})
@@ -4319,8 +4399,8 @@ function spaceFrame(t,moving){
  mode='world';frameTime=t
  let angle=overhead?0:yaw;heading=angle*2/pi
  orbit(cosmos,s.x,overhead?0:47,s.y,angle,overhead?1.555:pitch,overhead?820:zoom)
- spacePlayer.position.set(s.x,0,s.y);spacePlayer.rotation.y=look;spacePlayer.userData.step(t,moving?1:0)
- spacePal=follow(cosmos,spacePal,s.lead,s.x+Math.cos(look)*54,s.y-Math.sin(look)*54,look,t)
+ spacePlayer.position.set(s.x,0,s.y);spacePlayer.rotation.set(0,look,0,'YXZ');spacePlayer.userData.step(t,moving?1:0);boardPose(spacePlayer,t)
+ spacePal=follow(cosmos,spacePal,s.lead,s.x+Math.cos(onBoard()?-angle:look)*(onBoard()?78:54),s.y-Math.sin(onBoard()?-angle:look)*(onBoard()?78:54),look,t)
  portal(cosmos,t)
  storyActors(cosmos,t);for(let obj of rocks)obj.visible=Math.hypot(obj.position.x-s.x,obj.position.z-s.y)<1350&&!cameraBetween(obj,74,185)
  for(let {o,sh,a} of spaceMobs){
@@ -5177,7 +5257,7 @@ function buildIsland(){
  blast=group(crater)
  tube(blast,0,8,0,223,8,'#ff6414')
  for(let i=0;i<62;i++)low(blast,0,0,0,12+i%19,17+i%28,14,i%3?'#ff6521':'#ffca27')
- guide=setobj(sc,jimmyModel());walker=setobj(sc,trainer());shadow(walker,0,0,23,14)
+ guide=setobj(sc,jimmyModel());walker=setobj(sc,trainer());walker.userData.groundShadow=shadow(walker,0,0,23,14)
  for(let j=0;j<8;j++)roamers.push(setobj(sc,islandMonster(j),0,0,0,j===7?4.6:1.8))
  illuminate(sc)
 }
@@ -5481,8 +5561,9 @@ function islandFrame(t,moving){
  if(s.savedIsland&&dist(summerHouse)<2700&&!sc.userData.villa)sc.userData.villa=makeSummerHouse(sc)
  sc.userData.villa?.(t)
  walker.rotation.set(0,look,0,'YXZ');walker.userData.step(t,moving?1:0)
- walker.children.at(-1).visible=!wet&&!onDeck
+ walker.userData.groundShadow.visible=!wet&&!onDeck
  walker.position.set(s.x,h+(s.savedIsland&&atVilla(s.x,s.y,455,390)?3:0),s.y)
+ boardPose(walker,t)
  if(onDeck){
  walker.position.set(summerHouse.x+bx,80+by-(sliding?34*Math.min(1,u*9):0),summerHouse.y+bz);walker.rotation.y=0
  if(u)walker.userData.aqua(t,sliding?'slide':'jump',u)
@@ -5493,6 +5574,7 @@ function islandFrame(t,moving){
  walker.userData.aqua(t,'swim',0)
  }
  let px=s.x+Math.cos(look)*58,pz=s.y-Math.sin(look)*58
+ if(onBoard()){px=s.x+78*Math.cos(overhead?0:yaw);pz=s.y+78*Math.sin(overhead?0:yaw)}
  if(wet){
  px=summerHouse.x+clamp(s.x-summerHouse.x+(s.x<summerHouse.x?90:-90),-81,81)
  pz=summerHouse.y+393+clamp(s.y-summerHouse.y-420,-70,70)
@@ -5710,7 +5792,7 @@ function makeWorld(){
  rod(tank,[Math.sin(a)*16,0,Math.cos(a)*16],[Math.sin(a)*40,43,Math.cos(a)*40],3,'#7eefff',.42)
  }
  tube(tank,0,40,0,6,80,'#90f4ff',.4);ball(tank,0,81,0,4,5,4,'#ebffff')
- buddy=setobj(world,jimmyModel(),jimmySpot.x,0,jimmySpot.y);player=setobj(world,trainer());shadow(player,0,0,23,14)
+ buddy=setobj(world,jimmyModel(),jimmySpot.x,0,jimmySpot.y);player=setobj(world,trainer());player.userData.groundShadow=shadow(player,0,0,23,14)
  for(let a of earthWild){
  let o=null,sh=null
  mobs.push({o,sh,a})
@@ -5769,12 +5851,12 @@ function mapFrame(t,moving){
  buddy.rotation.y=Math.atan2(s.x-jimmySpot.x,s.y-jimmySpot.y)
  buddy.children[0].position.y=2+Math.sin(t*.003)*.56;buddy.children[2].rotation.x=dist(jimmySpot)<175?-.42+Math.sin(t*.006)*.19:0
  if(t<quakeEnd&&!matchMedia('(prefers-reduced-motion: reduce)').matches){let amp=7*Math.min(1,(quakeEnd-t)/600);camera3.position.x+=Math.sin(t*.097)*amp;camera3.position.y+=Math.cos(t*.084)*amp}
- player.visible=s.car<0;player.position.set(s.x,0,s.y);player.rotation.y=look;player.userData.step(t,moving?1:0)
+ player.visible=s.car<0;player.position.set(s.x,0,s.y);player.rotation.set(0,look,0,'YXZ');player.userData.step(t,moving?1:0);boardPose(player,t)
  if(s.car>=0){
  if(car?.name!==String(s.car)){if(car)car.removeFromParent();car=group(world);car.name=String(s.car);car.add(auto(s.car));shadow(car,0,0,45,71)}
  car.visible=true;car.position.set(s.x,0,s.y);car.rotation.y=look;car.children[0].userData.drive()
  }else if(car)car.visible=false
- friend=follow(world,friend,s.lead,s.x+Math.cos(look)*54,s.y-Math.sin(look)*54,look,t)
+ friend=follow(world,friend,s.lead,s.x+Math.cos(onBoard()?-angle:look)*(onBoard()?78:54),s.y-Math.sin(onBoard()?-angle:look)*(onBoard()?78:54),look,t)
  friend.visible=s.car<0
  for(let {g,b,ht} of buildings){
  let cam=camera3.position,dx=cam.x-s.x,dz=cam.z-s.y
