@@ -258,7 +258,7 @@ button,.panel{border-radius:10px;border-width:2px;box-shadow:0 3px 0 #101929,0 7
 .laserList small{display:block;color:var(--beam);font-size:12px}
 .laserList b{margin-left:auto;color:var(--beam);font-size:22px}
 #laserGear{position:fixed;right:3%;bottom:24%;background:#102747ef;color:white;display:grid;justify-items:center;font-size:12px;padding:5px 9px;border:1px solid #94e6ff}
-#laserGear svg{width:70px}#laserGear[hidden]{display:none}
+#laserGear svg{width:70px}#laserGear span{max-width:93px}#laserGear[hidden]{display:none}
 .laserFX{position:fixed;inset:0;overflow:hidden;pointer-events:none}
 .laserRay{position:absolute;left:78%;top:88%;transform-origin:0 0}
 .laserRay div{position:absolute;width:clamp(94px,19vw,180px);right:93%;top:0;translate:0 -40%}
@@ -277,6 +277,14 @@ button,.panel{border-radius:10px;border-width:2px;box-shadow:0 3px 0 #101929,0 7
 #boot{right:5%;font-size:20px;background:#174560}#boot.ready,#boot:active{background:#ffdc52;color:#142843}
 .pitchMenu small{color:#0e7350;letter-spacing:1px}.pitchMenu h2{margin:10px 0}
 @media(max-height:480px){#scoreStrip{padding:3px 12px;font-size:12px;top:4px}#scoreStrip b{font-size:15px}#stickPad{left:2%}#boot{right:2%}#stickPad,#boot{width:72px;height:72px}}
+.arsenal{background:#0d213b;color:#f3faff;width:min(96vw,785px);padding:14px}
+.arsenal h2{margin:4px 0;font-size:21px}.arsenal p{font-size:14px;margin:12px}
+.arsenal .row{gap:6px;margin:4px auto;flex-wrap:wrap}
+.arsenal button{font-size:13px;color:#f5fbff;background:#203e5d;padding:8px;border:1px solid #446586}
+.arsenal button.lit,.arsenal button:hover{background:#ffcd54;color:#0e2138}
+.gearGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px}
+.gearGrid button{display:grid;align-items:end;justify-items:center;gap:4px;border-top:3px solid var(--beam);background:linear-gradient(#204665,#102745)}
+.gearGrid svg{width:100%;max-width:140px}.gearGrid b{color:var(--beam)}.gearGrid button:hover b{color:inherit}
 </style>
 <svg id="sky" viewBox="0 0 1440 850" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -662,6 +670,39 @@ const islandLasers=[
  ['Snowprism','Winter Peaks','#70eaff'],
  ['Reefloop','Winter Coast','#c69bff']
 ]
+const gearModels=['Pebble','Flare','Fin','Wisp','Curl','Fang','Drift','Bloom','Crown','Orbit']
+const gearShapes=['M8 20Q15 4 58 16L74 32Q14 47 8 20','M4 9L50 20L74 13V37H15L21 25Z','M10 33L27 6L48 15L74 15V35Z','M5 28Q15 -2 43 14L70 9V37L26 40Z','M13 7H49L72 28Q52 46 9 33L24 24Z','M8 12L30 19L47 6L76 19V38L11 32Z','M6 34L36 7L67 12L76 34L42 43Z','M6 24Q8 2 27 13Q44 -1 59 17L70 35Q23 48 6 24','M9 35L6 9L25 18L39 4L53 18L69 8V35Z','M6 24Q24 -6 66 13L79 31Q46 51 6 24']
+for(let j=0;j<50;j++){
+ let region=Math.floor(j/10),k=j%10
+ let hue=[137,42,10,191,269][region]+k*2-9
+ islandLasers.push([['Grove','Solar','Amber','Polar','Coral'][region]+' '+gearModels[k],islandLasers[region][1],'hsl('+hue+',95%,'+(58+k%3*6)+'%)',100*(k+1),7+k,13+k,region])
+}
+function ownsGun(i){return i<5||!!s.guns?.includes(i)}
+function shopTrip(){
+ if(!s.island||!s.pact)return
+ s.x=gunShopSpot.x;s.y=gunShopSpot.y+179;tracking=-1;pin=null;engine?.street();save();explore();gunStore()
+}
+function gunStore(page=0,bag=false){
+ if(!s.island||!s.pact||movie)return
+ state='menu';keys={};target=null
+ let list=islandLasers.map((g,i)=>i).filter(i=>i>=5&&(bag?ownsGun(i):islandLasers[i][6]===page))
+ let tabs=['Spring','Summer','Autumn','Peaks','Coast'].map((n,j)=>btn(n,'gunStore('+j+')',!bag&&j===page?'lit':'')).join('')
+ let cards=list.map(i=>{
+ let [n,place,c,cost,r,b]=islandLasers[i]
+ return '<button style="--beam:'+c+'" onclick="gunInfo('+i+','+bag+')">'+lensArt(i)+'<strong>'+n+'</strong><small>'+r+' m · '+b+' m boost</small><b>'+(s.laser===i?'Equipped':ownsGun(i)?'Equip':'$'+cost)+'</b></button>'
+ }).join('')
+ ui.innerHTML='<section class="panel modal arsenal"><div class="row"><h2>Capture Gun Shop</h2><b>'+wallet()+'</b>'+btn('Exit','explore()')+'</div><div class="row">'+tabs+btn('Owned '+(s.guns?.length||0)+'/50','gunStore(0,true)',bag?'lit':'')+'</div><p>'+(bag?'Your purchased capture guns':islandLasers[page][1]+' • Longer range for local Rizguys')+'</p><div class="gearGrid">'+(cards||'<p>Choose a region to browse the shop.</p>')+'</div></section>'
+}
+function gunInfo(i,bag){
+ let [n,place,c,cost,r,b,page]=islandLasers[i],owned=ownsGun(i)
+ ui.innerHTML='<section class="panel modal arsenal"><h2>'+n+'</h2><div style="width:min(240px,50vw);margin:auto">'+lensArt(i)+'</div><p>Catch wild island Rizguys from '+r+' m away. Reach '+b+' m for '+place+' species.</p><p>Balance '+wallet()+'</p><div class="row">'+btn('Back','gunStore('+page+','+bag+')')+(owned?btn('Equip','equipLaser('+i+',false)','lit'):s.cash>=cost?btn('Buy & equip • $'+cost,'buyGun('+i+')','lit'):'<span>Earn $'+(cost-s.cash)+' more. Win soccer matches for $100 each.</span>')+'</div></section>'
+}
+function buyGun(i){
+ if(!s.island||!s.pact||state!=='menu'||dist(gunShopSpot)>250||!Number.isInteger(i)||i<5||!islandLasers[i]||ownsGun(i))return
+ let price=islandLasers[i][3]
+ if(s.cash<price)return
+ s.cash-=price;(s.guns??=[]).push(i);equipLaser(i,false)
+}
 function lensArt(i){
  let c=islandLasers[i][2]
  let barrel=[
@@ -670,21 +711,29 @@ function lensArt(i){
  '<path d="M75 17L109 7L99 22L115 26L99 30L109 43L75 34Z"/>',
  '<path d="M74 19L94 7L114 25L94 43L74 31Z"/><path d="M84 25L94 12L104 25L94 38Z" fill="white"/>',
  '<ellipse cx="95" cy="25" rx="17" ry="19"/><circle cx="95" cy="25" r="10" fill="#153052"/>'
- ][i]
+ ][i<5?i:islandLasers[i][6]]
+ if(i>=5){
+ let k=(i-5)%10
+ return '<svg viewBox="0 0 120 64" aria-hidden="true"><g stroke="#071733" stroke-width="2.5" stroke-linejoin="round" fill="'+c+'"><path d="M21 27H49L39 58H14Z" fill="#577093"/><path d="M20 43L39 47M18 50L37 54"/>'+barrel+'<path d="'+gearShapes[k]+'" fill="'+(k%2?'#a9c9e9':'#f4f8ff')+'"/><path d="M15 23H65V31H15Z"/>'+Array.from({length:k%5+1},(_,j)=>'<path d="M'+(19+j*6)+' 21l-3 12"/>').join('')+'<circle cx="65" cy="25" r="15" fill="#29415d"/><circle cx="65" cy="25" r="11"/><text x="65" y="29" stroke="none" text-anchor="middle" fill="#091931" font-size="12" font-weight="900">'+(k+1)+'</text><path d="M86 25H116" stroke="white" stroke-width="3"/></g></svg>'
+ }
  return '<svg aria-hidden="true" viewBox="0 0 120 64"><g stroke="#091931" stroke-width="3" stroke-linejoin="round" fill="'+c+'"><path d="M28 27H49L39 58H17Z" fill="#486380"/><path d="M22 42L40 46M20 49L38 53"/>'+barrel+'<path d="M6 17L35 12H72L85 24L73 38H17L6 31Z" fill="#eaf6ff"/><path d="M13 21H58V32H13Z"/><path d="M34 14L43 5H60V14Z"/><circle cx="65" cy="25" r="15" fill="#29415d"/><circle cx="65" cy="25" r="10"/><path d="M61 23L66 20" stroke="white" stroke-linecap="round"/><path d="M79 25H115" stroke="'+c+'" stroke-width="6"/><path d="M85 25H115" stroke="white" stroke-width="2"/></g></svg>'
 }
 function laserShop(first=false){
  if(!s.island||!s.pact||movie||state!=='map')return
  state='menu';keys={};target=null
- ui.innerHTML='<section class="panel modal laserRack"><small>TIDEFALL • FIELD GEAR</small><h2>Pick a capture laser</h2><p>Tap a wild Rizguy inside a targeting ring to catch it. All five lasers are free. Switch anytime.</p><div class="laserList">'+islandLasers.map(([name,place,c],i)=>'<button style="--beam:'+c+'" onclick="equipLaser('+i+','+first+')">'+lensArt(i)+'<span>'+name+'<small>2× range · '+place+'</small></span><b>'+(s.laser===i?'✓':'›')+'</b></button>').join('')+'</div><p>Range 6 m · 12 m for matching species</p>'+btn('Back',first?'explore();atlas()':'explore()')+'</section>'
+ ui.innerHTML='<section class="panel modal laserRack"><small>TIDEFALL • FIELD GEAR</small><h2>Pick a capture laser</h2><p>Tap a wild Rizguy inside a targeting ring to catch it. All five lasers are free. Switch anytime.</p><div class="laserList">'+islandLasers.slice(0,5).map(([name,place,c],i)=>'<button style="--beam:'+c+'" onclick="equipLaser('+i+','+first+')">'+lensArt(i)+'<span>'+name+'<small>2× range · '+place+'</small></span><b>'+(s.laser===i?'✓':'›')+'</b></button>').join('')+'</div><p>Range 6 m · 12 m for matching species</p>'+btn('Owned guns','gunStore(0,true)')+btn('Gun Shop','shopTrip()')+btn('Back',first?'explore();atlas()':'explore()')+'</section>'
 }
 function equipLaser(i,first){
- if(!s.island||!s.pact||!islandLasers[i])return
+ if(!s.island||!s.pact||!islandLasers[i]||!ownsGun(i))return
  s.laser=i;save();explore()
  if(first)atlas();else notice(islandLasers[i][0]+' ready • Tap a ring to catch!')
 }
 function laserReady(){return s.island&&s.pact&&!movie&&!!islandLasers[s.laser]}
-function inBeam(a){return laserReady()&&a.i>=215&&a.beacon==null&&dist(a)<=(Math.floor((a.i-215)/10)===s.laser?480:240)}
+function inBeam(a){
+ if(!laserReady()||a.i<215||a.beacon!=null)return false
+ let [,,,price,r=6,b=12,region=s.laser]=islandLasers[s.laser]
+ return dist(a)<=40*(Math.floor((a.i-215)/10)===region?b:r)
+}
 function laserHUD(){
  if(!s.island||!s.pact)return ''
  return '<button id="laserGear" onclick="laserShop()">'+lensArt(s.laser??0)+'<span>'+(islandLasers[s.laser]?.[0]||'Pick laser')+'</span></button>'
@@ -802,6 +851,7 @@ function islandWin(j){
  storyBox(j===7?'Beacon Island saved!':isleBosses[j][0]+' defeated',j===7?'Jimmy grins. “That last hit was ours together.” The lava cools. All ten people in Tidefall are safe.':erupting()?'The ground cracks beneath you. The dormant volcano has erupted! Jimmy grabs your arm. “We have to reach the summit!”':s.fallen.length+' of 7 bosses stopped. Open the island map to find the next one.',j===7?'Return to town':erupting()?'Follow Jimmy':'Keep exploring',j===7?'villageGift()':'explore()')
 }
 const turf={x:beacon.x+2200,y:beacon.z+3190}
+const gunShopSpot={x:turf.x+572,y:turf.y+40}
 function onPitch(x,y,pad=0){return Math.abs(x-turf.x)<372+pad&&Math.abs(y-turf.y)<530+pad}
 function fieldTrip(){
  if(!s.island||!s.pact)return
@@ -944,7 +994,7 @@ function islandMap(){
  map+='<g transform="translate(1100 1595)" onclick="fieldTrip()" style="cursor:pointer"><rect x="-245" y="-345" width="490" height="690" fill="#126d4c" stroke="white" stroke-width="45"/><circle r="103" fill="none" stroke="white" stroke-width="30"/><path d="M-245 0H245" stroke="white" stroke-width="32"/></g>'
  if(s.savedIsland)map+='<g transform="translate(1175 2460)" onclick="villaTrip()" style="cursor:pointer"><circle r="410" fill="#14344c"/><path d="M-260 0L0 -220L260 0H190V190H-190V0Z" fill="#fff0af"/><path d="M-60 190V30H60V190" fill="#287184"/></g>'
  map+='<circle cx="'+((s.x-beacon.x)/islandScale)+'" cy="'+((s.y-beacon.z)/islandScale)+'" r="140" fill="#165fff" stroke="white" stroke-width="60"/></g></svg>'
- ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>Beacon Island • '+s.fallen.length+'/7</h2>'+btn('Wild '+isleCount()+'/50','collection(2)')+''+btn('Town','islandTrip()')+btn('Soccer','fieldTrip()','big')+(s.savedIsland?btn('Summer Mansion','villaTrip()','big'):'')+btn('Sail home','beachTrip()')+btn('Back','explore()')+'</div>'+map+'<div class="row">'+['Spring Falls','Summer Falls','Autumn Ridge','Winter Peaks','Winter Coast'].map((name,j)=>btn(name+' · '+s.team.filter(i=>i>=215+j*10&&i<225+j*10).length+'/10','seasonTrip('+j+')')).join('')+'</div><p>'+(s.savedIsland?'The people of Tidefall gave you Summer Mansion. Visit your pool and palm garden!':erupting()?'Jimmy is waiting at the crater.':'Gold dots show missing Rizguys. Choose a trail to visit a habitat.')+'</p><div class="row">'+giants.filter(a=>a.beacon===7?erupting():!s.fallen.includes(a.beacon)).map(a=>btn((a.beacon===7?'Summit':a.beacon+1)+' · '+isleBosses[a.beacon][0],'trailTrip('+a.beacon+')')).join('')+'</div></div>'
+ ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>Beacon Island • '+s.fallen.length+'/7</h2>'+btn('Wild '+isleCount()+'/50','collection(2)')+''+btn('Town','islandTrip()')+btn('Soccer','fieldTrip()','big')+btn('Gun Shop','shopTrip()')+(s.savedIsland?btn('Summer Mansion','villaTrip()','big'):'')+btn('Sail home','beachTrip()')+btn('Back','explore()')+'</div>'+map+'<div class="row">'+['Spring Falls','Summer Falls','Autumn Ridge','Winter Peaks','Winter Coast'].map((name,j)=>btn(name+' · '+s.team.filter(i=>i>=215+j*10&&i<225+j*10).length+'/10','seasonTrip('+j+')')).join('')+'</div><p>'+(s.savedIsland?'The people of Tidefall gave you Summer Mansion. Visit your pool and palm garden!':erupting()?'Jimmy is waiting at the crater.':'Gold dots show missing Rizguys. Choose a trail to visit a habitat.')+'</p><div class="row">'+giants.filter(a=>a.beacon===7?erupting():!s.fallen.includes(a.beacon)).map(a=>btn((a.beacon===7?'Summit':a.beacon+1)+' · '+isleBosses[a.beacon][0],'trailTrip('+a.beacon+')')).join('')+'</div></div>'
 }
 function seasonTrip(j){tracking=-1;pin=null;
  let [a,b]=ridges[[3,4,0,1,2][j]]
@@ -957,14 +1007,15 @@ function trailTrip(j){pin=null;tracking=-1;
 function islandPrompt(){
  let a=giants.find(a=>(a.beacon===7?erupting():!s.fallen.includes(a.beacon))&&dist(a)<195)
  let v=locals.find(v=>dist(v)<122)
- let id=s.pact&&onPitch(s.x,s.y)?62:inPool(s.x,s.y)?61:a?30+a.beacon:v?40+locals.indexOf(v):s.savedIsland&&Math.abs(s.x-summerHouse.x)<158&&Math.abs(s.y-summerHouse.y-178)<85?60:-1
+ let id=s.pact&&dist(gunShopSpot)<245?63:s.pact&&onPitch(s.x,s.y)?62:inPool(s.x,s.y)?61:a?30+a.beacon:v?40+locals.indexOf(v):s.savedIsland&&Math.abs(s.x-summerHouse.x)<158&&Math.abs(s.y-summerHouse.y-178)<85?60:-1
  if(id===near)return
  near=id;$('enter')?.remove()
  if($('laserGear'))$('laserGear').hidden=id===61
  if(id===61){ui.insertAdjacentHTML('beforeend',btn('Back upstairs','islandAction()').replace('<button','<button id="enter" style="left:3%;bottom:32%;font-size:12px"'));return}
- if(id>=0)ui.insertAdjacentHTML('beforeend',btn('F • '+(id===62?'Soccer vs Jimmy':id===60?'Enter Summer Mansion':a?'Battle '+isleBosses[a.beacon][0]:v.name),'islandAction()','big').replace('<button','<button id="enter"'))
+ if(id>=0)ui.insertAdjacentHTML('beforeend',btn('F • '+(id===63?'Gun Shop':id===62?'Soccer vs Jimmy':id===60?'Enter Summer Mansion':a?'Battle '+isleBosses[a.beacon][0]:v.name),'islandAction()','big').replace('<button','<button id="enter"'))
 }
 function islandAction(){
+ if(near===63)return gunStore()
  if(near===62)return soccerInvite()
  if(near===61){villaTrip(true);villaLounge();return upstairs()}
  if(near===60)return villaLounge()
@@ -1470,7 +1521,7 @@ function islandGround(p){
  p.restore()
 }
 function islandFlat(t){
- islandGround(ctx);ctx.save();ctx.translate(turf.x,turf.y);turfPaint(ctx);ctx.restore()
+ islandGround(ctx);rect(gunShopSpot.x-135,gunShopSpot.y-80,270,160,'#142c47',12);ctx.fillStyle='#72fce5';ctx.font='bold 26px Segoe UI';ctx.textAlign='center';ctx.fillText('GUN SHOP',gunShopSpot.x,gunShopSpot.y);ctx.save();ctx.translate(turf.x,turf.y);turfPaint(ctx);ctx.restore()
  if(s.savedIsland){
  let {x,y}=summerHouse
  rect(x-450,y-190,900,820,'#eabe83',20);rect(x-350,y-130,700,263,'#1e526b',13)
@@ -1797,6 +1848,7 @@ function resolveMotion(pos,dx,dz,inside,car){
  if(s.island){
  let q=Math.max(1,islandRadius(x,z)/.993)
  x=beacon.x+(x-beacon.x)/q;z=beacon.z+(z-beacon.z)/q
+ if(Math.abs(x-gunShopSpot.x)<145&&Math.abs(z-gunShopSpot.y)<96)return
  if(s.savedIsland&&Math.abs(x-summerHouse.x)<364&&Math.abs(z-summerHouse.y)<148)return
  for(let h of cottages)if(Math.abs(x-h.x)<119&&Math.abs(z-h.y)<87)return
  for(let [a,b] of ridges)if(Math.abs(x-beacon.x-a)<335&&Math.abs(z-beacon.z-b)<267)return
@@ -2196,6 +2248,7 @@ function leave(msg='',long=true){if(newForms.length)return reveal();
  save();run=false;explore();if(msg)notice(msg)
 }
 function initCity(){
+ if(s.island&&Math.abs(s.x-gunShopSpot.x)<145&&Math.abs(s.y-gunShopSpot.y)<96)s.y=gunShopSpot.y+179
  if(s.savedIsland&&s.island&&Math.abs(s.x-summerHouse.x)<364&&Math.abs(s.y-summerHouse.y)<148)s.y=summerHouse.y+190
  if(s.beaconScale!==islandScale){
  if(s.island){
@@ -4190,6 +4243,19 @@ function soccer(m){
 }
 function buildIsland(){
  let sc=islandScene=scene('#add7e9',3650),{x,z}=beacon
+ let kiosk=group(sc,gunShopSpot.x,80,gunShopSpot.y),shell=group()
+ box(shell,0,75,0,264,150,156,navy)
+ box(shell,0,128,0,283,7,174,'#3ef3d3')
+ box(shell,0,154,0,283,9,174,'#ffb34a')
+ for(let d of [-1,1]){
+ box(shell,d*83,64,80,83,94,5,'#275276')
+ box(shell,d*37,60,81,4,120,7,'#5bffee')
+ for(let k=0;k<3;k++){box(shell,d*83,25+k*31,86,82,4,11,ivory)
+ box(shell,d*83,39+k*31,88,48,10,7,islandLasers[k+(d>0?2:0)][2]);box(shell,d*94,33+k*31,88,9,11,8,navy)}
+ }
+ box(shell,0,55,80,61,108,4,'#297085')
+ box(shell,0,55,84,4,110,4,ivory)
+ kiosk.add(bake(shell));mesh(kiosk,plane,poster('GUN SHOP','#86ffe9'),0,142,89,184,28)
  sc.userData.pitch=setobj(sc,soccerGround(),turf.x,80,turf.y)
  isleMobs=islandWild.map(a=>({a,o:null}))
  let span=11000*islandScale
@@ -4227,7 +4293,7 @@ function buildIsland(){
  let count=0
  for(let i=ix-3;i<=ix+3;i++)for(let j=iz-3;j<=iz+3;j++)for(let k=0;k<6;k++){
  let n=i*7171+j*3991+k*68,u=(i+noise(n))*380,v=(j+noise(n+6))*380
- if(onPitch(x+u,z+v,95)||atVilla(x+u,z+v)||islandRadius(x+u,z+v)>.965||Math.abs(u)<160||Math.hypot(u,v)<1600||Math.hypot(u,v-32500)<950)continue
+ if(onPitch(x+u,z+v,340)||atVilla(x+u,z+v)||islandRadius(x+u,z+v)>.965||Math.abs(u)<160||Math.hypot(u,v)<1600||Math.hypot(u,v-32500)<950)continue
  let winter=u>0&&v<0,autumn=u<0&&v<0
  let color=winter?'#adc8de':autumn?'#913e23':u<0?'#509344':'#9a933a'
  for(let q=0;q<6;q++){
@@ -4245,7 +4311,7 @@ function buildIsland(){
  }
  for(let j=0;j<310;j++){
  let a=x+(noise(j+974)-.5)*9200*islandScale,b=z+(noise(j*17+234)-.5)*7280*islandScale,r=islandRadius(a,b)
- if(onPitch(a,b,160)||atVilla(a,b,670,710)||ridges.some(([u,v])=>Math.hypot(a-x-u,b-z-v)<1280)||r>.956||Math.abs(r-.67)<.012||Math.abs(a-x)<240||Math.hypot(a-x,b-z)<1700||Math.hypot(a-x,b-townZ+500)<1300)continue
+ if(onPitch(a,b,330)||atVilla(a,b,670,710)||ridges.some(([u,v])=>Math.hypot(a-x-u,b-z-v)<1280)||r>.956||Math.abs(r-.67)<.012||Math.abs(a-x)<240||Math.hypot(a-x,b-z)<1700||Math.hypot(a-x,b-townZ+500)<1300)continue
   let k=(a>x?1:0)+(b>z?2:0)
  let tree=cached('season'+k,g=>{
  tube(g,0,55,0,12,110,'#55372c',.65)
