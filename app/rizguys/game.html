@@ -1406,10 +1406,10 @@ function cityControls(){
  keys={}
  ui.innerHTML='<div class="hud"><div class="panel" id="jetStats">Riz City</div>'+btn('Island','crossCoast(jetIndex,true)')+btn('Land','landJet()','big')+'</div><div id="jetBtns"><div>'+btn('◀','void 0')+btn('▶','void 0')+'</div><div>'+btn('Climb','void 0')+btn('Dive','void 0')+btn('Boost','void 0')+'</div></div>'
  jetKeys(['a','d','w','s','shift'])
- ui.insertAdjacentHTML('beforeend','<svg id="jetRadar" viewBox="-12000 -4450 18000 12000" style="pointer-events:none;position:fixed;top:calc(4% + 54px);right:3%;width:min(30vw,154px);background:#0b253ccc;border:1px solid #aecae9;border-radius:12px">'+districts.map(d=>'<rect x="'+(d.x-DW/2)+'" y="'+(d.y-DH/2)+'" width="3420" height="3100" fill="#5c8499"/>').join('')+'<path fill="#50af7c" d="M880 -1880h1840v1580H880Z"/><path id="jetArrow" d="M0 -850L610 600L0 350L-610 600Z" fill="#ffe750" stroke="#181f35" stroke-width="130"/></svg>')
+ ui.insertAdjacentHTML('beforeend','<svg id="jetRadar" viewBox="-12000 -9600 18000 17100" style="pointer-events:none;position:fixed;top:calc(4% + 54px);right:3%;width:min(30vw,154px);background:#0b253ccc;border:1px solid #aecae9;border-radius:12px">'+districts.map(d=>'<rect x="'+(d.x-DW/2)+'" y="'+(d.y-DH/2)+'" width="3420" height="3100" fill="#5c8499"/>').join('')+'<path fill="#50af7c" d="M880 -1880h1840v1580H880Z"/><path id="jetArrow" d="M0 -850L610 600L0 350L-610 600Z" fill="#ffe750" stroke="#181f35" stroke-width="130"/></svg>')
 }
 function cityGround(x,y){
- if(!Number.isFinite(x+y)||x< -11375||x>5325||y< -3795||y>6795||blocked(x,y))return false
+ if(!Number.isFinite(x+y)||x< -11375||x>5325||y< -8975||y>6795||blocked(x,y))return false
  if(x>3545&&(y<865||y>1435))return false
  if(blocks.some(b=>Math.abs(x-b.x)<167&&y>b.y-b.h-57&&y<b.y+74))return false
  let d=districtAt(x,y)
@@ -1423,7 +1423,7 @@ function cityGround(x,y){
  return Math.hypot(p.x-x,p.y-y)<.01
 }
 function citySpot(x,y){
- x=clamp(x,-11375,5325);y=clamp(y,-3795,6795)
+ x=clamp(x,-11375,5325);y=clamp(y,-8975,6795)
  if(x>3545&&(y<865||y>1435))x=3545
  if(riverNY(x,y))x=x<470?-278:1218
  if(cityGround(x,y))return {x,y}
@@ -1474,7 +1474,7 @@ function cityStep(f,dt){
  if(f.mode==='Choose'){
  if(steer||lift){
  f.cursorX=clamp((f.cursorX??f.spot.x)+steer*dt*580,-11375,5325)
- f.cursorY=clamp((f.cursorY??f.spot.y)-lift*dt*580,-3795,6795)
+ f.cursorY=clamp((f.cursorY??f.spot.y)-lift*dt*580,-8975,6795)
  markGround(f,f.cursorX,f.cursorY)
  }else f.cursorX=f.cursorY=null
  return jetRender(performance.now())
@@ -1498,7 +1498,7 @@ function cityStep(f,dt){
  f.pitch=blend(f.pitch,lift*.48,5,dt)
  f.v=blend(f.v,speed*(keys.shift?1.45:.78),2.7,dt)
  f.x+=Math.sin(f.yaw)*f.v*dt;f.y-=Math.cos(f.yaw)*f.v*dt
- let x=clamp(f.x,-11400,5350),y=clamp(f.y,-3820,6820)
+ let x=clamp(f.x,-11400,5350),y=clamp(f.y,-9000,6820)
  if(x!==f.x||y!==f.y){
  if(x!==f.x)f.yaw=-f.yaw
  if(y!==f.y)f.yaw=Math.PI-f.yaw
@@ -1508,7 +1508,7 @@ function cityStep(f,dt){
  }
  let status=$('jetStats')
  if(status)$('jetArrow').setAttribute('transform','translate('+f.x+' '+f.y+') rotate('+f.yaw*180/Math.PI+')')
- if(status)status.textContent=f.mode==='Lift'?'Takeoff':(districtAt(f.x,f.y)?.name||'Riz City')+' · '+Math.round(f.v*.09)+' km/h'
+ if(status)status.textContent=f.mode==='Lift'?'Takeoff':(districtAt(f.x,f.y)?.name||(f.y< -3500?'Fernwood':'Riz City'))+' · '+Math.round(f.v*.09)+' km/h'
  jetRender(performance.now())
 }
 function cityJetMenu(){
@@ -1613,7 +1613,7 @@ function jetRender(t){
  ctx.save()
  if(flight.mode==='Choose'){ctx.scale(.085,.085);ctx.translate(-flight.cx,-flight.cy)}
  else{ctx.rotate(-flight.yaw);ctx.scale(.085,.085);ctx.translate(-flight.x,-flight.y)}
- rect(-11500,-4500,17500,11000,'#7fb787')
+ rect(-11500,-9600,17500,16100,'#7fb787')
  for(let d of districts){
  for(let a of roads)rect(d.x-X+a-130,d.y-1600,260,3200,'#425773')
  for(let a of streets)rect(d.x-1760,d.y-Y+a-130,3520,260,'#425773')
@@ -1685,10 +1685,11 @@ function atlas(full=true,focus=-1){
  state='menu';keys={};target=null
  let d=focus<0?districtAt(s.x,s.y):districts[focus]
  if(!d)full=true
- let view=full?'-11320 -3720 16900 12400':[d.x-1830,d.y-1680,3660,3360].join(' ')
+ let view=full?'-11600 -9400 17300 18100':[d.x-1830,d.y-1680,3660,3360].join(' ')
  let map='<svg viewBox="'+view+'" style="width:100%;max-height:58vh;border-radius:15px;background:#8dbb94" xmlns="http://www.w3.org/2000/svg"><g font-family="Segoe UI" font-weight="700" text-anchor="middle" fill="#25344b">'
  let label=(x,y,t,h=34,c='#25344b')=>'<text x="'+x+'" y="'+y+'" font-size="'+h+'" fill="'+c+'">'+t+'</text>'
  if(full){
+ map+='<g style="cursor:pointer" onclick="forestTrip()"><rect x="-11400" y="-9000" width="14970" height="5400" fill="#296849"/>'+northTrails.map(line=>'<polyline points="'+line.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="#e1bb76" stroke-width="110"/>').join('')+label(-6700,-4650,'FERNWOOD FOREST',488,'#fff2c4')+'</g>'
  map+='<path d="M1240 1300H5350" stroke="#edce92" stroke-width="105"/><rect x="880" y="-1880" width="1840" height="1580" fill="#468452"/><path d="M1800 -300V-1880M880 -1090H2720" stroke="#e1ca9e" stroke-width="90"/><rect x="-250" y="3170" width="1440" height="3200" fill="#287fa6"/><path d="M-520 3690H1350" stroke="#d6baa2" stroke-width="190"/>'+label(1810,-1162,'Central Park',202,'white')+label(420,3340,'Brooklyn Bridge',161,'white')+label(420,4480,'East River',155,'white')+label(3890,105,'FERNWOOD',155)
  for(let [x,y,w,h] of ponds)map+='<ellipse cx="'+x+'" cy="'+y+'" rx="'+w+'" ry="'+h+'" fill="#459abf"/>'
  for(let a of districts){
@@ -1717,7 +1718,7 @@ function atlas(full=true,focus=-1){
  if(goal)map+='<circle cx="'+goal.x+'" cy="'+goal.y+'" r="'+(full?100:45)+'" fill="#ffb42e" stroke="#613616" stroke-width="12"/>'
  map+='<g pointer-events="none" transform="translate('+s.x+' '+s.y+') scale('+(full?2.25:1)+') rotate('+(overhead?0:heading*90)+')"><circle r="65" fill="#185cf953"/><path d="M0 -55L42 43L0 25L-42 43Z" stroke="white" stroke-width="10" fill="#1263db"/></g></g></svg>'
  let header=full?'New York · 10 districts':d.name
- ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>'+header+'</h2>'+(s.ticket&&s.pact&&s.jets?.length?btn('Fly in city','pickCityJet()','big')+btn('Fly to island','cityJetMenu()'):'')+(full?(s.champ?btn('Visit portal','goGate()'):'')+btn('Times Square','transit(0)')+btn('Central Park','nyTravel(true)')+btn('Daniel’s Shark','sharkTrip()','big')+btn('Brooklyn Bridge','nyTravel(false)')+btn('Ocean','beachTrip()'):btn('All districts','atlas()')+btn('Travel here','transit('+d.id+')','big'))+btn('Back','explore()')+'</div>'+map+'<div>'+(full?'Choose a district to see its shops and travel there for free.':'Tap a building for directions.')+'</div></div>'
+ ui.innerHTML='<div class="panel modal atlas"><div class="row"><h2>'+header+'</h2>'+(s.ticket&&s.pact&&s.jets?.length?btn('Fly in city','pickCityJet()','big')+btn('Fly to island','cityJetMenu()'):'')+(full?(s.champ?btn('Visit portal','goGate()'):'')+btn('Times Square','transit(0)')+btn('Fernwood','forestTrip()','big')+btn('Central Park','nyTravel(true)')+btn('Daniel’s Shark','sharkTrip()','big')+btn('Brooklyn Bridge','nyTravel(false)')+btn('Ocean','beachTrip()'):btn('All districts','atlas()')+btn('Travel here','transit('+d.id+')','big'))+btn('Back','explore()')+'</div>'+map+'<div>'+(full?'Choose a district to see its shops and travel there for free.':'Tap a building for directions.')+'</div></div>'
 }
 function mark(i){if(s.space)goGate(true)
  let b=blocks[i];pin={x:b.x,y:b.y+45,n:i<16?i:i+100};tracking=-1;explore()
@@ -1956,6 +1957,61 @@ function fightShark(){
 for(let [j,[x,y,w,h]] of [...ponds,[470,3290,585,88],[-152,4490,64,320],[1080,5180,64,310],[464,4100,590,75],[-154,5810,60,270]].entries()){
  let [bankX,bankY]=j<4?[x,y+h+58]:[[470,3500],[-301,4490],[1264,5180],[464,3890],[-301,5810]][j-4]
  wild.push({x,y,i:sharkID,until:0,homeX:x,homeY:y,bankX,bankY,swimX:w*.56,swimY:h*.46,phase:j})
+}
+const northTrees=[],groveCells=new Map()
+const northPath=z=>1240+275*Math.sin((z+3600)/604)
+const ridgePath=x=>-5940+355*Math.sin((x-1420)/1060)
+const highPath=x=>-8020+260*Math.sin((x+800)/853)
+const northTrails=[]
+for(let fn of [ridgePath,highPath]){
+ let line=[]
+ for(let x=-11900;x<=4000;x+=100)line.push([x,fn(x)])
+ northTrails.push(line)
+}
+for(let shift of [0,-5300,-10900]){
+ let line=[]
+ for(let z=-9100;z<=-3500;z+=100)line.push([northPath(z)+shift,z])
+ northTrails.push(line)
+}
+function nearTimber(x,z,r,visit){
+ if(z-r> -3750)return
+ for(let i=Math.floor((x-r)/600);i<=Math.floor((x+r)/600);i++)
+ for(let j=Math.floor((z-r)/600);j<=Math.floor((z+r)/600);j++){
+ let cell=groveCells.get(i*128+j)
+ if(cell)for(let t of cell)visit(t)
+ }
+}
+function forestTrip(){
+ if(s.island||s.space)return
+ s.x=northPath(-5020);s.y=-5020;s.car=-1;tracking=-1;pin=null;engine?.street();save();explore()
+ notice('Fernwood Forest • Follow the trails north')
+}
+function drawFernwood(p,mini){
+ p.fillStyle='#63894c';p.fillRect(-12000,-9900,16200,6300)
+ p.lineJoin='round';p.lineCap='round'
+ for(let line of northTrails){
+ p.beginPath();for(let [x,z] of line)p.lineTo(x,z)
+ p.strokeStyle='#a4b05d';p.lineWidth=188;p.stroke()
+ p.strokeStyle='#d9b877';p.lineWidth=123;p.stroke()
+ }
+ if(!mini)for(let [x,z,r] of northTrees){
+ p.fillStyle='#273f365e';p.beginPath();p.ellipse(x+23*r,z+14*r,57*r,42*r,.45,0,Math.PI*2);p.fill()
+ }
+}
+for(let i=0;i<50;i++){
+ let x=-10880+i%13*1100,y=[-4320,-5340,-6810,-8320][Math.floor(i/13)]+165*Math.sin(i*3.7)
+ if(i===11){x=northPath(-5280);y=-5280}
+ wild.push({x,y,i:(i*17+4)%50,until:0,homeX:x,homeY:y,north:true})
+}
+for(let u=-11700;u<3980;u+=156)for(let v=-9520;v< -3800;v+=156){
+ let k=u*3+v*113,x=u+noise(k)*98,z=v+noise(k+1)*98
+ if(z> -3760||noise(k+4)<.14||Math.abs(z-ridgePath(x))<153||Math.abs(z-highPath(x))<153||[0,-5300,-10900].some(h=>Math.abs(x-northPath(z)-h)<155))continue
+ if(wild.some(a=>a.north&&Math.abs(a.x-x)<149&&Math.abs(a.y-z)<145))continue
+ let t=[x,z,.76+noise(k+3)*1.04,Math.floor(noise(k+6)*4)]
+ northTrees.push(t)
+ let id=Math.floor(x/600)*128+Math.floor(z/600)
+ if(!groveCells.has(id))groveCells.set(id,[])
+ groveCells.get(id).push(t)
 }
 const earthWild=wild,SW=7800,SH=3600,landing={x:3900,y:1800}
 const spaceWild=Array.from({length:100},(_,j)=>{
@@ -2213,6 +2269,7 @@ function drawWorld(left,top,w,h,t){
  ctx.fillStyle='#267658';ctx.fillRect(left,top,w,h)
  ctx.drawImage(landscape,-150,-180)
  nyGround(ctx,false)
+ if(top< -3600){ctx.save();drawFernwood(ctx,true);ctx.restore();nearTimber(s.x,s.y,Math.max(w,h),([x,z,r])=>{if(x>left-150&&x<left+w+150&&z>top-90&&z<top+h+300)tree(x,z,r)})}
  for(let d of districts)if(Math.abs(d.x-s.x)<DW/2+w&&Math.abs(d.y-s.y)<DH/2+h){
  ctx.drawImage(avenuesNY(),d.x-DW/2-270,d.y-DH/2-270)
  for(let b of blocks)if(b.area===d&&Math.abs(b.x-s.x)<w+200&&Math.abs(b.y-s.y)<h+300)shop(b)
@@ -2647,11 +2704,12 @@ function resolveMotion(pos,dx,dz,inside,car){
  boxHit(h.x,h.z,145,100)
  if(z<1210&&z>1060)for(let d of [-1,1])boxHit(h.x+d*125,h.z+188,75,3)
  }
+ if(z< -3650)nearTimber(x,z,80,([tx,tz,size])=>push(tx,tz,r+10*size,r+10*size))
  if(!inCity(x,z)&&x<3550)for(let tree of trees)if(Math.abs(tree[0]-x)<85)push(tree[0],tree[1],r+6,r+6)
  }}
  if(!s.space&&pos.x<=3570&&x>3570&&(z<832||z>1470))x=3570
  pos.x=clamp(x,s.space?23:-11400,s.space?SW-23:5350)
- pos.y=clamp(z,s.space?48:x>3570?832:-3820,s.space?SH-18:x>3570?1470:car?6775:6820)
+ pos.y=clamp(z,s.space?48:x>3570?832:-9000,s.space?SH-18:x>3570?1470:car?6775:6820)
 }
 function advance(pos,x,z,dt,inside){
  let car=!inside&&(s.car>=0||tankRide),zone=state+':'+!!s.space+':'+s.car
@@ -2929,7 +2987,7 @@ function fighter(i,h,total,title,id){
 }
 function showBattle(msg){ui.classList.toggle('giantView',giant&&!engine);
  odds=foe/full<=.34?100:boss?Math.min(95,Math.round(5+110*(1-foe/full)+(skill(1)?10:0)+Math.min(10,level()-1))):Math.min(100,Math.round(15+(skill(1)?10:0)+90*(1-foe/full)+5*(level()-1)))
- ui.innerHTML='<div class="arena"><div class="banner">'+(enemy.beacon!=null?(enemy.beacon===7?'CRATER • YOU + JIMMY':'BEACON ISLAND'):enemy.i>=110&&enemy.i<115?zones[enemy.i-110].toUpperCase():boss?'SHADOW CITADEL':cpu?'STARLIGHT ARENA':s.island?'BEACON ISLAND':s.space?'ASTRA':'WINDMILL MEADOW')+' &nbsp; • &nbsp; '+(line.length+1)+' on team'+(championship?' • Jimmy · Round '+(round+1)+'/6':'')+'</div><div class="duel">'+fighter(active,hp,maxhp,'Lv. '+level(),'ally')+fighter(enemy.i,foe,full,boss?'Boss':championship?'Jimmy’s':owner,'wild')+'</div><div class="panel"><p>'+msg+'</p>'+controls()+'</div></div>'
+ ui.innerHTML='<div class="arena"><div class="banner">'+(enemy.beacon!=null?(enemy.beacon===7?'CRATER • YOU + JIMMY':'BEACON ISLAND'):enemy.i>=110&&enemy.i<115?zones[enemy.i-110].toUpperCase():boss?'SHADOW CITADEL':cpu?'STARLIGHT ARENA':s.island?'BEACON ISLAND':s.space?'ASTRA':enemy.north?'FERNWOOD FOREST':'WINDMILL MEADOW')+' &nbsp; • &nbsp; '+(line.length+1)+' on team'+(championship?' • Jimmy · Round '+(round+1)+'/6':'')+'</div><div class="duel">'+fighter(active,hp,maxhp,'Lv. '+level(),'ally')+fighter(enemy.i,foe,full,boss?'Boss':championship?'Jimmy’s':owner,'wild')+'</div><div class="panel"><p>'+msg+'</p>'+controls()+'</div></div>'
 }
 function payWin(){
  if(cpu){s.cash+=100;s.wins++}
@@ -3467,6 +3525,7 @@ function radar(){
  path('#efd49a',70,350,470,3250,470,3250,2130,350,2130,350,470)
  path('#efd49a',70,X,470,X,2130);path('#efd49a',70,350,Y,3250,Y);path('#fff7db',160,3250,Y,5350,Y);for(let h of lots)rect(h.x-130,h.z-85,260,180,'#ad5842',15)
  nyGround(ctx,true)
+ if(s.y< -2550)drawFernwood(ctx,true)
  for(let d of districts)if(Math.abs(d.x-s.x)<2800&&Math.abs(d.y-s.y)<2650){
  rect(d.x-1760,d.y-1600,DW,DH,'#dacaa9')
  ctx.save();ctx.beginPath();ctx.rect(d.x-1760,d.y-1600,DW,DH);ctx.clip()
@@ -4372,6 +4431,48 @@ const disc=new T.CircleGeometry(1,26)
 function shadow(g,x,z,w,h,y=.85){let m=mesh(g,disc,shadowMat,x,y,z,w,h,1);m.rotation.x=-pi/2;return m}
 function pad(g,x,z,w,h,c,y=.1){let m=mesh(g,plane,mat(c),x,y,z,w,h,1);m.rotation.x=-pi/2;return m}
 function setobj(g,o,x=0,y=0,z=0,scale=1){g.add(o);o.position.set(x,y,z);o.scale.setScalar(scale);return o}
+let timberBatches
+function fernwoodView(x,z,jet=false){
+ if(z> -1180){
+ if(timberBatches)for(let b of timberBatches)b.visible=false
+ return
+ }
+ if(!timberBatches){
+ let ground=nyArt('fernwood',2048,800,p=>{
+ p.scale(2048/16200,800/6300);p.translate(12000,9900)
+ drawFernwood(p,false)
+ for(let j=0;j<36000;j++){
+ p.fillStyle=j%2?'#fff99726':'#133f371e'
+ p.fillRect(noise(j)*16200-12000,noise(j+97)*6300-9900,8+noise(j+173)*34,10)
+ }
+ })
+ pad(world,-3900,-6750,16200,6300,ground,-1)
+ timberBatches=[0,1,2,3].map(i=>{
+ let g=group(),pal=[['#11443d','#237157','#4b9765'],['#173d38','#336a42','#82a944'],['#215a49','#558942','#98bc54'],['#8f422e','#c5692d','#eda441']][i]
+ tube(g,0,49,0,10,98,i===2?'#e2d7bd':'#684739',.57,7)
+ if(i<2){
+ for(let j=0;j<4;j++)tube(g,0,82+j*34,0,59-j*9,88,pal[Math.min(j,2)],.03,9)
+ }else{
+ for(let j=0;j<5;j++)low(g,Math.sin(j*2.4)*28,88+j*9,Math.cos(j*2.4)*28,39,43,38,pal[j>>1])
+ low(g,0,140,0,40,42,39,pal[2])
+ }
+ for(let d of [-1,1])low(g,d*17,8,9,19,13,17,pal[1])
+ let m=bake(g),batch=new T.InstancedMesh(m.geometry,m.material,600)
+ batch.frustumCulled=false;world.add(batch);return batch
+ })
+ }
+ for(let b of timberBatches){b.visible=true;b.count=0}
+ let dummy=new T.Object3D(),r=jet?2350:1640
+ nearTimber(x,z,r,t=>{
+ let [a,b,size,k]=t,mesh=timberBatches[k]
+ if((x-a)**2+(z-b)**2>r*r||mesh.count>=600)return
+ dummy.position.set(a,-1,b)
+ if(!jet&&cameraBetween(dummy,74*size,217*size))return
+ dummy.scale.setScalar(size);dummy.rotation.y=a;dummy.updateMatrix()
+ mesh.setMatrixAt(mesh.count++,dummy.matrix)
+ })
+ for(let b of timberBatches)b.instanceMatrix.needsUpdate=true
+}
 function wood(k){
  return cached('tree'+k,g=>{
  let tones=[['#184f39','#457a3b','#91aa4d'],['#215345','#4b8259','#94b765'],['#154d3e','#447756','#6ba24d'],['#603b42','#ae5e69','#e59890']][k]
@@ -5475,7 +5576,7 @@ function cityFlight(t,f,i){
  orbit(world,f.x,f.h+32,f.y,f.yaw,vertical?1.31:.24+f.h*.00017,range)
  }
  for(let {g,b,ht} of buildings)if(g.visible&&!picking&&cameraBetween(g,165,ht))g.visible=false
- sunlight(world,f.x,f.y);render()
+ fernwoodView(picking?f.cx:f.x,picking?f.cy:f.y,true);sunlight(world,f.x,f.y);render()
 }
 function jetView(t,f,i){
  canvas.hidden=true
@@ -6119,7 +6220,7 @@ function makeWorld(){
  groundOnly=true;makeLandscape();groundOnly=false
  groundGrain(landscape);extendCity(landscape);let mapMat=new T.MeshLambertMaterial({map:texture(landscape)})
  landscape=old;seed=was
- pad(world,X,Y,W+300,H+360,mapMat,0);pad(world,-3000,Y,21000,14000,'#809d59',-2)
+ pad(world,X,Y,W+300,H+360,mapMat,0);pad(world,-3000,-1700,21000,20400,'#809d59',-2)
  nyStreets()
  let facades=new Map()
  for(let b of blocks){
@@ -6170,7 +6271,7 @@ function makeWorld(){
  let horizon=group()
  for(let j=0;j<186;j++){
  let a=j*pi/93,x=Math.sin(a)*14100-3200,z=Y+Math.cos(a)*9300,h=300+noise(j)*1350
- if(z>6800)continue
+ if(z>6800||z< -5800)continue
  box(horizon,x,h/2,z,220,h,200,'#516981')
  box(horizon,x,h+52,z,155,108,145,'#516981')
  if(j%5===0)box(horizon,x,h+178,z,11,188,11,'#516981')
@@ -6244,7 +6345,7 @@ function mapFrame(t,moving){
  heading=angle*2/pi
  let ahead=s.car>=0&&!overhead?.066:0
  orbit(world,s.x+ahead*mot.vx,overhead?0:47+boardHeight()*.88,s.y+ahead*mot.vz,angle,overhead?1.555:pitch,overhead?820:zoom+ahead*mot.speed*1.7+boardHeight()*.5)
- sunlight(world,s.x,s.y);portal(world,t)
+ fernwoodView(s.x,s.y);sunlight(world,s.x,s.y);portal(world,t)
  buddy.rotation.y=Math.atan2(s.x-jimmySpot.x,s.y-jimmySpot.y)
  buddy.children[0].position.y=2+Math.sin(t*.003)*.56;buddy.children[2].rotation.x=dist(jimmySpot)<175?-.42+Math.sin(t*.006)*.19:0
  if(t<quakeEnd&&!matchMedia('(prefers-reduced-motion: reduce)').matches){let amp=7*Math.min(1,(quakeEnd-t)/600);camera3.position.x+=Math.sin(t*.097)*amp;camera3.position.y+=Math.cos(t*.084)*amp}
