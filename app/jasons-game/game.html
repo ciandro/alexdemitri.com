@@ -437,7 +437,7 @@ input{accent-color:#ffe333;width:37%;cursor:pointer;touch-action:none!important}
 #friendsButton svg{width:1.49em;height:1.49em}
 #menu[data-page=friends]{background:linear-gradient(95deg,#051d46da,#0b3a722b 63%,transparent)}
 #menu[data-page=friends] :is(#tabs,#balance){display:none}
-#friends{position:absolute;inset:0;pointer-events:auto;display:grid;align-items:center;justify-items:start;padding:1em 0 1em 6vw;font-size:min(1.34vw,2.31vh);overflow:auto}
+#friends{position:absolute;inset:0;pointer-events:auto;display:grid;align-items:center;justify-items:start;padding:1em 0 1em 6vw;font-size:min(1.34vw,2.16vh);overflow:auto}
 #friends,#friends *{touch-action:pan-y}
 .friendPanel{padding:1.5em 1.84em 1.43em;width:33.4em;max-width:100%;background:radial-gradient(ellipse at 0 0,#1f65a1,#0f3469 49%,#0a214c)}
 #friends .headrow span,.shareRow,#roomFooter,#joinRoom>div{display:flex;align-items:center;gap:.8em}
@@ -470,8 +470,9 @@ input{accent-color:#ffe333;width:37%;cursor:pointer;touch-action:none!important}
 #playerCards .emptySeat{border-style:dashed;color:#85afdb;background:#071c414d}
 .emptySeat svg{width:1.8em;height:1.8em;margin:.72em 0}
 #playerCards .captain{position:absolute;top:.32em;left:.32em;color:#ffec34}
-#friendTypes{display:flex;gap:.2em;background:#061c41;padding:.25em;border-radius:.62em}
-#friendTypes button{flex:1;color:#cfebff;background:transparent;padding:.68em .28em;border-radius:.39em}
+#friendTypes{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:.25em;background:#061c41;padding:.25em;border-radius:.62em}
+#friendTypes button{grid-column:span 3;white-space:nowrap;color:#deefff;background:#143561;padding:.68em .08em;border-radius:.39em;font-size:.93em}
+#friendTypes button:nth-child(n+5){grid-column:span 4;font-size:.98em}
 #friendTypes button[aria-pressed=true]{background:#41e9ff;color:#0d254c}
 #friendTypes button:enabled:hover,#roomPlace button:enabled:hover{box-shadow:inset 0 0 0 .12em white}
 #roomDesc{margin:.61em 0 .82em;text-align:center;color:#c5e9ff;font-size:.97em;min-height:1.3em}
@@ -491,7 +492,7 @@ input{accent-color:#ffe333;width:37%;cursor:pointer;touch-action:none!important}
  #roomCode::placeholder{font-size:.65em}
 }
 @media(max-height:510px) and (aspect-ratio > 1/1){
- #friends{font-size:min(1.61vw,2.39vh)}
+ #friends{font-size:min(1.61vw,2.21vh)}
  .friendPanel{padding:1.04em 1.5em 1.26em}
 }
 
@@ -596,7 +597,8 @@ body.usePad button:focus,body.usePad input:focus{outline:.22rem solid #fff;outli
    <div class="shareRow"><div><small>ROOM CODE</small><b id="showCode"></b></div><button class="glass" id="copyCode">COPY CODE</button></div>
    <div id="playerCards"></div>
    <div id="friendTypes">
-    <button data-party="0">ARENA</button><button data-party="1">FREE BUILD</button><button data-party="2">RING RUSH</button>
+    <button data-party="3">SOLO ROYALE</button><button data-party="4">TEAM CLASH</button><button data-party="5">BLITZ</button><button data-party="0">ARENA</button>
+    <button data-party="2">RING RUSH</button><button data-party="6">TARGET POP</button><button data-party="1">FREE BUILD</button>
    </div>
    <div id="roomDesc"></div>
    <div id="roomPlace">
@@ -3520,8 +3522,8 @@ const distance=(a,b)=>hyp(a.x-b.x,a.z-b.z)
 const dist2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2
 const outside=a=>rules.storm&&distance(a,zone)>zone.r
 function announce(t,sec=1.85){notice=t;noticeT=sec}
-function newActor(id,x,z,peer=null){
- let skin=pilot(peer?peer[0]:id?(id+1)%suits.length:stats.suit,false,!!id,null,rules.team&&id?Number(id>=5):null,peer)
+function newActor(id,x,z,peer=null,squad=null){
+ let skin=pilot(peer?peer[0]:id?(id+1)%suits.length:stats.suit,false,!!id,null,rules.team&&id?(squad??Number(id>=5)):null,peer)
  arena.add(skin.m)
  let y=height(x,z)
  let a={x,y,z,id,name:names[id],skin,hp:100,shield:id?15:50,dead:false,yaw:id?rnd(0,TAU):PI,aim:0,vx:0,vz:0,vy:0,floor:true,boost:true,kick:0,cd:rnd(.25,1.75),hurt:0,lastHit:-5,parts:9,kos:0,reload:0,mag:weapons.map(w=>w.cap),build:0,power:0,rest:0,autoTop:false,strafe:rnd(-1,1),turn:rnd(0,1.45),think:0,foe:null,processed:false,shadow:shadow(arena,1.92,1.36),detour:0,dodge:1}
@@ -3586,7 +3588,7 @@ function makeZone(){
  for(let i=0;i<3;i++){
   let tox=mesh(g,geo('zone',()=>new T.TorusGeometry(1,.003,4,128)),neon(0xed94ff),0,2+i*2.3,0);tox.rotation.x=PI/2;circles.push(tox)
  }
- let t=rnd(0,TAU)
+ let t=rules.battle?(party.start%6283)/1000:rnd(0,TAU)
  const phase=(time,r,d)=>[time,r,cos(t)*d,sin(t)*d]
  zone={g,map,mat,r:OPEN_RADIUS,x:0,z:0,phase:0,phases:[
   phase(0,OPEN_RADIUS,0),phase(70,OPEN_RADIUS,0),
@@ -4086,8 +4088,9 @@ function streak(start,end,c,thick){
  effects.push({m,time:.074})
 }
 function damage(a,n,killer=null,critical=false){
- if(a.dead||mode!=='play'||a.immune>clock||killer&&sameTeam(a,killer))return
+ if(a.dead||(mode!=='play'&&!simulatingParty())||rules.battle&&(party.slot!==0||party.settling)||a.immune>clock||killer&&sameTeam(a,killer))return
  if(killer){
+  if(rules.battle)a.hitBy=killer.slot
   a.lastHit=clock
   if(a.shield>0){
    let q=min(a.shield,n);n-=q;a.shield-=q
@@ -4107,6 +4110,7 @@ function damage(a,n,killer=null,critical=false){
   a.dead=true;alive--
   if(killer)killer.kos++
   feeds.unshift({line:(killer?(killer===player?'You':killer.name)+'  KO  ':'Storm  KO  ')+(a===player?'You':a.name),t:3.3,you:killer===player})
+  if(rules.battle){battleKO(a,killer);return}
   if(a!==player){
    a.skin.m.visible=a.shadow.visible=false
    burst(V(a.x,a.y+1.43,a.z),0xffb733,18);burst(V(a.x,a.y+1.29,a.z),0x78eefe,13)
@@ -4178,9 +4182,13 @@ function fire(){
 }
 function enemyFire(a,b){
  let gap=distance(a,b),t=gap/38
- let start=V(a.x,a.y+1.31,a.z),noise=b===player?.21+.023*gap:.13+gap*.012
+ let start=V(a.x,a.y+1.31,a.z),noise=b===player||rules.battle&&!b.bot?.21+.023*gap:.13+gap*.012
  let end=V(b.x+rnd(-noise,noise)+b.vx*t*.58,b.y+1.18+rnd(-noise,noise),b.z+rnd(-noise,noise)+b.vz*t*.58)
  let v=end.sub(start).normalize()
+ if(rules.battle){a.shot++;a.trace=v.toArray().map(x=>Math.round(x*1000))}
+ showBolt(a,start,v)
+}
+function showBolt(a,start,v){
  let m=group(arena,start.x,start.y,start.z)
  let blue=rules.team&&!a.team
  ball(m,neon(blue?0x46f1ff:0xff9533),0,0,0,.111,.111,.43)
@@ -4197,7 +4205,7 @@ function updateShots(step){
   s.life-=step
   let hit=cast(p.x,p.y,p.z,v.x,v.y,v.z,len,false)
   if(hit.d<len){
-   s.life=0;breakCover(hit.wall,18)
+   s.life=0;if(!rules.battle||!party.slot)breakCover(hit.wall,18)
    if(distance(p,player)<24)burst(p,0xff9933,3)
   }else{
    p.addScaledVector(v,len)
@@ -4205,7 +4213,7 @@ function updateShots(step){
    for(let b of actors){
     if(b.dead||b===s.a||b.drop||b.immune>clock||sameTeam(b,s.a))continue
     if(p.y>b.y+.06&&p.y<b.y+2.31&&dist2(p,b)<.57*.57){
-     damage(b,b===player?7:11,s.a);s.life=0;break
+     damage(b,b===player||rules.battle&&!b.bot?7:11,s.a);s.life=0;break
     }
    }
   }
@@ -4219,7 +4227,7 @@ function ai(a,step){
   a.think=rnd(.25,.49);a.foe=null
   let dist=rules.team?32:clock<21?24:34
   for(let b of actors){
-   if(a===b||b.dead||b.immune>clock||sameTeam(a,b)||(!b.id&&clock<(rules.team?4:7)))continue
+   if(a===b||b.dead||b.immune>clock||sameTeam(a,b)||((!b.id||rules.battle&&!b.bot)&&clock<(rules.team?4:7)))continue
    let d=distance(a,b)
    if(d<dist&&clearLine(a,b)){a.foe=b;dist=d}
   }
@@ -4231,11 +4239,11 @@ function ai(a,step){
  if(b){
   a.yaw=Math.atan2(b.x-a.x,b.z-a.z);a.aim=Math.atan2(b.y-a.y,dist)
   if(a.cd<=0&&dist<32&&clock>2.6){
-   a.cd=rnd(.68,1.12)*(b===player?1.2:1);enemyFire(a,b)
+   a.cd=rnd(.68,1.12)*(b===player||rules.battle&&!b.bot?1.2:1);enemyFire(a,b)
   }
  }
  if(escape||!b){
-  let dest=!escape&&alive<=4?player:zone
+  let dest=!escape&&alive<=4?(player.dead?actors.find(v=>!v.dead&&v!==a)||zone:player):zone
   if(rules.team)dest=teamGoal(a)
   else if(!escape&&!rules.blitz&&clock<73&&alive>4){
    if(!a.patrol||clock>=a.patrol.until){
@@ -4287,8 +4295,8 @@ function control(step){
  if(rules.range){yaw=clamp(yaw,PI-.98,PI+.98);pitch=clamp(pitch,-.36,.68)}
  let speed=(p.drop?8.21:rules.race&&roundState.boost>0?14.45:scope?4.89:fast?10.9:7.67)/max(1,hyp(forward,side))
 
- if(p.drop&&p.y-height(p.x,p.z)<3.45)pitch=lerp(pitch,-.123,step*5)
- if(p.drop&&hyp(side,forward)<.1)forward=.187
+ if(!rules.battle&&p.drop&&p.y-height(p.x,p.z)<3.45)pitch=lerp(pitch,-.123,step*5)
+ if(!rules.battle&&p.drop&&hyp(side,forward)<.1)forward=.187
  p.yaw=yaw;p.aim=pitch
  let gain=1-Math.exp(-step*14)
  p.vx=lerp(p.vx,(sin(yaw)*forward-cos(yaw)*side)*speed,gain);p.vz=lerp(p.vz,(cos(yaw)*forward+sin(yaw)*side)*speed,gain)
@@ -4298,32 +4306,39 @@ function control(step){
  if(firing)fire()
 }
 function update(step){
- if(mode!=='play'||waitingForStart())return
+ if((mode!=='play'&&!simulatingParty())||waitingForStart()||rules.battle&&party.settling)return
  clock+=step;noticeT-=step;hitmark-=step;hurt-=step;shake*=Math.exp(-step*16)
  if(threat)threat.t-=step
  if(rules.storm)updateZone()
  else updateRound(step)
- if(mode!=='play')return
+ if(mode!=='play'&&!simulatingParty())return
  for(let a of actors){
   if(a.dead)continue
   a.kick=max(0,a.kick-step*1.13);a.cd-=step;a.hurt-=step
-  if(outside(a)){
+  if(outside(a)&&(!rules.battle||!party.slot)){
    damage(a,step*(zone.r>27?5:zone.r>5?10:zone.r>0?17:45))
-   if(mode!=='play')return
-  }else if(!rules.online&&a===player&&clock-a.lastHit>7&&a.shield<35)a.shield=min(35,a.shield+step*5.6)
-  if(a===player)control(step);else if(rules.online)movePeer(a,step);else ai(a,step)
-  if(mode!=='play')return
+   if(mode!=='play'&&!simulatingParty())return
+  }else if((!rules.online&&a===player||rules.battle&&!party.slot&&!a.bot)&&clock-a.lastHit>7&&a.shield<35)a.shield=min(35,a.shield+step*5.6)
+  if(a===player){if(mode==='play')control(step)}
+  else if(rules.online&&(!a.bot||party.slot))movePeer(a,step)
+  else ai(a,step)
+  if(mode!=='play'&&!simulatingParty())return
  }
+ if(rules.battle&&rules.storm&&player.dead)followSurvivor(step)
  updateShots(step)
- if(mode!=='play')return
+ if(mode!=='play'&&!simulatingParty())return
  if(!rules.race&&!rules.range)updateCases(step)
  for(let i=loot.length-1;i>=0;i--){
   let item=loot[i],p=player
+  if(rules.battle){
+   battlePick(item)
+   if(party.taken.has(item.sharedId)){free(item.m);loot.splice(i,1);continue}
+  }
   let dist=dist2(item,cam.position)
   item.m.visible=dist<110**2&&(dist>2.78**2||cam.position.y-item.y>6)
   if(!item.m.visible&&dist>110**2)continue
   item.cube.position.y=.84+sin(clock*2.7+i*.35)*.142;item.cube.rotation.y=clock*1.52+i
-  if(p.dead||dist2(item,p)>1.94||abs(p.y-item.y)>2.04)continue
+  if(rules.battle||p.dead||dist2(item,p)>1.94||abs(p.y-item.y)>2.04)continue
   if(item.type===0){if(p.hp>=100)continue;p.hp=min(100,p.hp+40)}
   if(item.type===1){if(p.shield>=100)continue;p.shield=min(100,p.shield+40)}
   if(item.type===2)p.parts+=4
@@ -4332,7 +4347,7 @@ function update(step){
   burst(V(item.x,item.y+1,item.z),pickupTypes[item.type][1])
   free(item.m);loot.splice(i,1)
  }
- if(rules.storm&&clock>=nextDrop){
+ if(rules.storm&&!rules.battle&&clock>=nextDrop){
   nextDrop=clock+12
   if(zone.r>8){let [x,z]=openSpot(zone.r*.68,0,zone.x,zone.z);if(!gunCases.some(c=>!c.open&&hyp(c.x-x,c.z-z)<1.8))spawnPickup(x,z,Math.floor(rnd(0,4)))}
  }
@@ -4616,7 +4631,7 @@ function compass(){
 function vitals(){
  let p=player,small=uw<700,w=small?176:245,x=24,y=uh-75
  for(let i=0;i<2;i++){
-  if(rules.online&&!i)continue
+  if(rules.online&&!rules.battle&&!i)continue
   let v=i?p.hp:p.shield,t=i?'#85f457':'#44e8ff',yy=y+i*28
   rect(x,yy,w,24,6,dark)
   rect(x+32,yy+6,w-89,12,3,'#314369')
@@ -4662,7 +4677,7 @@ function drawHUD(){
  U=clamp(min(W/1120,H/645),.68,1.8);if(W<580)U=min(U,W/528)
  uw=W/U;uh=H/U
  ctx.save();ctx.scale(U,U)
- let p=player,cx=uw/2,cy=uh/2,alert=outside(p)
+ let p=player,cx=uw/2,cy=uh/2,alert=!p.dead&&outside(p)
  if(alert||hurt>0){
   let g=ctx.createRadialGradient(cx,cy,uh*.29,cx,cy,max(cx,cy)*1.22)
   g.addColorStop(0,'#00000000');g.addColorStop(1,alert?'#9011e6c7':'rgba(255,44,26,'+max(0,hurt*2.55)+')')
@@ -4680,13 +4695,13 @@ function drawHUD(){
    continue
   }
   if(!clearLine(p,a))continue
-  if(rules.online)textLabel(a.name,x,y-26,15,yellow,'center',true)
+  if(rules.online&&!a.bot)textLabel(a.name,x,y-26,15,yellow,'center',true)
   poly([[x-6,y-1],[x+6,y-1],[x,y+6]],'#842733')
   poly([[x-5,y-2],[x+5,y-2],[x,y+4]],'#ff4b37')
   if(a.hurt>0||clock-a.lastHit<2.5||distance(p,a)<17){
    rect(x-24,y-12,48,7,3,dark)
    rect(x-22,y-10,44*a.hp/100,3,1,'#ff5f42')
-   if(a.shield>0)rect(x-22,y-15,44*a.shield/15,3,1,cyan)
+   if(a.shield>0)rect(x-22,y-15,44*a.shield/(rules.battle&&!a.bot?100:15),3,1,cyan)
   }
  }
  for(let n of numbers){
@@ -4714,15 +4729,16 @@ function drawHUD(){
   ctx.restore()
  }
  caseHUD()
- if(mapId===3&&!p.drop&&!rules.range)cityLiftHint(p)
- if(!rules.range)mapHUD()
- if(!rules.range&&!rules.race&&(!touch||uw>810))compass()
+ const watching=rules.battle&&rules.storm&&p.dead
+ if(mapId===3&&!p.dead&&!p.drop&&!rules.range)cityLiftHint(p)
+ if(!rules.range&&!watching)mapHUD()
+ if(!watching&&!rules.range&&!rules.race&&(!touch||uw>810))compass()
  let lx=touch?80:23
  if(uw<700)lx=touch?66:20
  if(rules.online)onlineHud(lx);else gameStatus(lx)
- if(!touch&&uw>770)feeds.slice(0,3).forEach((f,i)=>{textLabel(f.line,lx,(rules.online?199:rules.team?112:91)+i*22,15,f.you?yellow:white,'left',true)})
- if(!rules.race&&!rules.range&&!rules.sandbox)vitals()
- if(!rules.race)weaponHUD()
+ if(!touch&&uw>770)feeds.slice(0,3).forEach((f,i)=>{textLabel(f.line,lx,(rules.battle?218:rules.online?199:rules.team?112:91)+i*22,15,f.you?yellow:white,'left',true)})
+ if(!watching&&!rules.race&&!rules.range&&!rules.sandbox)vitals()
+ if(!watching&&!rules.race)weaponHUD()
  let pos=uw<700?177:112
  if(alert){
   textLabel('GET TO THE CIRCLE',cx,pos,23,pink,'center',true,true)
@@ -4732,7 +4748,7 @@ function drawHUD(){
   textLabel(padActive?'LEFT STICK   Steer':touch?'Drag to steer':'W A S D   to steer',cx,pos+28,17,white,'center',true)
  }else if(noticeT>0)textLabel(notice,cx,pos,21,yellow,'center',true,true)
  if(!touch&&uw>790&&!waitingForStart()&&!rules.range&&!rules.race&&clock<18&&!p.drop&&!p.dead&&!nearCase){
-  let hint=clock<6?'Mouse or arrows   Turn      •      X   Turn around':clock<10?'WASD   Move      •      Hold left click   Aim      •      Space   Fire':clock<14?'C   Jump      •      C ×2   Jet jump      •      Shift   Sprint':rules.build?'Q   Wall      •      E   Ramp      •      Esc   Pause':rules.online?'FIRST TO 5 KOs':'NO BUILD   •   USE COVER'
+  let hint=clock<6?'Mouse or arrows   Turn      •      X   Turn around':clock<10?'WASD   Move      •      Hold left click   Aim      •      Space   Fire':clock<14?'C   Jump      •      C ×2   Jet jump      •      Shift   Sprint':rules.build?'Q   Wall      •      E   Ramp      •      Esc   Pause':rules.online&&!rules.battle?'FIRST TO 5 KOs':'NO BUILD   •   USE COVER'
   if(padActive)hint=padLabel(1)+'   Aim       •       '+padLabel(0)+'   Fire       •       '+padLabel(2)+'   Jump'
   textLabel(hint,cx+63,uh-103,15,white,'center',true)
  }
@@ -5230,7 +5246,7 @@ function teamKO(a,killer){
 }
 function returnToGame(a){
  let [x,z]=teamSpot(a.team),s=roundState
- Object.assign(a,{x,z,y:height(x,z),yaw:Math.atan2(s.x-x,s.z-z),aim:0,vx:0,vy:0,vz:0,hp:100,shield:a.id?15:50,
+ Object.assign(a,{x,z,y:height(x,z),yaw:Math.atan2(s.x-x,s.z-z),aim:0,vx:0,vy:0,vz:0,hp:100,shield:a.id&&(!rules.battle||a.bot)?15:50,
   dead:false,floor:true,drop:false,lastHit:clock,immune:clock+1.5,foe:null,think:0,waypoint:null,onLift:false,detour:0,
   power:0,cd:.2,kick:0,reload:0,mag:weapons.map(w=>w.cap),parts:9,boost:true,build:0,rest:0,hurt:0})
  alive++;a.skin.m.visible=true
@@ -5255,6 +5271,12 @@ function landed(){
 }
 function updateRound(step){
  let s=roundState
+ if(rules.battle&&rules.team){
+  if(!party.slot)for(let a of actors)if(a.dead&&!a.gone&&a.revive&&clock>=a.revive){
+   returnToGame(a);a.revive=0;a.place=0;a.dest=null;a.untilBoost=0
+  }
+  return
+ }
  if(rules.team){
   for(let a of actors)if(a.dead&&clock>=a.revive)returnToGame(a)
   if(clock>=180&&s.points[0]!==s.points[1])finish(s.points[0]>s.points[1])
@@ -5394,7 +5416,7 @@ function startRange(){
 }
 function updateRange(){
  let s=roundState,p=player
- if(s.begin!==null&&clock-s.begin>=45){
+ if(!rules.online&&s.begin!==null&&clock-s.begin>=45){
   if(s.score>stats.popBest){s.record=true;stats.popBest=s.score}
   finish(s.score>=20);return
  }
@@ -5422,6 +5444,15 @@ function hitDisc(o,v,origin,w){
  }
  let end=o.clone().addScaledVector(v,closest)
  streak(origin,end,w.color,w.pellets?.019:.027)
+ if(rules.online){
+  shareShot(end)
+  if(pick&&clock<45){
+   party.pops[pick.index]=pick.cycle+1
+   pick.next=clock+1.4;pick.m.visible=false;hitmark=.12;crit=pick.gold
+   burst(end,pick.gold?0xffd34c:0xff5462,7)
+  }
+  return
+ }
  if(!pick)return
  let n=pick.gold?3:1
  s.score+=n;hitmark=.13;crit=pick.gold
@@ -5481,7 +5512,7 @@ function gameStatus(x){
   textLabel(clock<180?'FIRST TO 15     •     '+timer(Math.ceil(180-clock)):'TIE    •    NEXT KO WINS',x+95,85,16,white,'center',true)
   if(p.dead){
    rect(uw/2-127,uh/2-31,254,62,12,dark)
-   textLabel('BACK IN  '+Math.ceil(p.revive-clock),uw/2,uh/2,29,cyan,'center',false,true)
+   textLabel('BACK IN  '+max(1,Math.ceil(p.revive-clock)),uw/2,uh/2,29,cyan,'center',false,true)
   }
  }else if(rules.sandbox){
   counter(x,141,'BUILDS',blocks.length,cyan)
@@ -5564,8 +5595,12 @@ syncMapChoice()
 const roomURL='/jasons-game/room',liveGame='https://alexdemitri.com/jasons-game'
 const friendGames=[
  {name:'ARENA',tip:'First to 5 KOs or most after 3 minutes. Respawns on.'},
- {name:'FREE BUILD',tip:'Build together without damage. Each player can place 64 pieces.',sandbox:true,build:true},
- {name:'RING RUSH',tip:'First through 10 rings wins. Jump through the high rings!',race:true}
+ {name:'FREE BUILD',id:'build',tip:'Build together without damage. Each player can place 64 pieces.',sandbox:true,build:true},
+ {name:'RING RUSH',id:'rush',tip:'First through 10 rings wins. Jump through the high rings!',race:true},
+ {...games[0],battle:true,tip:'16 players. Build and outlast your friends and rivals.'},
+ {...games[1],battle:true,tip:'You’re all on blue. Win the 5 vs 5 fight with 15 KOs.'},
+ {...games[2],battle:true,tip:'10 players. A fast storm, one winner and no builds.'},
+ {...games[4],tip:'Most points in 45 seconds wins. Gold targets score 3.'}
 ]
 let party=null
 const localFile=location.protocol==='file:'
@@ -5685,7 +5720,7 @@ function joinParty(code){
  $('roomJoin').disabled=$('createRoom').disabled=$('roomCode').disabled=true
  $('roomMessage').textContent='Connecting to room…'
  let key=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
- party={code,key,slot:-1,map:mapId,original:rules,epoch:null,options:[rules.sandbox?1:rules.race?2:0,mapId,landingIndex()],
+ party={code,key,slot:-1,map:mapId,original:rules,epoch:null,options:[max(0,friendGames.findIndex(g=>g.id===rules.id)),mapId,landingIndex()],
   start:0,created:performance.now(),lastVisible:performance.now(),lastOK:performance.now(),offset:0,fail:0,members:[],looks:[],pending:null}
  roomSync(party)
 }
@@ -5701,7 +5736,10 @@ async function roomSync(r){
  r.pending=null
  const sent=performance.now()
  const body={code:r.code,key:r.key,epoch:r.epoch,action,options:r.options,look:playerLook(),round:r.start}
- if(r.start&&player&&mode!=='end')body.frame=sendFrame()
+ if(r.start&&player&&mode!=='end'){
+  if(rules.battle&&document.hidden&&mode==='pause'&&!r.slot)catchUpMatch()
+  body.frame=sendFrame()
+ }
  let wait=1100
  try{
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),5200)
@@ -5728,7 +5766,7 @@ async function roomSync(r){
    paintParty()
   }else{
    if(r.start!==data.match.start){
-    r.looks=data.players.map(p=>p?.look||null)
+    r.looks=data.match.looks||data.players.map(p=>p?.look||null)
     startOnline(data.match)
    }
    receiveFrame(data)
@@ -5751,7 +5789,7 @@ if(!localFile&&location.hash==='#friends')setTimeout(()=>{if(mode==='menu'&&page
 
 function startOnline(match){
  const r=party
- Object.assign(r,{start:match.start,match,roster:null,hits:Array.from({length:4},()=>[0,0]),shots:0,end:[0,0,0],spawn:[],shared:[[],[],[],[]]})
+ Object.assign(r,{start:match.start,match,roster:null,pops:[0,0,0,0,0],seenPops:[],taken:new Set(),settling:false,spectator:null,hits:Array.from({length:friendGames[r.options[0]].battle?18:4},()=>[0,0]),shots:0,end:[0,0,0],spawn:[],shared:[[],[],[],[]]})
  rules={...friendGames[r.options[0]],online:true,players:1}
  loadLandscape(r.options[1])
  stats.map=r.map
@@ -5805,7 +5843,7 @@ function spawnMe(first){
  let d=max(1,distance(pt,aim))
  yaw=Math.atan2(aim.x-pt.x,aim.z-pt.z)+Math.atan2(1.01,d)
  pitch=Math.atan2(aim.y-pt.y-.74,d+4)
- if(rules.sandbox){yaw=PI;pitch=-.11}
+ if(rules.sandbox||rules.team){yaw=PI;pitch=-.11}
  Object.assign(p,pt,{floor:true,drop:false,dead:false,hp:100,shield:0,vy:0,vx:0,vz:0,yaw,aim:pitch,kick:0,cd:.12,rest:0,boost:true,reload:0,mag:weapons.map(w=>w.cap)})
  p.skin.m.visible=true;threat=null;zoom=shake=hurt=0
  placeActor(p,0);setCamera(0)
@@ -5813,8 +5851,10 @@ function spawnMe(first){
 function setupOnline(pads){
  const r=party
  r.slots=r.looks.flatMap((look,i)=>look?[i]:[])
- r.spawn=makeSpawns(pads)
+ if(!rules.range)r.spawn=makeSpawns(pads)
+ if(rules.team)blueSpawns(r.spawn)
  Object.assign(player,{slot:r.slot,life:0,name:partyName(r.slot),shield:0})
+ if(rules.range){startRange();roundState.begin=0;return}
  if(rules.race){startRace();roundState.begin=0}
  else spawnMe(true)
  for(let [j,i] of r.slots.entries()){
@@ -5824,15 +5864,22 @@ function setupOnline(pads){
   Object.assign(a,{slot:i,life:0,name:partyName(i),shield:0,weapon:0,seen:0,yaw:rules.race?yaw:j?0:PI})
   if(rules.race)a.skin.gunPivot.visible=false
  }
+ if(rules.battle)fillBattle(pads)
  if(!rules.race)spawnGunCases(r.spawn)
  alive=actors.length
 }
 function ownBlocks(){return blocks.filter(b=>b.owner===party.slot)}
 function sendFrame(){
  let p=player,r=party,cm=x=>Math.round(x*100)
- let pieces=rules.sandbox?ownBlocks().map(b=>[cm(b.x),cm(b.base),cm(b.z),(Math.round(Math.atan2(b.dx,b.dz)*2/PI)+4)%4,+b.ramp]):[]
- return {pose:[cm(p.x),cm(p.y),cm(p.z),Math.round((yaw%TAU)*1000),Math.round(pitch*1000),weapons[gun].id,+p.floor,r.shots,...r.end,p.life],
+ let pieces=rules.build?ownBlocks().map(b=>[cm(b.x),cm(b.base),cm(b.z),(Math.round(Math.atan2(b.dx,b.dz)*2/PI)+4)%4,+b.ramp]):[]
+ const f={pose:[cm(p.x),cm(p.y),cm(p.z),Math.round((yaw%TAU)*1000),Math.round(pitch*1000),weapons[gun].id,+p.floor,r.shots,...r.end,rules.battle&&p.dead?max(0,p.life-1):p.life],
   hits:r.hits,pieces,rings:rules.race?roundState.score:0}
+ if(rules.range)f.pops=r.pops
+ if(rules.battle&&!r.slot){
+  f.world=actors.map(unitSnapshot)
+  f.taken=[...r.taken]
+ }
+ return f
 }
 function shareShot(end){
  party.shots++
@@ -5840,6 +5887,7 @@ function shareShot(end){
 }
 function friendHit(a,n,head){
  if(rules.sandbox)return
+ if(rules.battle&&party.slot===0){damage(a,n,player,head);return}
  let hit=party.hits[a.slot]
  if(hit[0]!==a.life){hit[0]=a.life;hit[1]=0}
  hit[1]+=n
@@ -5864,7 +5912,9 @@ function syncBuilding(slot,pieces){
 function receiveFrame(data){
  let r=party,m=r.match=data.match
  if(mode==='end')return
- for(let a of actors){
+ if(rules.battle)receiveBattle(data)
+ else if(rules.range)receiveRange(data)
+ else for(let a of actors){
   const i=a.slot,s=m.scores[i],p=data.players[i]
   if(a!==player&&rules.sandbox)syncBuilding(i,p?.pieces||[])
   if(!p||!s){a.dead=true;a.skin.m.visible=a.shadow.visible=false;continue}
@@ -5905,10 +5955,10 @@ function receiveFrame(data){
    if(distance(a,player)<46)sound(0,.16,.97)
   }
  }
- alive=partyCount()
+ if(!rules.battle)alive=partyCount()
  if(m.winner!==null){
   if(mode==='pause')mode='play'
-  finish(m.winner===r.slot)
+  finish(m.winner===(rules.team?0:r.slot))
  }
 }
 function movePeer(a,step){
@@ -5923,17 +5973,30 @@ function movePeer(a,step){
 }
 function friendResults(){
  let r=party,m=r.match,w=m.winner
+ if(rules.team){
+  let [blue,red]=m.teams
+  return [w===0?'BLUE WINS!':'RED WINS!', 'All friends played on blue.',[[blue,'BLUE'],[red,'RED'],[player.kos,'YOUR KOs']]]
+ }
+ if(rules.storm){
+  let name=actors.find(a=>a.slot===w)?.name
+  let title=w===r.slot?'YOU WIN!':w===-3?'RIVALS WIN!':(name||'RIVAL').toUpperCase()+' WINS!'
+  return [title,'Friends’ final places in '+rules.name+'.',r.slots.map(i=>{
+   let a=actors.find(a=>a.slot===i)
+   return [a?.place?'#'+a.place:i===w?'#1':'OUT',i===r.slot?'YOU':partyName(i)]
+  })]
+ }
  let title=w===r.slot?'YOU WIN!':w===-1?'DRAW!':partyName(w)+' WINS!'
  let scores=r.slots.map(i=>[rules.race?m.scores[i].rings+'/10':m.scores[i].points,i===r.slot?'YOU':partyName(i)])
- return [title,(rules.race?'Rings collected. ':'KOs this round. ')+(r.slot?'The host can start a rematch.':'Return to the room to play again.'),scores]
+ return [title,(rules.race?'Rings collected. ':rules.range?'Points earned. ':'KOs this round. ')+(r.slot?'The host can start a rematch.':'Return to the room to play again.'),scores]
 }
 function onlineHud(x){
  let r=party,m=r.match,t=partyTime(),left=(r.start-t)/1000
  let who=r.slot===0?'HOST':'P'+(r.slot+1)
- let info=rules.race?roundState.score+'/10 RINGS':rules.sandbox?ownBlocks().length+'/64 BUILDS':player.kos+'/5 KOs'
+ if(rules.battle){battleHud(x,left,who);return}
+ let info=rules.range?roundState.score+' PTS':rules.race?roundState.score+'/10 RINGS':rules.sandbox?ownBlocks().length+'/64 BUILDS':player.kos+'/5 KOs'
  rect(x,20,208,45,9,dark)
  textLabel(info,x+11,43,18,yellow,'left',false,true)
- textLabel(rules.sandbox?partyCount()+' ONLINE':timer(max(0,Math.ceil((rules.race?60:180)+min(0,left)))),x+195,43,17,cyan,'right',false,true)
+ textLabel(rules.sandbox?partyCount()+' ONLINE':timer(max(0,Math.ceil((rules.race?60:rules.range?45:180)+min(0,left)))),x+195,43,17,cyan,'right',false,true)
  textLabel('ROOM  '+r.code+'    •    '+who,x,81,14,white,'left',true)
  if(!rules.sandbox)for(let [i,k] of r.slots.entries()){
   if(!r.members[k])continue
@@ -5943,12 +6006,251 @@ function onlineHud(x){
  }
  if(rules.sandbox)textLabel(padActive?padLabel(11)+'  UNDO':touch?'↶   UNDO':'Z   UNDO YOUR LAST BUILD',x,104,14,cyan,'left',true)
  if(rules.race&&left<=0)raceCompass()
+ if(rules.range&&left<=0)textLabel('GOLD   +3     /     RED   +1',uw/2,54,16,yellow,'center',true,true)
  let msg=performance.now()-r.lastOK>2600?'RECONNECTING…':left>0?rules.name+'   •   '+Math.ceil(left):player.dead?'BACK IN   '+max(1,Math.ceil((m.scores[r.slot].until-t)/1000)):''
  if(msg){
   rect(uw/2-141,uh/2-30,282,60,12,dark)
   textLabel(msg,uw/2,uh/2,26,yellow,'center',false,true)
  }
  if(left>0)textLabel(landingNames[mapId][landingIndex()].toUpperCase(),uw/2,uh/2+54,17,white,'center',true,true)
+}
+
+// Each client controls its own runner. The host simulates rivals, hits,
+// supplies and knockouts, with one snapshot for all the other runners.
+function matchTime(){return max(0,(partyTime()-party.start)/1000)}
+function simulatingParty(){return rules.online&&(rules.battle||rules.range)&&mode==='pause'}
+function blueSpawns(spots){
+ const {x,z}=spots[0]
+ const picked=[spots[0]]
+ for(let j=1;j<4;j++){
+  for(let n=0;n<96;n++){
+   let a=n*2.4,d=4+Math.floor(n/12)*1.7,u=x+sin(a)*d,v=z+cos(a)*d
+   if(!clearPlace(u,v,1.3)||height(u,v)<.72||picked.some(b=>hyp(b.x-u,b.z-v)<3.6))continue
+   spots[j]={x:u,y:height(u,v),z:v};picked.push(spots[j]);break
+  }
+ }
+}
+function fillBattle(pads){
+ let r=party,total=rules.blitz||rules.team?10:16
+ for(let a of actors){
+  a.team=0;a.shield=50
+  if(!a.id||!rules.team)a.yaw=!a.id?yaw:PI
+  a.y=height(a.x,a.z)+17;a.floor=false;a.drop=true
+ }
+ for(let j=0;j<total-r.slots.length;j++){
+  let n=j+r.slots.length,team=rules.team&&n>=5?1:0
+  let [x,z]=r.slot?[pads[0][0],pads[0][1]]:roundSpawn(n,pads)
+  let a=newActor(j+5,x,z,null,team)
+  Object.assign(a,{slot:j+4,bot:true,team,name:names[j+1],life:0})
+  if(r.slot)a.dead=true
+ }
+ for(let a of actors){
+  Object.assign(a,{bonus:0,untilBoost:0,place:0,hitBy:-1,shot:0,trace:[0,0,0],readHits:[],seen:0})
+ }
+ // This compact list of supplies has the same coordinates on every device.
+ let seed=(r.start%2147483646)+1
+ function next(){seed=seed*16807%2147483647;return seed/2147483647}
+ const supply=(x,z,type)=>{
+  if(!clearPlace(x,z,.9)||height(x,z)<.8||hyp(x,z)>267||loot.some(l=>hyp(l.x-x,l.z-z)<2.9))return
+  spawnPickup(x,z,type);loot.at(-1).sharedId=loot.length-1
+ }
+ for(let i=0;i<4;i++)supply(...pads[i+3],[1,3,2,0][i])
+ for(let i=0;i<720&&loot.length<115;i++){
+  let a=next()*TAU,b=next()**.5,near=loot.length<24
+  let d=b*(near?51:255)
+  supply((near?roundState.x:0)+sin(a)*d,(near?roundState.z:0)+cos(a)*d,loot.length%4)
+ }
+}
+function unitSnapshot(a){
+ const cm=x=>Math.round(x*100),ms=t=>max(0,Math.round((t||0)*1000))
+ return [a.slot,cm(a.x),cm(a.y),cm(a.z),Math.round((a.yaw%TAU)*1000),Math.round(a.aim*1000),+a.floor,
+  Math.ceil(a.hp),Math.ceil(a.shield),a.life,a.kos,a.place,ms(a.revive),a.hitBy+1,a.shot,...a.trace,
+  ms(a.immune),a.bonus,ms(a.untilBoost),a.team]
+}
+function battleKO(a,killer){
+ const r=party
+ a.life++;a.hitBy=killer?killer.slot:-1;a.place=alive+1
+ a.skin.m.visible=a.shadow.visible=false
+ burst(V(a.x,a.y+1.4,a.z),0xffbd46,15)
+ if(a===player){
+  scope=trigger=false;nearCase=null;noticeT=discoveryTime=0
+ }
+ if(killer&&!killer.bot){
+  killer.shield=min(100,killer.shield+16)
+  if(rules.build){killer.parts+=2;killer.bonus+=2}
+  if(killer===player){sound(2,.44,1.49);announce('KO   •   '+a.name.toUpperCase())}
+ }
+ if(rules.team){
+  a.revive=clock+2.5
+  if(killer)roundState.points[killer.team]++
+  if(max(...roundState.points)>=15)r.settling=true
+ }else if(alive<=1||actors.every(o=>o.bot||o.dead))r.settling=true
+}
+function battlePick(item){
+ if(party.slot)return
+ for(let a of actors){
+  if(a.bot||a.dead||a.drop||dist2(item,a)>2.7||abs(item.y-a.y)>2.3)continue
+  if(item.type===0){if(a.hp>=100)continue;a.hp=min(100,a.hp+40)}
+  if(item.type===1){if(a.shield>=100)continue;a.shield=min(100,a.shield+40)}
+  if(item.type===2){a.parts+=4;a.bonus+=4}
+  if(item.type===3){a.power=16;a.untilBoost=clock+16}
+  if(a===player){sound(2,.32,1.21);announce(pickupTypes[item.type][0],1.22)}
+  party.taken.add(item.sharedId);break
+ }
+}
+function applyPeerPose(a,q){
+ if(!q||q[11]!==a.life||a.dead)return
+ const dest={x:q[0]/100,y:q[1]/100,z:q[2]/100,yaw:q[3]/1000,aim:q[4]/1000}
+ if(!a.dest||distance(a,dest)>9||abs(a.y-dest.y)>9)Object.assign(a,dest)
+ a.dest=dest;a.floor=!!q[6];a.drop=clock<3&&!a.floor
+ a.skin.m.visible=true
+ if(q[5]!==a.weapon){
+  a.weapon=q[5];free(a.skin.gun)
+  a.skin.gun=makeGun(a.skin.gunPivot,a.weapon);a.skin.gun.scale.setScalar(.94)
+ }
+ if(q[7]!==a.seen){
+  a.seen=q[7];a.kick=.15
+  streak(V(a.x,a.y+1.36,a.z),V(q[8]/100,q[9]/100,q[10]/100),catalog[a.weapon].color,.038)
+  if(distance(a,player)<46)sound(0,.16,.97)
+ }
+}
+function hostBattle(data){
+ for(let a of actors){
+  if(a.bot||a===player)continue
+  let member=data.players[a.slot]
+  if(!member){
+   if(!a.dead){a.dead=true;a.place=alive--;a.hp=0}
+   a.gone=true;a.revive=0;a.skin.m.visible=a.shadow.visible=false
+   continue
+  }
+  applyPeerPose(a,member.pose)
+  for(let target of actors){
+   let hit=member.hits?.[target.slot]
+   if(!hit||hit[0]!==target.life)continue
+   let prev=a.readHits[target.slot]
+   let amount=hit[1]-(prev?.[0]===hit[0]?prev[1]:0)
+   if(amount<=0)continue
+   a.readHits[target.slot]=hit
+   if(party.settling||member.pose?.[11]!==a.life||a.dead||target===a||target.dead||sameTeam(a,target)||distance(a,target)>260)continue
+   damage(target,min(260,amount),a)
+  }
+ }
+}
+function applyUnit(a,u){
+ let r=party,was=a.dead,life=u[9],health=u[7],shield=u[8]
+ let revived=(was||life>a.life)&&health>0
+ const by=u[13]-1
+ if(life>a.life){
+  let attacker=actors.find(b=>b.slot===by)
+  let name=attacker===player?'YOU':attacker?.name||'STORM'
+  feeds.unshift({line:name+'   KO   '+(a===player?'YOU':a.name),t:2.9,you:attacker===player})
+  if(attacker===player){announce('KO   •   '+a.name.toUpperCase());sound(2,.44,1.49)}
+  if(a===player){scope=trigger=false;nearCase=null;noticeT=discoveryTime=0}
+  burst(V(a.x,a.y+1.4,a.z),0xffae47,15)
+ }
+ if(a===player){
+  if(health+shield<a.hp+a.shield&&!was){
+   const source=actors.find(b=>b.slot===by)
+   if(source)threat={x:source.x,z:source.z,t:1.23}
+   hurt=.25;shake=.014;sound(1,.15,.75)
+  }
+  let bonus=u[19]-a.bonus
+  if(bonus>0){a.parts+=bonus;if(bonus>=4)announce('BUILD PARTS   +'+bonus,1.1)}
+  if(shield>a.shield+20&&!revived&&clock>1)announce('SHIELD UP',1)
+  if(health>a.hp&&!revived)announce('HEALTH UP',1)
+  if(u[20]>a.untilBoost*1000+1)announce('OVERDRIVE')
+  a.power=max(0,u[20]/1000-clock)
+ }
+ Object.assign(a,{hp:health,shield,life,kos:u[10],place:u[11],revive:u[12]/1000,hitBy:by,dead:!health,immune:u[18]/1000,bonus:u[19],untilBoost:u[20]/1000,team:u[21]})
+ if(a.dead){a.skin.m.visible=a.shadow.visible=false;return}
+ const dest={x:u[1]/100,y:u[2]/100,z:u[3]/100,yaw:u[4]/1000,aim:u[5]/1000}
+ if(revived||a.bot&&(!a.dest||distance(a,dest)>8||abs(a.y-dest.y)>9)){
+  Object.assign(a,dest);a.skin.m.visible=true
+ }
+ if(revived&&a===player){
+  Object.assign(a,{floor:true,drop:false,vy:0,vx:0,vz:0,onLift:false,boost:true,parts:9,power:0,build:0,cd:.2,kick:0,reload:0,mag:weapons.map(w=>w.cap)})
+  zoom=0;yaw=a.yaw;pitch=-.11;threat=null;placeActor(a,0);setCamera(0);announce('BACK IN   •   BLUE TEAM',1.4)
+ }
+ if(!a.bot)return
+ a.floor=!!u[6];a.dest=dest
+ if(u[14]!==a.shot){
+  a.shot=u[14];a.kick=.16
+  const v=V(u[15]/1000,u[16]/1000,u[17]/1000)
+  showBolt(a,V(a.x,a.y+1.31,a.z),v)
+ }
+}
+function receiveBattle(data){
+ const r=party
+ for(let i of r.slots)if(i!==r.slot&&rules.build)syncBuilding(i,data.players[i]?.pieces||[])
+ if(!r.slot)hostBattle(data)
+ else if(data.world){
+  for(let k of data.taken||[])r.taken.add(k)
+  for(let u of data.world){
+   let a=actors.find(a=>a.slot===u[0])
+   if(a)applyUnit(a,u)
+  }
+  for(let a of actors)if(!a.bot&&a!==player)applyPeerPose(a,data.players[a.slot]?.pose)
+ }
+ if(rules.team&&r.slot&&data.match.teams)roundState.points=data.match.teams.slice()
+ alive=actors.filter(a=>!a.dead).length
+}
+function followSurvivor(step){
+ const r=party
+ if(!r.spectator||r.spectator.dead)r.spectator=actors.find(a=>!a.bot&&!a.dead)||actors.find(a=>!a.dead)
+ let a=r.spectator
+ if(!a)return
+ let target=V(a.x,a.y+1.75,a.z),back=V(-sin(a.yaw)*5,2.1,-cos(a.yaw)*5)
+ let len=back.length();back.normalize()
+ let d=cast(target.x,target.y,target.z,back.x,back.y,back.z,len).d
+ cam.position.copy(target.clone().addScaledVector(back,max(.2,d-.15)))
+ cam.lookAt(target.add(V(sin(a.yaw)*4,-.26,cos(a.yaw)*4)))
+ cam.fov=70;cam.updateProjectionMatrix();cam.updateMatrixWorld()
+}
+function catchUpMatch(){
+ let elapsed=matchTime()
+ if(elapsed-clock>1)clock=elapsed-1
+ let steps=clamp(Math.floor((elapsed-clock)*75),0,75)
+ for(let i=0;i<steps&&!party.settling;i++)update(1/75)
+}
+function battleHud(x,left,who){
+ const r=party,team=rules.team
+ gameStatus(x)
+ let y=team||uw<690||touch&&uw<=810?110:85
+ textLabel('ROOM  '+r.code+'    •    '+who,x,y,14,white,'left',true)
+ for(let [j,k] of r.slots.entries()){
+  const a=actors.find(p=>p.slot===k)
+  if(!a||!r.members[k])continue
+  textLabel((a===player?'YOU':a.name)+'    '+(a.dead?'OUT':a.kos+' KO'),x,y+22+j*19,14,a.dead?'#ffaca7':k===r.slot?yellow:white,'left',true)
+ }
+ const msg=performance.now()-r.lastOK>3000?'RECONNECTING…':left>0?rules.name+'   •   '+Math.ceil(left):''
+ if(msg){
+  rect(uw/2-151,uh/2-30,302,60,12,dark)
+  textLabel(msg,uw/2,uh/2,25,yellow,'center',false,true)
+ }else if(!team&&player.dead){
+  rect(uw/2-174,uh-80,348,55,12,dark)
+  textLabel('PLACED #'+player.place+'    •    WATCHING '+(r.spectator?.name||'MATCH'),uw/2,uh-53,17,yellow,'center',false,true)
+ }
+}
+function receiveRange(data){
+ let r=party,s=roundState,m=data.match
+ for(let [i,t] of s.targets.entries()){
+  const [cycle,next,by,n]=m.targets[i]
+  if(cycle<=t.cycle)continue
+  t.cycle=cycle;t.next=next/1000;t.gold=(i+cycle)%4===3;t.m.visible=false
+  let mine=by===r.slot
+  const col=mine?yellow:cyan
+  if(!mine)burst(t.m.position,0x56e3ff,11)
+  numbers.push({pos:t.m.position.clone(),text:(mine?'YOU':'P'+(by+1))+' +'+n,time:.76,c:col})
+  if(mine)sound(2,.4,n===3?1.55:1.21)
+ }
+ for(let i of r.slots){
+  if(i===r.slot)continue
+  let q=data.players[i]?.pose
+  if(!q||!q[7]||r.seenPops?.[i]===q[7])continue
+  r.seenPops??=[];r.seenPops[i]=q[7]
+  streak(V(player.x+(i%2?2:-2),player.y+1.34,player.z),V(q[8]/100,q[9]/100,q[10]/100),0x65eaff,.036)
+ }
+ s.score=m.scores[r.slot].points
 }
 
 const padActions=['Shoot','Aim','Jump / jet','Open gun box','Swap gun','Reload','Wall','Ramp','Sprint','Turn around','Full map','Undo build']
@@ -6365,7 +6667,8 @@ function frame(t){
  let show=mode==='menu'||mode==='help'
  if(show){titleCam();poseHero()}
  if(mode==='menu'&&(pageTab==='shop'||pageTab==='maps'||pageTab==='modes')){requestAnimationFrame(frame);return}
- if(mode==='play'){
+ if((mode==='play'||simulatingParty())&&rules.online&&(rules.battle||rules.range))catchUpMatch()
+ else if(mode==='play'){
   simTime+=dt
   while(simTime>=1/75&&mode==='play'){update(1/75);simTime-=1/75}
  }

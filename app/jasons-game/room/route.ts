@@ -8,8 +8,14 @@ type Score = {
   hp: number, life: number, points: number, until: number, last: number,
   received: number[], rings: number, finished: number
 }
-type Match = { start: number, winner: number | null, scores: (Score | null)[] }
-type Frame = { pose: number[], hits: number[][], pieces: number[][], rings: number }
+type Match = {
+  start: number, winner: number | null, scores: (Score | null)[],
+  targets?: number[][], teams?: number[], looks?: (number[] | null)[]
+}
+type Frame = {
+  pose: number[], hits: number[][], pieces: number[][], rings: number,
+  world?: number[][], taken?: number[], pops?: number[]
+}
 type Member = {
   owner: string, epoch: string, at: number, slot: number, look: number[],
   options: number[], match: Match | null, round: number, frame: Frame | null
@@ -27,12 +33,50 @@ function vector(v: unknown, bounds: number[]): v is number[] {
 function validFrame(f: Frame) {
   // Centimetres, milliradians, gun, grounded, shot counter, impact, life.
   return f && vector(f.pose,[-28000,-30000,-28000,-6284,-1600,55,1,100000,-60000,-65000,-60000,500]) &&
-    Array.isArray(f.hits) && f.hits.length === 4 && f.hits.every(h=>vector(h,[500,100000])) &&
+    Array.isArray(f.hits) && (f.hits.length===4 || f.hits.length===18) && f.hits.every(h=>vector(h,[500,100000])) &&
     Array.isArray(f.pieces) && f.pieces.length <= 64 && f.pieces.every(p=>vector(p,[-28000,-30000,-28000,3,1])) &&
-    int(f.rings,0,10)
+    int(f.rings,0,10) &&
+    (f.pops===undefined || vector(f.pops,[120,120,120,120,120])) &&
+    (f.taken===undefined || (Array.isArray(f.taken) && f.taken.length<=160 && f.taken.every(i=>int(i,0,159)))) &&
+    (f.world===undefined || (Array.isArray(f.world) && f.world.length<=16 &&
+      f.world.every(a=>vector(a,[17,-28000,-30000,-28000,-6284,-1600,1,100,100,500,500,16,3600000,18,100000,-1001,-1001,-1001,3600000,2000,3600000,1]))))
 }
 function score(): Score {
   return { hp:100, life:0, points:0, until:0, last:-1, received:[0,0,0,0], rings:0, finished:0 }
+}
+// The host runs the same 3D collisions, opponents and storm as the offline
+// game. The room publishes a single score and winning side for every client.
+function battleScore(m: Match, host: Member, kind: number, now: number) {
+  const units=host.frame?.world
+  if (host.round!==m.start || !units || units.length!==(kind===3?16:10)) return
+  const living:number[]=[], teams=[0,0]
+  for (const u of units) {
+    const [id,,,,,,,hp,,life,points,,revive,killer]=u
+    const s=m.scores[id]
+    if (s) Object.assign(s,{hp,life,points,until:m.start+revive,last:killer-1})
+    if (hp>0) living.push(id)
+    teams[u[21]]+=points
+  }
+  if (kind===4) {
+    m.teams=teams
+    if (Math.max(...teams)>=15 || (now-m.start>=180000 && teams[0]!==teams[1]))
+      m.winner=teams[0]>teams[1]?0:-2
+  } else if (living.length===1) m.winner=living[0]
+  else if (!living.some(i=>i<4)) m.winner=-3
+}
+// Whichever hit arrives first claims a target once per appearance. A later
+// request on the same disc cannot score again until a new cycle is visible.
+function targetScore(m: Match, ready: Member[], now: number) {
+  const discs=m.targets!
+  for (const p of ready.sort((a,b)=>a.at-b.at)) {
+    if (p.at>m.start+45000) continue
+    for (const [i,t] of discs.entries()) {
+      if (p.frame?.pops?.[i]!==t[0]+1 || p.at-m.start<t[1]) continue
+      const points=(t[0]+i)%4===3?3:1
+      m.scores[p.slot]!.points+=points
+      discs[i]=[t[0]+1,now-m.start+840,p.slot,points]
+    }
+  }
 }
 // Only the host's slot writes the shared scoreboard. Cumulative hits are scoped
 // to a single victim life so a retried or delayed update cannot deal damage twice.
@@ -43,7 +87,13 @@ function advance(m: Match, members: (Member|null)[], kind: number, now: number) 
   if (active.length<2) return
   const ready=active.filter(p=>p.round===m.start && p.at>=m.start && p.frame &&
     p.frame.pose[11]===m.scores[p.slot]!.life && p.at>=m.scores[p.slot]!.until)
-  if (kind===0) {
+  if (kind>=3 && kind<=5) {
+    battleScore(m,members[0]!,kind,now)
+    return
+  }
+  if (kind===6) {
+    targetScore(m,ready,now)
+  } else if (kind===0) {
     for (const p of ready) {
       const a=m.scores[p.slot]!
       if (a.until>now) continue
@@ -72,7 +122,7 @@ function advance(m: Match, members: (Member|null)[], kind: number, now: number) 
     const first=ready.filter(p=>m.scores[p.slot]!.finished).sort((a,b)=>m.scores[a.slot]!.finished-m.scores[b.slot]!.finished)[0]
     if (first) {m.winner=first.slot;return}
   }
-  if (elapsed>=(kind===2?60000:180000)) {
+  if (elapsed>=(kind===2?60000:kind===6?45000:180000)) {
     const points=(p:Member)=>kind===2?m.scores[p.slot]!.rings:m.scores[p.slot]!.points
     const best=Math.max(...active.map(points))
     const leaders=active.filter(p=>points(p)===best)
@@ -82,13 +132,13 @@ function advance(m: Match, members: (Member|null)[], kind: number, now: number) 
 export async function POST(req: Request) {
   const origin=req.headers.get('origin')
   if (!origin || !URL.canParse(origin) || new URL(origin).host!==req.headers.get('host')) return reply({},403)
-  if (req.headers.get('content-type')!=='application/json'||!int(Number(req.headers.get('content-length')),1,4096)) return reply({},400)
+  if (req.headers.get('content-type')!=='application/json'||!int(Number(req.headers.get('content-length')),1,8192)) return reply({},400)
   const data=await req.json().catch(()=>null)
   if (!data || typeof data.code!=='string'||!/^[A-Z0-9]{4,10}$/.test(data.code) ||
       typeof data.key!=='string'||!/^[0-9a-f]{32}$/.test(data.key) ||
       !['join','sync','leave','start','reset'].includes(data.action)) return reply({},400)
   const {action,code,options,look,frame}=data
-  if (action!=='leave' && (!vector(look,[4,4,7,7,3,6]) || !vector(options,[2,3,4]) ||
+  if (action!=='leave' && (!vector(look,[4,4,7,7,3,6]) || !vector(options,[6,3,4]) ||
       (frame!=null&&!validFrame(frame)))) return reply({},400)
   const owner=createHash('sha256').update(data.key).digest('hex')
   try {
@@ -127,14 +177,22 @@ export async function POST(req: Request) {
       if (!slot) host.options=options
     }
     if (action==='start' && !host.match && members.filter(Boolean).length>=2) {
-      host.match={start:now+4200,winner:null,scores:members.map(a=>a?score():null)}
+      host.match={start:now+4200,winner:null,scores:members.map(a=>a?score():null),looks:members.map(a=>a?.look??null)}
+      if (options[0]===6) host.match.targets=Array.from({length:5},()=>[0,0,-1,0])
+      if (options[0]===4) host.match.teams=[0,0]
     }
     if (action==='reset' && host.match && data.round===host.match.start) host.match=null
     const m=host.match
     if (m && !m.scores[slot]) return reply({error:'playing'},409)
     if (!m) {p.frame=null;p.round=0}
     else if (data.round===m.start && frame) {
-      p.frame={pose:frame.pose,hits:frame.hits,pieces:host.options[0]===1?frame.pieces:[],rings:frame.rings}
+      const kind=host.options[0]
+      p.frame={pose:frame.pose,hits:frame.hits,pieces:[1,3,4].includes(kind)?frame.pieces:[],rings:frame.rings}
+      if (kind===6 && frame.pops) p.frame.pops=frame.pops
+      if (!slot && kind>=3 && kind<=5 && frame.world){
+        p.frame.world=frame.world
+        p.frame.taken=frame.taken||[]
+      }
       p.round=m.start
     }
     const write=action!=='sync'||now-p.at>=120
@@ -154,7 +212,10 @@ export async function POST(req: Request) {
       }
     }
     return reply({epoch:host.epoch,slot,options:host.options,match:host.match,now,
+      world:host.match && host.round===host.match.start?host.frame?.world:undefined,
+      taken:host.match && host.round===host.match.start?host.frame?.taken:undefined,
       players:members.map(a=>a?{look:a.look,pose:a.round===host!.match?.start?a.frame?.pose:null,
+        hits:slot===0 && a.round===host!.match?.start?a.frame?.hits:undefined,
         pieces:a.round===host!.match?.start?a.frame?.pieces:[]}:null)})
   } catch {
     return reply({error:'network'},503)
