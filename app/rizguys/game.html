@@ -335,6 +335,12 @@ button,.panel{border-radius:10px;border-width:2px;box-shadow:0 3px 0 #101929,0 7
 #touchPoint:after{content:"";display:block;margin:15px;width:8px;height:8px;background:white;box-shadow:0 0 0 2px #123;border-radius:50%}
 #landLabel{margin:auto}
 @media(max-width:540px){#jetStats{font-size:11px;padding:7px;max-width:44vw}}
+#partyBox{max-width:min(92vw,450px);text-align:center;padding:20px}
+#partyBox input,.roomKey{font:900 24px monospace;text-align:center;letter-spacing:.1em;color:#0d304d;background:#ddf7f4;border:2px solid #157b8b;border-radius:14px;padding:12px;width:100%;margin:8px auto;user-select:text}
+#partyBox .row{justify-content:center;margin-top:10px}
+#partyBox small{display:block;line-height:1.4}
+#partyInfo{color:#175575}
+.hud #partyBtn{background:#83efdf;color:#12263a}
 </style>
 <svg id="sky" viewBox="0 0 1440 850" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -2487,7 +2493,7 @@ function controls(){
  return '<div class="row actions">'+bracelet()+btn(base(active)[1]+' • '+powerOf(base(active)[2]),'turn(1)','big')+(active===sharkID?btn('Outrage • '+powerOf(100),'turn(6)','big'):'')+(evolved(active)?btn(form(active)[1]+' • '+powerOf(form(active)[2]),'turn(5)','eMove'):'')+(charge>=2?btn('Surge • '+powerOf(2*form(active)[2]+(skill(7)?15:0)),'turn(4)','surge'):'<span class="meter" title="Attack twice to charge double damage">Surge '+charge+'/2</span>')+(giant?'':line.length?btn('Switch','swapMenu()'):'')+(giant||enemy.beacon!=null||cpu&&!boss?'':btn('Catch • '+odds+'%','turn(2)'))+btn('Run','turn(3)')+'</div>'
 }
 
-function draw(t,moving){if(pin)route();if(engine)return engine.mapFrame(t,moving);
+function draw(t,moving){partyTick(t);if(pin)route();if(engine)return engine.mapFrame(t,moving);
 if(!s.space&&!overhead&&s.x<3440&&!outerMap(s.x,s.y)){adventure(t,moving);radar();return}
 
 let z=!s.space&&s.x>=3440?Math.min(innerHeight/900,innerWidth/650):clamp(Math.min(innerWidth/940,innerHeight/580),.72,1.7),w=innerWidth/z,h=innerHeight/z
@@ -2509,11 +2515,133 @@ let {x,y,i}=a
 ctx.drawImage(isBoss(i)?bossImages[bossIndex(i)]:sprites[i],x-42,y-71+Math.sin(t/350+x)*3,84,74)
 if(inBeam(a)){let q={a,x:(x-left)*z,y:(y-36-top)*z,r:42*z};(view.locks??=[]).push(q);sight(a,q.x,q.y,q.r)}
 if(a.i===tracking){oval(x,y-77,9,9,"#ffce36",3)}else if(dist(a)<112){ctx.fillStyle=ink;ctx.font='bold 16px Segoe UI';ctx.textAlign='center';ctx.fillText(dex[i][0],x,y-78)}}
+partyMarkers((x,y,h)=>[x,y-h],true)
 if(movie?.kind==='ticket'){hero(s.x+62,s.y-300+270*movie.u,t,true)}
 if(!s.space&&!s.island&&s.ticket&&s.y>6100){let x=-1380+(movie?.kind==='sail'?movie.u*500:0);rect(x-230,6890,460,114,'#14284b',36);rect(x-200,6872,400,70,'#ffffff',18);for(let n=-4;n<=4;n++)rect(x+n*38,6890,20,20,'#3d93ac',5);hero(-1450,6770,t,false)}
 if(tankRide){ctx.save();ctx.translate(s.x,s.y);ctx.rotate(-mot.face);rect(-59,-75,118,150,'#1a2934',18);rect(-43,-64,86,128,'#608054',9);oval(0,0,36,36,'#96b880');rect(-8,0,16,109,'#364637',4);ctx.restore()}else if(s.car>=0){ctx.save();ctx.translate(s.x,s.y);ctx.scale(facing,1);ctx.drawImage(autos[s.car],-62,-55,124,62);ctx.restore()}else rider2D(s.x,s.y,t,moving);if(canCarry()){let c=islandLasers[s.laser][2];rect(s.x+11,s.y-48,48,16,c,6);rect(s.x+12,s.y-38,10,16,ink,3);muzzle={x:(s.x+59-left)*z,y:(s.y-40-top)*z};reticle()}if(tracking>=0)compass()
 }
 function level(){return 1+Math.floor(progress()/2)}
+let party=null
+const partyColors=['#ffc642','#59ead1','#ff9fac','#acbaff']
+const starSpots=[[X,Y+156],[X-168,Y],[X,Y-165],[X+186,Y],[X+36,Y+390]]
+const partyZone=()=>s.island?2:s.space?1:0
+const partyCount=()=>party.stars.toString(2).split('1').length-1
+const partyName=i=>['Gold','Mint','Coral','Sky'][i]
+function partyPanel(){
+ if(movie||!['map','party'].includes(state))return
+ keys={};target=null;state='party'
+ let body=party?'<div class="roomKey">'+party.code+'</div><p id="partyInfo"></p><p>Meet in Times Square and collect all five gold stars together. Look for the gold arrow.</p><div class="row">'+btn('Meet in Times Square','meetParty()','big')+btn('Wave','party.wave=Date.now()+4000;explore()')+btn('Leave room','quitParty();explore()')+'</div>':
+ '<p>Up to four players. Enter the same 6–10 letters or numbers on each device, or make a code to share.</p><input id="partyCode" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code" placeholder="ROOM CODE"><div class="row">'+btn('Make code','makeCode()')+btn('Join room','joinParty()','big')+'</div><p id="partyInfo" role="status"></p><small>Share the code only with friends. Anyone with it can see your trainer and game position. Battles and saves stay separate.</small>'
+ ui.innerHTML='<section class="panel modal" id="partyBox"><h2>Play together</h2>'+body+'<div class="row">'+btn(party?'Back to game':'Cancel','explore()')+'</div></section>'
+ if(party)partyStatus()
+ else $('partyCode').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'')}
+}
+function makeCode(){
+ let alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+ $('partyCode').value=Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>alphabet[n%32]).join('')
+}
+function joinParty(){
+ if(party||!$('partyCode'))return
+ let code=$('partyCode').value.toUpperCase()
+ if(!/^[A-Z0-9]{6,10}$/.test(code)){$('partyInfo').textContent='Use 6–10 letters or numbers.';return}
+ let key=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
+ party={code,key,slot:-1,peers:[],stars:0,wave:0,errors:0}
+ partyPanel();syncParty(party)
+}
+function quitParty(){
+ let p=party
+ if(!p)return
+ party=null;clearTimeout(p.timer)
+ fetch('/rizguys/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:p.code,key:p.key,leave:true}),keepalive:true}).catch(()=>{})
+}
+function meetParty(){
+ if(!party)return
+ let i=Math.max(party.slot,0)
+ s.island=s.space=false;s.car=-1;tracking=-1;pin=null;engine?.street()
+ s.x=X+(i-1.5)*68;s.y=Y+290;save();explore()
+}
+function partyStatus(){
+ if(!party)return
+ let p=party,n=p.peers.length+1,msg=p.errors?'Reconnecting…':p.slot<0?'Connecting…':'You are '+partyName(p.slot)+' · '+n+'/4 players'
+ if($('partyInfo'))$('partyInfo').textContent=msg+(p.slot>=0&&!p.errors?' • '+partyCount()+'/5 stars':'')+p.peers.map(q=>' • '+partyName(q.slot)+' in '+['Riz City','Space','Beacon Island','a menu or battle'][q.zone]).join('')
+ if($('partyBtn'))$('partyBtn').textContent=p.errors?'Reconnecting…':p.code+' · '+n+'/4 · ★ '+partyCount()+'/5'
+}
+async function syncParty(p){
+ if(p!==party)return
+ if(!document.hidden){
+ let controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),6500)
+ try{
+ let outfit=Object.keys(defaults).map(k=>Number(s.avatar?.[k]??defaults[k]))
+ let data={code:p.code,key:p.key,outfit,x:Math.round(s.x),y:Math.round(s.y),face:Math.round(wrapAngle(engine?.facing()??mot.face??0)*100),zone:['map','party'].includes(state)&&!movie?partyZone():3,stars:p.stars,wave:Date.now()<p.wave}
+ let response=await fetch('/rizguys/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:controller.signal})
+ if(p!==party)return
+ if(response.status===409){
+ quitParty()
+ if(state==='party'){partyPanel();$('partyInfo').textContent='Room full. Try a different code.'}
+ else if(state==='map')notice('Room full')
+ return
+ }
+ if(!response.ok)throw Error()
+ let {slot,peers}=await response.json()
+ if(p!==party)return
+ let now=performance.now(),before=p.stars
+ p.slot=slot;p.errors=0
+ p.peers=peers.map(q=>{
+ let old=p.peers.find(o=>o.slot===q.slot&&o.zone===q.zone)
+ if(!old||Math.hypot(old.x-q.x,old.y-q.y)>1200)old=q
+ p.stars|=q.stars
+ return {...q,at:now,px:old.rx??old.x,py:old.ry??old.y}
+ })
+ if(before!==31&&p.stars===31&&state==='map'&&$('notice'))notice('Team complete! All five stars!')
+ }catch{
+ if(p!==party)return
+ if(++p.errors>=3)p.peers=[]
+ }finally{clearTimeout(timeout)}
+ partyStatus()
+ }
+ if(party===p)p.timer=setTimeout(()=>syncParty(p),p.errors?4500:state==='map'&&p.peers.length?450:1650)
+}
+function starHunt(){
+ return party&&party.peers.length&&party.stars!==31&&!partyZone()&&Math.abs(s.x-X)<355&&Math.abs(s.y-Y)<510
+}
+function partyTick(t){
+ if(!party||movie||state!=='map')return
+ for(let q of party.peers){
+ let a=clamp((t-q.at)/540,0,1)
+ q.rx=q.px+(q.x-q.px)*a;q.ry=q.py+(q.y-q.py)*a
+ }
+ if(partyZone()||party.slot<0||party.stars===31||!party.peers.length)return
+ starSpots.forEach(([x,y],i)=>{
+ if(!(party.stars&(1<<i))&&Math.hypot(s.x-x,s.y-y)<65){
+ cool=t+2200
+ party.stars|=1<<i;partyStatus();beep(700+i*90)
+ notice(party.stars===31?'Team complete! All five stars!':'Team star! '+partyCount()+' / 5')
+ }
+ })
+}
+function partyMarkers(project,flat=false){
+ if(!party||movie||state!=='map')return
+ ctx.save();ctx.textAlign='center';ctx.font='bold 14px Segoe UI'
+ let guide=null
+ function tag(x,y,h,txt,color,other){
+ let v=project(x,y,h),d=Math.hypot(x-s.x,y-s.y)
+ if(!other&&(!guide||d<guide.d))guide={x,y,d}
+ if(!v||d>1280)return
+ let [a,b]=v
+ if(other&&flat)hero(a,b+85,performance.now(),false)
+ if(other){let w=ctx.measureText(txt).width+18;rect(a-w/2,b-17,w,24,color,9);ctx.fillStyle='#0a2036';ctx.fillText(txt,a,b)}
+ else{ctx.font='bold 32px Segoe UI';ctx.strokeStyle='#683804';ctx.lineWidth=4;ctx.strokeText('★',a,b);ctx.fillStyle='#ffdc32';ctx.fillText('★',a,b);ctx.font='bold 14px Segoe UI'}
+ }
+ for(let q of party.peers)if(q.zone===partyZone())tag(q.rx??q.x,q.ry??q.y,132,partyName(q.slot)+(q.wave?' • Hi!':''),partyColors[q.slot],true)
+ if(!partyZone()&&party.peers.length)starSpots.forEach(([x,y],i)=>{if(!(party.stars&(1<<i)))tag(x,y,56,'★',null,false)})
+ if(guide&&!flat&&guide.d>100&&guide.d<2000){
+ let a=Math.atan2(guide.y-s.y,guide.x-s.x)-heading*Math.PI/2
+ ctx.translate(innerWidth/2,innerHeight*.52);ctx.rotate(a);ctx.translate(Math.min(innerWidth,innerHeight)*.23,0)
+ ctx.fillStyle='#ffcd30';ctx.strokeStyle='#623a11';ctx.lineWidth=2
+ let arrow=new Path2D('M16 0L-10 -10L-5 0L-10 10Z');ctx.fill(arrow);ctx.stroke(arrow)
+ }
+ ctx.restore()
+}
 function explore(driving=false){boardAir=null;boarding=false;tankRide=driving===true&&s.island&&s.savedIsland;scope=null;shotTarget=null;muzzle=null;resetMotion();if(s.champ&&!s.rift)return openRift()
 wild=s.island?islandWild:s.space?spaceWild:earthWild;near=-1;roomID=-1;
 ui.className='';initCity();run=false;state='map';sky.hidden=true;canvas.hidden=false;target=null;keys={};cool=performance.now()+1100
@@ -2521,8 +2649,8 @@ if(tankRide){
  ui.innerHTML='<div class="hud"><div class="panel">Tidefall tank</div>'+btn('Garage','mansionGarage()')+'</div><div id="notice" class="panel" hidden></div><div class="foot"><div class="panel" id="district"></div>'+btn('Park & exit','parkTank()','big')+'</div>'
  draw(performance.now(),false);notice('Tap to drive • Drag to look around');return
 }
-ui.innerHTML='<div class="hud"><div class="panel">'+form(s.lead)[0]+' &nbsp; • &nbsp; Lv. '+level()+'<div class="bar"><div style="width:'+progress()%2*50+'%"></div></div>'+ (100-progress()%2*50)+' XP to level up</div><div class="row">'+(s.island?btn('Bosses • '+s.fallen.length+'/7','atlas()'):btn('Missions '+(ready()||''),'book()'))+(s.island?btn('Tidefall','islandTrip()'):btn('League • '+s.beaten.length+'/15','league()'))+(s.island?btn('Sail home','beachTrip()'):s.space?btn('Portal','goGate()'):btn('City Shop •'+wallet(),'garage()'))+btn('Collection '+s.team.length+'/'+rosterSize,'collection()')+'</div>'+'</div><div id="notice" hidden class="panel"></div><div class="foot"><div id="district" class="panel"></div><div class="panel tips">'+(s.car>=0?'WASD · Space to brake':'WASD · Drag to orbit')+'</div>'+btn('Map','atlas()')+(engine?btn('3D View','inspect3D(s.lead)'):'')+btn(sound?'♫ On':'♫ Off','toggleSound();explore()')+btn('↶ Q','camera(-1)')+btn('View M','camera(0)')+btn('E ↷','camera(1)')+''+(s.car>=0?btn('Park '+cars[s.car][0],'s.car=-1;save();explore()'):'<button id="boardBtn" onclick="toggleBoard()">Hoverboard</button><button id="paceBtn" onclick="toggleRun(this)">Run ○</button>')+'</div>'
-ui.insertAdjacentHTML('beforeend',laserHUD()+aimHUD()+missionHUD());if(pin)ui.insertAdjacentHTML('beforeend',btn('Directions','pin=null;explore()').replace('<button','<button id="route"'));if(tracking>=0)ui.insertAdjacentHTML('beforeend',btn('Tracking','tracking=-1;explore()').replace('<button','<button id="pointer"'))
+ui.innerHTML='<div class="hud"><div class="panel">'+form(s.lead)[0]+' &nbsp; • &nbsp; Lv. '+level()+'<div class="bar"><div style="width:'+progress()%2*50+'%"></div></div>'+ (100-progress()%2*50)+' XP to level up</div><div class="row">'+(s.island?btn('Bosses • '+s.fallen.length+'/7','atlas()'):btn('Missions '+(ready()||''),'book()'))+(s.island?btn('Tidefall','islandTrip()'):btn('League • '+s.beaten.length+'/15','league()'))+(s.island?btn('Sail home','beachTrip()'):s.space?btn('Portal','goGate()'):btn('City Shop •'+wallet(),'garage()'))+btn('Collection '+s.team.length+'/'+rosterSize,'collection()')+'<button id="partyBtn" onclick="partyPanel()">Play together</button>'+'</div>'+'</div><div id="notice" hidden class="panel"></div><div class="foot"><div id="district" class="panel"></div><div class="panel tips">'+(s.car>=0?'WASD · Space to brake':'WASD · Drag to orbit')+'</div>'+btn('Map','atlas()')+(engine?btn('3D View','inspect3D(s.lead)'):'')+btn(sound?'♫ On':'♫ Off','toggleSound();explore()')+btn('↶ Q','camera(-1)')+btn('View M','camera(0)')+btn('E ↷','camera(1)')+''+(s.car>=0?btn('Park '+cars[s.car][0],'s.car=-1;save();explore()'):'<button id="boardBtn" onclick="toggleBoard()">Hoverboard</button><button id="paceBtn" onclick="toggleRun(this)">Run ○</button>')+'</div>'
+partyStatus();ui.insertAdjacentHTML('beforeend',laserHUD()+aimHUD()+missionHUD());if(pin)ui.insertAdjacentHTML('beforeend',btn('Directions','pin=null;explore()').replace('<button','<button id="route"'));if(tracking>=0)ui.insertAdjacentHTML('beforeend',btn('Tracking','tracking=-1;explore()').replace('<button','<button id="pointer"'))
 draw(performance.now(),false)
 }
 let boardAir=null
@@ -2595,6 +2723,7 @@ function notice(msg){$('notice').textContent=msg;$('notice').hidden=false;notice
 function point(e){if(state==='map')target={x:e.clientX/view.z+view.left,y:e.clientY/view.z+view.top}}
 canvas.onpointerdown=e=>{if(!engine){if(scope){scope.x=e.clientX;scope.y=e.clientY;return}let q=view.locks?.find(p=>Math.hypot(p.x-e.clientX,p.y-e.clientY)<=p.r);if(!q||!shootLaser(q))aim(e)}};canvas.onpointermove=e=>{if(!engine&&e.buttons){if(scope){scope.x=e.clientX;scope.y=e.clientY}else aim(e)}}
 onkeydown=e=>{
+if(state==='party'){if(e.key==='Escape')explore();if(e.key==='Enter'&&e.target.id==='partyCode')joinParty();return}
 let k=e.key.toLowerCase();keys[k]=true;if(onBoard()&&[' ','z','x'].includes(k)){e.preventDefault();if(!e.repeat)boardJump(k==='z'?'spin':k==='x'?'flip':'jump');return}if(state==='flight'&&(k===' '||k==='m')){e.preventDefault();if(!e.repeat)fireJet(k);return}if(state==='orc'){if(k==='escape')endRaid(false,true);if(k===' '){e.preventDefault();raidShot()}return}if(state==='soccer'){if(k===' '){e.preventDefault();match.shot=.3}if(k==='escape')endMatch();return}if(k===' '&&state==='map'&&s.car>=0)e.preventDefault()
 if(state==='fall'||movie||e.repeat)return
 if(state==='flight'){if(k==='escape'||k==='l')landJet();if(k==='enter'&&flight.mode==='Choose'){e.preventDefault();touchDown()}if(k.startsWith('arrow'))e.preventDefault();return}
@@ -2783,11 +2912,11 @@ if(boarding&&s.island&&inPool(s.x,s.y))toggleBoard()
 boardStep(dt)
 if(t>noticeUntil)$('notice').hidden=true
 nearby();draw(t,moving)
-if(!boardAir&&!tankRide&&t>cool){let a=wild.find(a=>a.i!==sharkID&&a.until<t&&dist(a)<((a.i>=110&&a.i<115)?107:near<0?53:37));if(a)battle(a)}
+if(!boardAir&&!tankRide&&!starHunt()&&t>cool){let a=wild.find(a=>a.i!==sharkID&&a.until<t&&dist(a)<((a.i>=110&&a.i<115)?107:near<0?53:37));if(a)battle(a)}
 }
 
 function resetGame(){
-ui.innerHTML='<div class="panel modal"><h2>Start over?</h2><p>Choosing a new starter will replace your saved team, level, money and purchases.</p><div class="row">'+btn('Keep playing','collection()')+btn('Create trainer','creator()')+'</div></div>'
+ui.innerHTML='<div class="panel modal"><h2>Start over?</h2><p>Choosing a new starter will replace your saved team, level, money and purchases.</p><div class="row">'+btn('Keep playing','collection()')+btn('Create trainer','quitParty();creator()')+'</div></div>'
 }
 function lead(i){s.lead=i;save();explore();notice(form(i)[0]+' is leading!')}
 const steel='#41506a',black='#121525',red='#ff344b',bone='#e7e1c9',violet='#9856fd'
@@ -4862,7 +4991,7 @@ function spaceFrame(t,moving){
  o.position.set(a.x,8+5*Math.sin(t*.003+a.x),a.y);sh.position.set(a.x,.8,a.y)
  o.rotation.y=Math.atan2(s.x-a.x,s.y-a.y)
  }
- render();overlay(t)
+ partyView(t);render();overlay(t)
 }
 
 function illuminate(sc){
@@ -6111,7 +6240,7 @@ function islandFrame(t,moving){
  if(o.visible){o.position.set(a.x,heightAt(a.x,a.y)+8+Math.sin(t*.004)*6-(climb&&j===7?490*clamp((.95-movie.u)*6,0,1):0),a.y);o.rotation.y=Math.atan2(s.x-a.x,s.y-a.y)}
  })
  tankOnTrail(sc,h);walker.visible=!tankRide;poseGun(sc);partner.visible=!scope&&!tankRide
- render();overlay(t)
+ partyView(t);render();overlay(t)
  if($('district'))$('district').textContent=onPitch(s.x,s.y)?'Summer Field':s.savedIsland&&atVilla(s.x,s.y)?(inPool(s.x,s.y)?'Swimming • '+swimTeam().length+' Rizguys':'Summer Mansion'):Math.abs(s.x-beacon.x)<800&&Math.abs(s.y-townZ+510)<870?'Tidefall • 10 residents':Math.hypot(s.x-beacon.x,s.y-beacon.z)<1480?'Mount Ember • '+(erupting()?'Erupting':'Dormant'):season(s.x,s.y)+' • Beacon Island'
  if(!movie)for(let a of giants)if(roamers[a.beacon].visible&&dist(a)<990){
  let p=new V(a.x,heightAt(a.x,a.y)+(a.beacon===7?410:211),a.y).project(camera3)
@@ -6314,7 +6443,7 @@ function orbit(sc,x,y,z,az,el,r){
  camera3.position.set(x-Math.sin(az)*Math.cos(el)*r,y+Math.sin(el)*r,z+Math.cos(az)*Math.cos(el)*r)
  camera3.lookAt(target3);camera3.updateMatrixWorld()
 }
-function render(){renderer.render(current,camera3)}
+function render(){if(state!=='map')for(let o of visitors.values())o.visible=false;renderer.render(current,camera3)}
 function cameraBetween(o,r,height){
  let p=o.position,cam=camera3.position,dx=cam.x-target3.x,dz=cam.z-target3.z,l=dx*dx+dz*dz
  let q=clamp(((p.x-target3.x)*dx+(p.z-target3.z)*dz)/Math.max(.1,l),0,1)
@@ -6389,12 +6518,39 @@ function mapFrame(t,moving){
  sh.position.y=1.2;sh.scale.set(48,24,1);sh.rotation.set(-pi/2,0,o.rotation.y+pi/2,'YXZ')
  }else o.rotation.y=dist(a)<280?Math.atan2(s.x-a.x,s.y-a.y):Math.sin(t/3000+a.x)*2
  }
- storyActors(world,t);render();overlay(t)
+ storyActors(world,t);partyView(t);render();overlay(t)
+}
+const visitors=new Map()
+function partyView(t){
+ for(let o of visitors.values())o.visible=false
+ if(!party||state!=='map'||movie)return
+ for(let q of party.peers){
+ if(q.zone!==partyZone()||dist(q)>1420)continue
+ let style=Object.fromEntries(Object.keys(defaults).map((k,i)=>[k,q.outfit[i]]))
+ let o=visitors.get(q.slot),id=q.outfit.join()
+ if(!o||o.name!==id){
+ o?.removeFromParent()
+ o=trainer(style);o.name=id;visitors.set(q.slot,o)
+ shadow(o,0,0,23,14)
+ let halo=ring(o,0,2,0,26,partyColors[q.slot]);halo.rotation.x=Math.PI/2
+ }
+ if(o.parent!==current)current.add(o)
+ let x=q.rx??q.x,z=q.ry??q.y
+ o.visible=true;o.position.set(x,s.island?heightAt(x,z):0,z)
+ o.rotation.y=q.face/100
+ let moving=t-q.at<550&&Math.hypot(q.px-q.x,q.py-q.y)>2
+ let {phase,weight,runMix,turn}=mot
+ mot.phase=t*.015;mot.weight=moving?1:0;mot.runMix=mot.turn=0
+ o.userData.step(t,moving?1:0)
+ Object.assign(mot,{phase,weight,runMix,turn})
+ if(q.wave)o.userData.hand.rotation.z=2.6+Math.sin(t*.013)*.38
+ }
 }
 function overlay(t){
  if(canvas.width!==innerWidth||canvas.height!==innerHeight){canvas.width=innerWidth;canvas.height=innerHeight}
  canvas.hidden=false;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height)
  let clicks=[];view={clicks}
+ partyMarkers((x,z,h)=>{let p=new V(x,h+(s.island?heightAt(x,z):0),z).project(camera3);if(p.z>0&&p.z<1)return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2]})
  if(!movie&&!s.space&&dist(jimmySpot)<410){
  let j=new V(jimmySpot.x,119,jimmySpot.y).project(camera3)
  if(j.z>0&&j.z<1){
@@ -6758,7 +6914,7 @@ function changeForm(){engine?.flip()}
 
 
 
-onpagehide=()=>{if(s&&state!=='start'&&state!=='creator')save()}
+onpagehide=()=>{quitParty();if(s&&state!=='start'&&state!=='creator')save()}
 try{s=JSON.parse(localStorage.getItem(key))}catch{}
 if(s){initCity();if(!s.city||!s.island&&!s.space&&blocked(s.x,s.y)){let prior=districtAt(s.x,s.y);s.x=prior?.x??X;s.y=prior?.y??Y;s.city=true;save()}explore()}else creator()
 requestAnimationFrame(frame)
