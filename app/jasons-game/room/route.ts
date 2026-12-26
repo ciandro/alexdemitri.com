@@ -10,7 +10,7 @@ function battleSize(kind:number, expanded:boolean) {
   return kind===3 ? (expanded?24:16) : (expanded?16:10)
 }
 type Score = {
-  hp: number, life: number, points: number, until: number, last: number,
+  hp: number, shield?: number, rechargeAt?: number, life: number, points: number, until: number, last: number,
   received: number[], rings: number, finished: number
 }
 type Match = {
@@ -38,8 +38,9 @@ function vector(v: unknown, bounds: number[]): v is number[] {
 function validFrame(f: Frame) {
   // Centimetres, milliradians, gun, grounded, shot counter, impact, life.
   const pose=[-28000,-30000,-28000,-6284,-1600,105,1,100000,-60000,-65000,-60000,500]
-  // The optional final bit carries the runner's slide pose.
-  if (f?.pose?.length===13) pose.push(1)
+  // Optional slide flag, followed on snow by skis (1) or one of 40 chairs (2–41).
+  if (f?.pose?.length===13 || f?.pose?.length===14) pose.push(1)
+  if (f?.pose?.length===14) pose.push(41)
   return f && vector(f.pose,pose) &&
     Array.isArray(f.hits) && [4,12,18,maxSlots].includes(f.hits.length) && f.hits.every(h=>vector(h,[500,100000])) &&
     Array.isArray(f.pieces) && f.pieces.length <= 64 && f.pieces.every(p=>vector(p,[-28000,-30000,-28000,3,1])) &&
@@ -49,8 +50,8 @@ function validFrame(f: Frame) {
     (f.world===undefined || (Array.isArray(f.world) && f.world.length<=maxUnits &&
       f.world.every(a=>vector(a,[maxSlots-1,-28000,-30000,-28000,-6284,-1600,1,100,100,500,500,maxUnits,3600000,maxSlots,100000,-1001,-1001,-1001,3600000,2000,3600000,1]))))
 }
-function score(): Score {
-  return { hp:100, life:0, points:0, until:0, last:-1, received:[0,0,0,0], rings:0, finished:0 }
+function score(arena: boolean): Score {
+  return { hp:100, ...(arena ? {shield:100} : {}), life:0, points:0, until:0, last:-1, received:[0,0,0,0], rings:0, finished:0 }
 }
 // The host runs the same 3D collisions, opponents and storm as the offline
 // game. The room publishes a single score and winning side for every client.
@@ -102,6 +103,13 @@ function advance(m: Match, members: (Member|null)[], kind: number, now: number) 
   if (kind===6) {
     targetScore(m,ready,now)
   } else if (kind===0) {
+    // Arena has no simulation host for the world. Recharge each shield
+    // once per room update using elapsed time, independent of client FPS.
+    for (const s of m.scores) {
+      if (!s || !s.rechargeAt || now<=s.rechargeAt) continue
+      s.shield=Math.min(100,(s.shield??0)+(now-s.rechargeAt)*.012)
+      s.rechargeAt=s.shield===100 ? 0 : now
+    }
     for (const p of ready) {
       const a=m.scores[p.slot]!
       if (a.until>now) continue
@@ -112,11 +120,14 @@ function advance(m: Match, members: (Member|null)[], kind: number, now: number) 
         if (life!==b.life || b.until>now || total<=b.received[p.slot]) continue
         const damage=Math.min(220,total-b.received[p.slot])
         b.received[p.slot]=total
-        b.hp=Math.max(0,b.hp-damage)
+        const absorbed=Math.min(b.shield??0,damage)
+        b.shield=(b.shield??0)-absorbed
+        b.rechargeAt=now+4000
+        b.hp=Math.max(0,b.hp-(damage-absorbed))
         b.last=p.slot
         if (!b.hp) {
           a.points++
-          b.life++; b.hp=100; b.until=now+2500; b.received.fill(0)
+          b.life++; b.hp=100; b.shield=100; b.rechargeAt=0; b.until=now+2500; b.received.fill(0)
           if (a.points>=5) {m.winner=p.slot;return}
         }
       }
@@ -200,7 +211,7 @@ export async function POST(req: Request) {
       if (!slot) host.options=options
     }
     if (action==='start' && !host.match && members.filter(Boolean).length>=2) {
-      host.match={start:now+4200,winner:null,scores:members.map(a=>a?score():null),looks:members.map(a=>a?.look??null)}
+      host.match={start:now+4200,winner:null,scores:members.map(a=>a?score(options[0]===0):null),looks:members.map(a=>a?.look??null)}
       // Keep mixed rooms playable when a friend still has the earlier game open.
       if (options[0]>=3 && options[0]<=5)
         host.match.size=battleSize(options[0],members.every(a=>!a || a.expanded===true))
