@@ -6214,7 +6214,9 @@ function debrisStep(e,step){
 // Zeus's Thunderbolt is a round item, independent of the saved gun slots.
 const thunder={name:'ZEUS’S THUNDERBOLT',damage:500,range:252,blast:8.5,color:0x75edff,cooldown:10}
 function hasThunder(){
- return !!(rules.online&&party?.slot===0&&!rules.race&&!rules.range&&!rules.sandbox)
+ if(rules.race)return false
+ if(!rules.online)return true
+ return party?.slot===0&&!rules.range&&!rules.sandbox
 }
 function cycleGear(){equip(player?.thunder?0:gun===1&&hasThunder()?2:1-gun)}
 function lightningRelic(pivot){
@@ -6282,28 +6284,36 @@ function thunderEffects(a,end){
 function fireThunder(){
  const a=player
  if(!hasThunder()||a.boltReady>clock||a.cd>0||a.drop)return
+ a.boltReady=clock+thunder.cooldown;a.cd=.28;a.kick=.2
  const start=V(a.x,a.y+1.38-a.crouch*.64,a.z)
+ if(rules.range){
+  hitDisc(cam.position,cam.getWorldDirection(V()),start,thunder)
+  return
+ }
  const dir=sightGoal(cam.position,cam.getWorldDirection(V()),thunder).sub(start).normalize()
  const wall=cast(start.x,start.y,start.z,dir.x,dir.y,dir.z,thunder.range)
  const direct=runnerHit(start,dir,wall.d,a,0,true)
  let end=start.clone().addScaledVector(dir,direct?.d??wall.d)
- a.boltReady=clock+thunder.cooldown;a.cd=.28;a.kick=.2
- party.boltCount++;party.boltEnd=end.toArray().map(n=>Math.round(n*100))
+ if(rules.online){
+  party.boltCount++;party.boltEnd=end.toArray().map(n=>Math.round(n*100))
+ }
  thunderEffects(a,end)
+ if(rules.sandbox)return
  // Check splash from just in front of the impact so cover still works.
  const origin=end.clone().addScaledVector(dir,-.08)
  for(let b of actors){
   if(b===a||b.dead||b.immune>clock||sameTeam(a,b))continue
-  let damage=thunder.damage
+  let amount=thunder.damage
   if(b!==direct?.a){
    let ray=V(b.x,b.y+1,b.z).sub(origin),d=ray.length()
    if(d>=thunder.blast)continue
    ray.normalize()
    if(cast(origin.x,origin.y,origin.z,ray.x,ray.y,ray.z,d).d<d-.04)continue
-   damage=Math.ceil(180*(1-d/thunder.blast))
+   amount=Math.ceil(180*(1-d/thunder.blast))
   }
-  friendHit(b,damage,false)
-  if(b.number)b.number.text+=damage
+  if(rules.online)friendHit(b,amount,false)
+  else damage(b,amount,a)
+  if(b.number)b.number.text+=amount
  }
  if(!direct)breakCover(wall.wall,thunder.damage)
 }
@@ -7688,8 +7698,11 @@ function hitDisc(o,v,origin,w){
   }
  }
  let end=o.clone().addScaledVector(v,closest)
- streak(origin,end,w.color,w.pellets?.019:.027)
- if(w.blast&&pick)shockwave(end,w)
+ if(w===thunder)thunderEffects(player,end)
+ else{
+  streak(origin,end,w.color,w.pellets?.019:.027)
+  if(w.blast&&pick)shockwave(end,w)
+ }
  if(rules.online){
   shareShot(end)
   if(pick&&clock<45){
