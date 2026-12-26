@@ -3532,7 +3532,7 @@ const catalog=[
  {name:'SUNFLARE',cap:10,delay:.35,reload:1.63,damage:13,range:42,hue:'#ff98ae',color:0xff5283,paint:0xffae16,cost:360,pellets:5,desc:'Five hot bolts in a tight, rapid spread.'}
 ].map((w,id)=>({...w,id}))
 let weapons=[catalog[0],catalog[1]],earned=0
-const names=['Jason','Copper','Quark','Tango','Mochi','Comet','Jolt','Peach','Snaps','Sprig','Skipper','Rook','Taffy','Pixel','Nimbus','Fizzy']
+const names=['Jason','Copper','Quark','Tango','Mochi','Comet','Jolt','Peach','Snaps','Sprig','Skipper','Rook','Taffy','Pixel','Nimbus','Fizzy','Reed','Gale','Tori','Fern','Rio','Juno','Finn','Wren']
 const pickupTypes=[
  ['REPAIR +40',0x52ff91],['SHIELD +40',0x32dfff],['BUILD PARTS +4',0xffac34],['OVERDRIVE',0xf690ff]
 ]
@@ -3543,11 +3543,11 @@ const dist2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2
 const outside=a=>rules.storm&&distance(a,zone)>zone.r
 function announce(t,sec=1.85){notice=t;noticeT=sec}
 function newActor(id,x,z,peer=null,squad=null){
- const team=rules.team?(squad??(id?Number(id>=5):null)):null
+ const team=rules.team?(squad??(id?Number(id>=rules.players/2):null)):null
  let skin=pilot(peer?peer[0]:id?(id+1)%suits.length:stats.suit,false,!!id,null,team,peer)
  arena.add(skin.m)
  let y=height(x,z)
- let a={x,y,z,id,name:names[id],skin,hp:100,shield:id?15:50,dead:false,yaw:id?rnd(0,TAU):PI,aim:0,vx:0,vz:0,vy:0,floor:true,boost:true,kick:0,cd:rnd(.25,1.75),hurt:0,lastHit:-5,parts:9,kos:0,reload:0,mag:weapons.map(w=>w.cap),build:0,power:0,rest:0,autoTop:false,strafe:rnd(-1,1),turn:rnd(0,1.45),think:0,foe:null,processed:false,shadow:shadow(arena,1.92,1.36),detour:0,dodge:1}
+ let a={x,y,z,id,name:names[id%names.length],skin,hp:100,shield:id?15:50,dead:false,yaw:id?rnd(0,TAU):PI,aim:0,vx:0,vz:0,vy:0,floor:true,boost:true,kick:0,cd:rnd(.25,1.75),hurt:0,lastHit:-5,parts:9,kos:0,reload:0,mag:weapons.map(w=>w.cap),build:0,power:0,rest:0,autoTop:false,strafe:rnd(-1,1),turn:rnd(0,1.45),think:0,foe:null,processed:false,shadow:shadow(arena,1.92,1.36),detour:0,dodge:1}
  a.team=team??0
  actors.push(a)
  if(id===0){
@@ -5150,9 +5150,9 @@ $('boxPrev').onclick=()=>changeGroup(-1)
 $('boxNext').onclick=()=>changeGroup(1)
 
 const games=[
- {id:'solo',name:'SOLO ROYALE',tag:'16 PLAYERS',desc:'Build, loot and be the last one standing.',players:16,storm:true,build:true,map:0,hues:['#0854ab','#3cd8ff'],tip:'Outlast 15 rivals inside the shrinking circle. Build cover and open gold boxes for new guns.'},
- {id:'teams',name:'TEAM CLASH',tag:'5 VS 5',desc:'Join blue. First team to 15 KOs wins.',players:10,team:true,build:true,map:3,hues:['#4130bf','#f268cb'],tip:'Blue diamonds mark your teammates. Score 15 KOs or lead after 3 minutes. Everyone respawns. Ties go to the next KO.'},
- {id:'blitz',name:'BLITZ',tag:'NO BUILD',desc:'Survive a tiny arena and a fast storm.',players:10,storm:true,blitz:true,map:1,hues:['#b52537','#ffc237'],tip:'Outlast 9 rivals in a small arena. The circle closes in 90 seconds. Use the landscape for cover.'},
+ {id:'solo',name:'SOLO ROYALE',tag:'24 PLAYERS',desc:'Build, loot and be the last one standing.',players:24,storm:true,build:true,map:0,hues:['#0854ab','#3cd8ff'],tip:'Outlast 23 rivals inside the shrinking circle. Build cover and open gold boxes for new guns.'},
+ {id:'teams',name:'TEAM CLASH',tag:'8 VS 8',desc:'Join blue. First team to 15 KOs wins.',players:16,team:true,build:true,map:3,hues:['#4130bf','#f268cb'],tip:'Blue diamonds mark your teammates. Score 15 KOs or lead after 3 minutes. Everyone respawns. Ties go to the next KO.'},
+ {id:'blitz',name:'BLITZ',tag:'NO BUILD',desc:'16 players, a small arena and a fast storm.',players:16,storm:true,blitz:true,map:1,hues:['#b52537','#ffc237'],tip:'Outlast 15 rivals in a small arena. The circle closes in 90 seconds. Use the landscape for cover.'},
  {id:'rush',name:'RING RUSH',tag:'TIME TRIAL',desc:'Race through 10 rings in 60 seconds.',players:1,race:true,map:2,hues:['#03577e','#39ffc3'],tip:'Follow the arrow through all 10 rings in order. Each one gives a speed boost. Jump through the high rings. Each landing spot has its own course.'},
  {id:'pop',name:'TARGET POP',tag:'ARCADE',desc:'Score 20 in 45 seconds. Gold is worth 3!',players:1,range:true,map:0,hues:['#8124bd','#fb6bd0'],tip:'Hit the floating targets from the launch pad. Red is worth 1 point and gold is worth 3. Reach 20 before time runs out, then beat your best score.'},
  {id:'build',name:'FREE BUILD',tag:'SANDBOX',desc:'Explore and build with unlimited parts.',players:1,sandbox:true,build:true,map:3,hues:['#155ec8','#5bb5ff'],tip:'Explore, open boxes and build anything. No rivals, storm or timer. Undo your last build whenever you like. Leaving clears your builds.'}
@@ -5233,8 +5233,10 @@ function setupRound(pads){
  alive=rules.players
 }
 function roundSpawn(i,pads){
- if(rules.team)return teamSpot(i<5?0:1)
+ if(rules.team)return teamSpot(i<rules.players/2?0:1)
  if(rules.blitz)return openSpot(56,13,roundState.x,roundState.z)
+ // Give the chosen landing area some of the extra rivals as well.
+ if(i>=11&&i<=13&&rules.players>16)return openSpot(54,17,roundState.x,roundState.z)
  let site=(landingIndex()+1+Math.floor((i-3)/2))%5
  return i<3&&clearPlace(...pads[i],1.05)?pads[i]:i>=3&&i<=10?openSpot(48,23,...landingSites[site]):openSpot(246,30)
 }
@@ -5621,9 +5623,9 @@ const friendGames=[
  {name:'ARENA',tip:'First to 5 KOs or most after 3 minutes. Respawns on.'},
  {name:'FREE BUILD',id:'build',tip:'Build together without damage. Each player can place 64 pieces.',sandbox:true,build:true},
  {name:'RING RUSH',id:'rush',tip:'First through 10 rings wins. Jump through the high rings!',race:true},
- {...games[0],battle:true,tip:'16 players. Build and outlast your friends and rivals.'},
- {...games[1],battle:true,tip:'5 vs 5. First team to 15 KOs wins. Diamonds mark allies.'},
- {...games[2],battle:true,tip:'10 players. A fast storm, one winner and no builds.'},
+ {...games[0],battle:true,tip:'24 players. Build and outlast your friends and rivals.'},
+ {...games[1],battle:true,tip:'8 vs 8. First team to 15 KOs wins. Diamonds mark allies.'},
+ {...games[2],battle:true,tip:'16 players. A fast storm, one winner and no builds.'},
  {...games[4],tip:'Most points in 45 seconds wins. Gold targets score 3.'}
 ]
 let party=null
@@ -5686,6 +5688,10 @@ function paintParty(){
  $('roomMap').textContent=mapList[map].name
  $('roomSpot').textContent=landingNames[map][spot].toUpperCase()
  $('roomMessage').textContent=n===1?'Waiting for a friend to enter your code…':hosting?n+' / 4 players connected. Start when everyone is here.':'Waiting for the host to start…'
+ if(teams&&n>=2){
+  const count=r.members.every(p=>!p||p.expanded)?friendGames[kind].players:10
+  $('roomMessage').textContent=(count/2)+' vs '+(count/2)+'    •    '+n+' friends + '+(count-n)+' CPUs'+(hosting?'':'    •    Waiting for host')
+ }
  $('roomStart').textContent=hosting?(r.pending==='start'?'STARTING…':'START GAME'):'WAITING FOR HOST'
  $('roomStart').disabled=!hosting||n<2||!!r.pending
  $('roomNote').textContent=teams?'Pick opposite teams to battle or the same team to play together.':hosting?'You’re the host. Leaving closes the room.':'The host chooses the map and game.'
@@ -5773,7 +5779,7 @@ async function roomSync(r){
  const action=r.pending||(r.epoch?'sync':'join')
  r.pending=null
  const sent=performance.now()
- const body={code:r.code,key:r.key,epoch:r.epoch,action,side:r.side,options:r.options,look:playerLook(),round:r.start}
+ const body={code:r.code,key:r.key,epoch:r.epoch,action,expanded:true,side:r.side,options:r.options,look:playerLook(),round:r.start}
  if(r.epoch)body.versions=r.members.map(p=>p?.at||0)
  if(r.start&&player&&mode!=='end'){
   if(rules.battle&&document.hidden&&mode==='pause'&&!r.slot)catchUpMatch()
@@ -5838,8 +5844,11 @@ if(!localFile&&location.hash==='#friends')setTimeout(()=>{if(mode==='menu'&&page
 
 function startOnline(match){
  const r=party
- Object.assign(r,{start:match.start,match,roster:null,pops:[0,0,0,0,0],seenPops:[],taken:new Set(),settling:false,spectator:null,hits:Array.from({length:friendGames[r.options[0]].battle?18:4},()=>[0,0]),shots:0,end:[0,0,0],spawn:[],shared:[[],[],[],[]]})
- rules={...friendGames[r.options[0]],online:true,players:1}
+ rules={players:1,...friendGames[r.options[0]],online:true}
+ if(rules.battle&&match.size)rules.players=match.size
+ // Four slots are reserved for friends. With two friends, the last two
+ // computer players use slot numbers above the match population.
+ Object.assign(r,{start:match.start,match,roster:null,pops:[0,0,0,0,0],seenPops:[],taken:new Set(),settling:false,spectator:null,hits:Array.from({length:rules.battle?rules.players+2:4},()=>[0,0]),shots:0,end:[0,0,0],spawn:[],shared:[[],[],[],[]]})
  loadLandscape(r.options[1])
  stats.map=r.map
  newMatch()
@@ -6095,13 +6104,13 @@ function teamSpawns(r){
  }
 }
 function fillBattle(pads){
- let r=party,total=rules.blitz||rules.team?10:16
+ let r=party,total=rules.players
  for(let a of actors){
   a.shield=50
   a.yaw=!a.id?yaw:rules.team&&a.team?0:PI
   a.y=height(a.x,a.z)+17;a.floor=false;a.drop=true
  }
- const blueNeeded=5-actors.filter(a=>!a.team).length
+ const blueNeeded=total/2-actors.filter(a=>!a.team).length
  for(let j=0;j<total-r.slots.length;j++){
   let n=j+r.slots.length,team=rules.team&&j>=blueNeeded?1:0
   let [x,z]=r.slot?[pads[0][0],pads[0][1]]:rules.team?teamSpot(team):roundSpawn(n,pads)

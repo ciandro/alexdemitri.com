@@ -4,20 +4,25 @@ import { createHash, randomUUID } from 'node:crypto'
 export const preferredRegion = 'iad1'
 const slots = [0,1,2,3]
 const ttl = 22
+const maxUnits = 24
+const maxSlots = maxUnits + slots.length - 2
+function battleSize(kind:number, expanded:boolean) {
+  return kind===3 ? (expanded?24:16) : (expanded?16:10)
+}
 type Score = {
   hp: number, life: number, points: number, until: number, last: number,
   received: number[], rings: number, finished: number
 }
 type Match = {
   start: number, winner: number | null, scores: (Score | null)[],
-  targets?: number[][], teams?: number[], sides?: (number|null)[], looks?: (number[] | null)[]
+  size?: number, targets?: number[][], teams?: number[], sides?: (number|null)[], looks?: (number[] | null)[]
 }
 type Frame = {
   pose: number[], hits: number[][], pieces: number[][], rings: number,
   world?: number[][], taken?: number[], pops?: number[]
 }
 type Member = {
-  owner: string, epoch: string, at: number, slot: number, side?: number, look: number[],
+  owner: string, epoch: string, at: number, slot: number, side?: number, expanded?: boolean, look: number[],
   options: number[], match: Match | null, round: number, frame: Frame | null
 }
 function reply(body: object, status = 200) {
@@ -33,13 +38,13 @@ function vector(v: unknown, bounds: number[]): v is number[] {
 function validFrame(f: Frame) {
   // Centimetres, milliradians, gun, grounded, shot counter, impact, life.
   return f && vector(f.pose,[-28000,-30000,-28000,-6284,-1600,55,1,100000,-60000,-65000,-60000,500]) &&
-    Array.isArray(f.hits) && (f.hits.length===4 || f.hits.length===18) && f.hits.every(h=>vector(h,[500,100000])) &&
+    Array.isArray(f.hits) && [4,12,18,maxSlots].includes(f.hits.length) && f.hits.every(h=>vector(h,[500,100000])) &&
     Array.isArray(f.pieces) && f.pieces.length <= 64 && f.pieces.every(p=>vector(p,[-28000,-30000,-28000,3,1])) &&
     int(f.rings,0,10) &&
     (f.pops===undefined || vector(f.pops,[120,120,120,120,120])) &&
     (f.taken===undefined || (Array.isArray(f.taken) && f.taken.length<=160 && f.taken.every(i=>int(i,0,159)))) &&
-    (f.world===undefined || (Array.isArray(f.world) && f.world.length<=16 &&
-      f.world.every(a=>vector(a,[17,-28000,-30000,-28000,-6284,-1600,1,100,100,500,500,16,3600000,18,100000,-1001,-1001,-1001,3600000,2000,3600000,1]))))
+    (f.world===undefined || (Array.isArray(f.world) && f.world.length<=maxUnits &&
+      f.world.every(a=>vector(a,[maxSlots-1,-28000,-30000,-28000,-6284,-1600,1,100,100,500,500,maxUnits,3600000,maxSlots,100000,-1001,-1001,-1001,3600000,2000,3600000,1]))))
 }
 function score(): Score {
   return { hp:100, life:0, points:0, until:0, last:-1, received:[0,0,0,0], rings:0, finished:0 }
@@ -48,7 +53,7 @@ function score(): Score {
 // game. The room publishes a single score and winning side for every client.
 function battleScore(m: Match, host: Member, kind: number, now: number) {
   const units=host.frame?.world
-  if (host.round!==m.start || !units || units.length!==(kind===3?16:10)) return
+  if (host.round!==m.start || !units || units.length!==(m.size??battleSize(kind,false))) return
   const living:number[]=[], teams=[0,0]
   for (const u of units) {
     const [id,,,,,,,hp,,life,points,,revive,killer]=u
@@ -186,11 +191,15 @@ export async function POST(req: Request) {
     if (!host.match) {
       // Each player owns just their own selection. Freeze the full lineup at launch.
       if (switching) p.side=data.side
+      p.expanded=data.expanded===true
       p.look=look
       if (!slot) host.options=options
     }
     if (action==='start' && !host.match && members.filter(Boolean).length>=2) {
       host.match={start:now+4200,winner:null,scores:members.map(a=>a?score():null),looks:members.map(a=>a?.look??null)}
+      // Keep mixed rooms playable when a friend still has the earlier game open.
+      if (options[0]>=3 && options[0]<=5)
+        host.match.size=battleSize(options[0],members.every(a=>!a || a.expanded===true))
       if (options[0]===6) host.match.targets=Array.from({length:5},()=>[0,0,-1,0])
       if (options[0]===4) {
         host.match.teams=[0,0]
@@ -230,7 +239,7 @@ export async function POST(req: Request) {
     return reply({epoch:host.epoch,slot,options:host.options,match:host.match,now,
       world:host.match && host.round===host.match.start?host.frame?.world:undefined,
       taken:host.match && host.round===host.match.start?host.frame?.taken:undefined,
-      players:members.map(a=>a?{at:a.at,side:a.side??0,look:a.look,pose:a.round===host!.match?.start?a.frame?.pose:null,
+      players:members.map(a=>a?{at:a.at,expanded:!!a.expanded,side:a.side??0,look:a.look,pose:a.round===host!.match?.start?a.frame?.pose:null,
         hits:slot===0 && a.round===host!.match?.start?a.frame?.hits:undefined,
         pieces:a.round===host!.match?.start?a.frame?.pieces:[]}:null)})
   } catch {
