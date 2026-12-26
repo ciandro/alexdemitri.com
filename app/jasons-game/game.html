@@ -5736,6 +5736,7 @@ async function roomSync(r){
  r.pending=null
  const sent=performance.now()
  const body={code:r.code,key:r.key,epoch:r.epoch,action,options:r.options,look:playerLook(),round:r.start}
+ if(r.epoch)body.versions=r.members.map(p=>p?.at||0)
  if(r.start&&player&&mode!=='end'){
   if(rules.battle&&document.hidden&&mode==='pause'&&!r.slot)catchUpMatch()
   body.frame=sendFrame()
@@ -5747,10 +5748,12 @@ async function roomSync(r){
   const res=await r.inflight
   const data=await res.json()
   if(party!==r)return
+  if(data.retry||res.status===410&&r.epoch&&performance.now()-r.lastOK<2450){
+   if(performance.now()-r.lastOK>12000)throw Error('Room unavailable')
+   if(action==='start'||action==='reset')r.pending=action
+   wait=95;return
+  }
   if(!res.ok){
-   if(res.status===410&&!r.start&&sent-r.created<4000&&r.slot===0){
-    r.epoch=null;wait=130;return
-   }
    const msg={playing:'That game has started. Join after the round.',full:'Room full. Try a different code.',closed:'The host left or the room expired.',host:'Only the host can start the game.'}[data.error]
    if(msg){quitRoom(msg,false);return}
    throw Error('Room unavailable')
@@ -5758,6 +5761,11 @@ async function roomSync(r){
   let t=performance.now()
   let sample=data.now-(sent+t)/2
   r.offset=!r.epoch||abs(r.offset-sample)>900?sample:lerp(r.offset,sample,.15)
+  // Keep the latest positions, hits and builds when another player's cached
+  // frame arrives out of order within this round.
+  if(r.start&&r.start===data.match?.start)for(let i=0;i<4;i++){
+   if(data.players[i]&&r.members[i]?.at>data.players[i].at)data.players[i]=r.members[i]
+  }
   r.epoch=data.epoch;r.slot=data.slot;r.lastOK=t;r.fail=0;r.members=data.players
   if(r.slot!==0||data.match)r.options=data.options
   if(!data.match){
@@ -5774,6 +5782,7 @@ async function roomSync(r){
   }
  }catch(e){
   if(party!==r)return
+  if(action==='start'||action==='reset')r.pending=action
   r.fail++
   if(performance.now()-r.lastOK>12500||!r.epoch&&r.fail>=3){
    quitRoom('Connection lost. Check your internet and try again.');return
@@ -5782,7 +5791,7 @@ async function roomSync(r){
   wait=min(1300,330*r.fail)
  }finally{
   r.busy=false;r.inflight=null
-  if(party===r)scheduleSync(r,r.pending?0:wait)
+  if(party===r)scheduleSync(r,r.pending&&action!==r.pending?0:wait)
  }
 }
 if(!localFile&&location.hash==='#friends')setTimeout(()=>{if(mode==='menu'&&pageTab==='lobby')openFriends()},50)

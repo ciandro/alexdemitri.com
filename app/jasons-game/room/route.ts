@@ -157,6 +157,16 @@ export async function POST(req: Request) {
       return reply({})
     }
     if (action!=='join' && (!host || data.epoch!==host.epoch)) return reply({error:'closed'},410)
+    // A different server instance can briefly see a pre-start or pre-reset
+    // copy. Never overwrite a newer scoreboard or reuse a seat on that read.
+    const versions=data.versions
+    if (action!=='join' && vector(versions,slots.map(()=>Number.MAX_SAFE_INTEGER))) {
+      for (const i of slots) {
+        const stale=versions[i]>(members[i]?.at??0)
+        if (stale && (i===0 || i===slot || (!members[i] && now-versions[i]<2000))) return reply({retry:true})
+      }
+      if (slot<0) return reply({error:'closed'},410)
+    }
     if (slot<0) {
       if (host?.match) return reply({error:'playing'},409)
       if (!host) slot=0
@@ -214,7 +224,7 @@ export async function POST(req: Request) {
     return reply({epoch:host.epoch,slot,options:host.options,match:host.match,now,
       world:host.match && host.round===host.match.start?host.frame?.world:undefined,
       taken:host.match && host.round===host.match.start?host.frame?.taken:undefined,
-      players:members.map(a=>a?{look:a.look,pose:a.round===host!.match?.start?a.frame?.pose:null,
+      players:members.map(a=>a?{at:a.at,look:a.look,pose:a.round===host!.match?.start?a.frame?.pose:null,
         hits:slot===0 && a.round===host!.match?.start?a.frame?.hits:undefined,
         pieces:a.round===host!.match?.start?a.frame?.pieces:[]}:null)})
   } catch {
