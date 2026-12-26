@@ -605,11 +605,79 @@ function sharkArt(e){
  p('M99 83L128 86L139 95L104 90Z',edge,0)+(e?p('M83 70L75 32L100 46L113 18L128 45L153 31L141 71Z',edge,4)+o(112,50,8,10,'#62fcff',2):'')
 }
 dex[sharkID]=['Daniel’s Shark','Chin Spike',50,'#56c5dd',sharkArt(false)]
+const groveFirst=266
+const groveDex=`Bramblet|Briarhart|Briar Hop|Thorn Stampede|986442|a7ee68
+Luminim|Glimmerloom|Pollen Puff|Petal Cyclone|6853a7|ffd756
+Bogwob|Marshmaw|Bubble Drum|Marsh Quake|48a870|d6fa64
+Quillkin|Bristleknoll|Bark Jab|Thorn Volley|9b6849|ffc559
+Puffbole|Canopy Cap|Spore Pop|Spore Avalanche|b34457|fff4a8
+Vespertip|Velvet Dusk|Echo Tap|Dusk Spiral|484780|e594df
+Acornet|Oakplated|Shell Bump|Timber Ram|408883|e5a452
+Tumbletuft|Knollhorn|Hill Kick|Stone Stampede|d3ac70|793b58
+Cloverzip|Vinebouncer|Leaf Dash|Vine Tornado|6da948|fff4b7
+Rooklet|Tempest Rook|Feather Peck|Wing Tempest|394466|72ddd6
+Dewcoil|Poolwhorl|Pond Slide|Water Spiral|2a979a|ffbd88
+Flickerfawn|Pyrebranch|Ember Step|Flame Antlers|ad4934|ffc040
+Cindervane|Ashmantle|Coal Dust|Ember Swarm|422e53|ff7748
+Sizzlepip|Calderacall|Steam Splash|Lava Belch|d95339|ffd85b
+Flintuff|Scorchburr|Spark Flick|Firework Quills|76405b|ff6636
+Coalcap|Kilnspire|Cinder Toss|Magma Shower|593946|fb8e32
+Charwing|Blazeglider|Flame Squeak|Inferno Dive|7a303d|ffaa4a
+Furnibug|Smelthorn|Coal Bash|Reactor Horn|394559|ff7b25
+Copperewe|Forgecurl|Spark Hoof|Molten Crash|8a4545|ffb361
+Hearthare|Firebound|Ember Leap|Blaze Kick|d56546|ffe087
+Sootchirp|Cinderplume|Ash Peck|Solar Swoop|4c3943|ff5350
+Meltwhorl|Volcanroll|Lava Trail|Magma Wheel|da593e|4b354e
+Mistprong|Polarbough|Snow Sprint|Frost Antlers|587499|a6faff
+Snowflutter|Iceveil|Ice Dust|Glacier Wings|7076ab|aefaff
+Chillcroak|Hailthroat|Ice Droplet|Frozen Wave|32abc3|caeffc
+Icibrush|Crystalbur|Frost Jab|Crystal Volley|457db2|8ffbff
+Fogbutton|Glacier Dome|Cool Spore|Ice Canopy|7783c2|caf4ff
+Shiversonar|Northscreech|Snow Echo|Polar Cry|415c97|a3eaff
+Rimehelm|Icecarapace|Hail Shell|Glacier Lance|3e78a1|98f2ff
+Fleecicle|Summit Curl|Snow Stomp|Frost Charge|95b7c5|465c99
+Flurryhop|Driftjumper|Snowball Kick|Icebound Leap|7897ce|e3ffff
+Sleetjay|Glacierbill|Frost Peck|Blizzard Dive|344c77|90e0ff
+Slushcurl|Auroraspire|Ice Slide|Crystal Spiral|6293bb|dea4fe
+Rootwarden|Ancient Arbor|Timber Grasp|Forest Awakening|654032|77e477`.split('\n').map(row=>row.split('|'))
+const groveCount=()=>s.team.filter(i=>i>=groveFirst&&i<groveFirst+groveDex.length).length
+function groveArt(j,e){
+ let [,,,,body,trim]=groveDex[j],c='#'+body,a='#'+trim,k=j===33?11:j%11
+ let side=[
+ 'M96 75L68 47L60 17L74 37L87 43L87 20L96 51L109 69Z',
+ 'M105 95Q12 5 21 72Q24 107 69 116Q12 166 57 174L108 147Z',
+ 'M91 112Q34 111 48 151L30 161L85 162Z',
+ 'M105 64L73 22L72 63L36 41L54 90L20 82L61 137L96 150Z',
+ 'M121 38Q54 34 32 96Q32 110 120 98Z',
+ 'M89 103L40 62L15 139Q44 114 54 148Q72 120 90 158Z',
+ 'M120 93L85 43L95 14L120 58Z',
+ 'M90 70Q22 35 35 109Q59 154 77 112Q51 117 58 85L88 100Z',
+ 'M96 92Q35 1 83 12Q114 16 110 91Z',
+ 'M92 111L24 93L52 126L32 129L80 160Z',
+ 'M94 107Q9 51 30 140Q45 174 102 151Z',
+ 'M98 125L35 136L28 92L43 107L47 74L57 111L78 93Z'
+ ][k]
+ let head=k===4?114:94
+ return both(p(side,a,4))+both(o(92,165,21,12,c,4))+o(120,132,43,38,c,4)+o(120,139,28,23,a,1)+o(120,head,49,37,c,4)+
+ (k===4?o(120,68,79,26,a,4)+both(o(80,63,15,8,c,1)):k===11?both(o(88,57,42,30,a,3))+o(120,40,42,26,a,3):k===2?both(o(91,72,20,19,c,3)):'')+
+ both(o(98,head,9,12,'#152339',2)+o(95,head-4,3,4,'white',0))+
+ (k===9?p('M105 104L135 104L120 123Z','#ffbe4a',3):p('M109 '+(head+13)+'q11 12 22 0','none',3))+
+ (j<11?p('M120 77Q96 63 106 55L121 64L140 54Q137 71 120 77Z',a,2):j<22?p('M120 79Q96 69 120 45Q118 61 131 61Q136 76 120 79Z','#ffbc48',2):o(120,68,8,10,a,2))+
+ (e?p('M84 46L75 11L104 27L120 5L136 27L165 11L156 46Z','#ffc543',3)+both(p('M72 118L36 139L73 145Z',a,3)):'')
+}
+groveDex.forEach(([n,,m,,c,a],j)=>dex[groveFirst+j]=[n,m,j===33?48:28+j*7%13,'#'+a,groveArt(j,false)])
 let tracking=-1
 function nearest(i){
  return wild.filter(a=>a.i===i&&a.until<=performance.now()).sort((a,b)=>dist(a)-dist(b))[0]
 }
-function track(i){if(i===sharkID)return sharkTrip();if(i>=115){if(i>=215&&!s.pact)return menu('Beacon Island','<p>'+(!s.ticket?'Catch all 10 Earth and 5 space bosses to earn Jimmy’s boat ticket.':'Meet Jimmy at Atlantic Beach and accept Finn’s mission in Tidefall.')+'</p>')
+function track(i){
+ if(i>=groveFirst){
+ let a=earthWild.find(v=>v.i===i)
+ if(!a)return
+ s.island=false;s.space=false;s.car=-1;s.x=a.homeX;s.y=a.homeY+123
+ tracking=i;pin=null;engine?.street();save();explore();return
+ }
+ if(i===sharkID)return sharkTrip();if(i>=115){if(i>=215&&!s.pact)return menu('Beacon Island','<p>'+(!s.ticket?'Catch all 10 Earth and 5 space bosses to earn Jimmy’s boat ticket.':'Meet Jimmy at Atlantic Beach and accept Finn’s mission in Tidefall.')+'</p>')
  let a=(i>=215?islandWild:earthWild).find(v=>v.i===i);s.island=i>=215;s.space=false;s.car=-1;s.x=a.homeX;s.y=a.homeY+174;tracking=i;pin=null;engine?.street();save();explore();return}if((i>=60)!==!!s.space){if(!s.champ)return menu('Space locked','<p>Defeat Jimmy to open the portal in Cedar Heights.</p>');goGate(true)}pin=null;tracking=i;explore()}
 function compass(){
  let a=nearest(tracking),el=$('pointer')
@@ -621,11 +689,11 @@ function compass(){
 function collection(city=s.island?2:0){
  state='collection';ui.className=''
  let cards=dex.map(([n,m,d,c],i)=>{
- if((i===sharkID?1:i>=215?2:i>=115?1:0)!==Number(city))return;let owned=s.team.includes(i);if(evolved(i)){n=form(i)[0];m=form(i)[1];d=form(i)[2]}
- let places=i===sharkID?'Ponds & East River':i>=215?['Spring','Summer','Autumn','Winter','Winter coast'][Math.floor((i-215)/10)]:city?districts[Math.floor((i-115)/10)].name:i>=60?zones[planetOf(i)]:[...new Set(earthWild.filter(a=>a.i===i).map(a=>inCity(a.x,a.y)?'City':'Forest'))].join(' / ')
+ if((i>=groveFirst?3:i===sharkID?1:i>=215?2:i>=115?1:0)!==Number(city))return;let owned=s.team.includes(i);if(evolved(i)){n=form(i)[0];m=form(i)[1];d=form(i)[2]}
+ let places=i>=groveFirst?(i<groveFirst+17?'Fernwood • South trail':'Fernwood • North trail'):i===sharkID?'Ponds & East River':i>=215?['Spring','Summer','Autumn','Winter','Winter coast'][Math.floor((i-215)/10)]:city?districts[Math.floor((i-115)/10)].name:i>=60?zones[planetOf(i)]:[...new Set(earthWild.filter(a=>a.i===i).map(a=>inCity(a.x,a.y)?'City':'Forest'))].join(' / ')
  return btn('<div style="background:'+c+'66;border-radius:12px">'+artwork(i)+'</div>'+n+'<br><small>'+(owned?(evolved(i)?'★ '+dex[i][0]+'<br>':'Evolves next level<br>')+m+' · '+d:'Track · '+places)+'</small>',owned?'lead('+i+')':'track('+i+')').replace('<button','<button style="background:'+(s.lead===i?'#ffda57':owned?'#d7f8c5':'#fff9ed')+'"')
  })
- ui.innerHTML='<div class="panel modal book"><div class="row"><h2>Collection '+s.team.length+'/'+rosterSize+'</h2>'+btn('Original '+(s.team.length-cityCount()-isleCount())+'/115','collection(0)',city?'':'big')+btn('City '+cityCount()+'/101','collection(1)',city===1?'big':'')+btn('Island '+isleCount()+'/50','collection(2)',city===2?'big':'')+''+(engine?btn('3D viewer','inspect3D(s.lead)'):'')+btn('Back','explore()')+'</div><p>Level '+level()+' • '+s.caught+' catches<br>'+(city===2?(s.pact?'Tap a missing island Rizguy to travel to its habitat.':'Catch all 10 Earth and 5 space bosses and meet Finn on Beacon Island.') :city?'Tap a missing city Rizguy to travel near it. Find Daniel’s Shark at ponds and the East River.':'Wild '+regularCount()+'/50 • Space '+spaceCount()+'/50 • Bosses '+bossCount()+'/15<br>Catch all 10 Earth and 5 space bosses for Jimmy’s ticket. Tap a teammate to lead or track a missing Rizguy.')+'</p><div class="grid">'+(city?'':bosses.map((b,j)=>bossCard(j)).join(''))+s.team.filter(i=>!isBoss(i)).map(i=>cards[i]).join('')+(city===1&&!s.team.includes(sharkID)?cards[sharkID]:'')+cards.filter((c,i)=>i!==sharkID&&!s.team.includes(i)).join('')+'</div>'+'<div class="row">'+btn('Edit trainer','creator(true)','big')+btn('New game','resetGame()')+'</div>'+familyNotice+'</div>'+speaker()
+ ui.innerHTML='<div class="panel modal book"><div class="row"><h2>Collection '+s.team.length+'/'+rosterSize+'</h2>'+btn('Original '+(s.team.length-cityCount()-isleCount()-groveCount())+'/115','collection(0)',city?'':'big')+btn('City '+cityCount()+'/101','collection(1)',city===1?'big':'')+btn('Island '+isleCount()+'/50','collection(2)',city===2?'big':'')+btn('Fernwood '+groveCount()+'/'+groveDex.length,'collection(3)',city===3?'big':'')+''+(engine?btn('3D viewer','inspect3D(s.lead)'):'')+btn('Back','explore()')+'</div><p>Level '+level()+' • '+s.caught+' catches<br>'+(city===3?'Tap a missing Rizguy to visit its trail. Walk up to battle and catch it.':city===2?(s.pact?'Tap a missing island Rizguy to travel to its habitat.':'Catch all 10 Earth and 5 space bosses and meet Finn on Beacon Island.') :city?'Tap a missing city Rizguy to travel near it. Find Daniel’s Shark at ponds and the East River.':'Wild '+regularCount()+'/50 • Space '+spaceCount()+'/50 • Bosses '+bossCount()+'/15<br>Catch all 10 Earth and 5 space bosses for Jimmy’s ticket. Tap a teammate to lead or track a missing Rizguy.')+'</p><div class="grid">'+(city?'':bosses.map((b,j)=>bossCard(j)).join(''))+s.team.filter(i=>!isBoss(i)).map(i=>cards[i]).join('')+(city===1&&!s.team.includes(sharkID)?cards[sharkID]:'')+cards.filter((c,i)=>i!==sharkID&&!s.team.includes(i)).join('')+'</div>'+'<div class="row">'+btn('Edit trainer','creator(true)','big')+btn('New game','resetGame()')+'</div>'+familyNotice+'</div>'+speaker()
 }
 
 dex.forEach((d,i)=>{
@@ -653,10 +721,12 @@ boroughThemes.forEach(([prefix,theme],t)=>cityKinds.forEach(([,,hit,fin],f)=>{
  evolutions[i]=[prefix+cityKinds[f][1],theme+' '+fin,dex[i][2]+20]
 }))
 evolutions[sharkID]=['Riptide Crown','Cannon Blast',200,'#62fcff']
+groveDex.forEach(([,n,,move,,accent],j)=>evolutions[groveFirst+j]=[n,move,dex[groveFirst+j][2]+(j===33?42:24),'#'+accent])
 function evolved(i){return !!s&&s.team.includes(i)&&level()>(s.joined?.[i]??1)}
 function base(i){return isBoss(i)?bosses[bossIndex(i)]:dex[i]}function life(i){return i===sharkID?300:isBoss(i)?base(i)[3]:100}function form(i){return evolved(i)?(isBoss(i)?ascended[bossIndex(i)]:evolutions[i]):base(i)}
 function artwork(i){return evolved(i)?(isBoss(i)?ascendedArt(bossIndex(i)):grownArt(i)):portrait(i)}
 function grownArt(i){
+ if(i>=groveFirst)return art(i).replace(dex[i][4],groveArt(i-groveFirst,true))
  if(i===sharkID)return art(i).replace(dex[i][4],sharkArt(true))
  let a=['#ffe361','#97faff','#ff9677','#a2f571','#ffbbec'][i%5],b=['#e95d22','#246bc2','#ad3154','#158f71','#9042be'][i%5]
  let k=i<9?[0,1,2,3,4,5,6,7,8][i]:(i-9)%11
@@ -806,7 +876,7 @@ function equipLaser(i,first){
 }
 function laserReady(){return !tankRide&&s.island&&s.pact&&!movie&&!!islandLasers[s.laser]}
 function inBeam(a){
- if(!laserReady()||a.i<215||a.i===sharkID||a.beacon!=null)return false
+ if(!laserReady()||a.i<215||a.i>=sharkID||a.beacon!=null)return false
  let [,,,price,r=6,b=12,region=s.laser]=islandLasers[s.laser]
  return dist(a)<=40*(Math.floor((a.i-215)/10)===region?b:r)
 }
@@ -2009,10 +2079,18 @@ for(let i=0;i<50;i++){
  if(i===11){x=northPath(-5280);y=-5280}
  wild.push({x,y,i:(i*17+4)%50,until:0,homeX:x,homeY:y,north:true})
 }
+groveDex.forEach((_,j)=>{
+ let path=j<17?ridgePath:highPath,x=-10800+j%17*860,y=path(x)
+ for(let dx of [0,160,-160,300,-300]){
+ let u=-10800+j%17*860+dx,v=path(u)
+ if(!wild.some(a=>a.north&&Math.hypot(a.x-u,a.y-v-65)<256)){x=u;y=v;break}
+ }
+ wild.push({x,y,i:groveFirst+j,homeX:x,homeY:y,until:0,north:true})
+})
 for(let u=-11700;u<3980;u+=156)for(let v=-9520;v< -3800;v+=156){
  let k=u*3+v*113,x=u+noise(k)*98,z=v+noise(k+1)*98
  if(z> -3760||noise(k+4)<.14||Math.abs(z-ridgePath(x))<153||Math.abs(z-highPath(x))<153||[0,-5300,-10900].some(h=>Math.abs(x-northPath(z)-h)<155))continue
- if(wild.some(a=>a.north&&Math.abs(a.x-x)<149&&Math.abs(a.y-z)<145))continue
+ if(wild.some(a=>a.north&&Math.abs(a.x-x)<149&&Math.abs(a.y-z)<(a.i>=groveFirst?211:145)))continue
  let t=[x,z,.76+noise(k+3)*1.04,Math.floor(noise(k+6)*4)]
  northTrees.push(t)
  let id=Math.floor(x/600)*128+Math.floor(z/600)
@@ -3138,6 +3216,7 @@ function awardCapture(afterWin){
  save();beep(740);setTimeout(()=>beep(990),140)
  let text=fresh?n+' joined your team. ':'Repeat catches count too! '
  if(boss)text+=(bossCount()===bosses.length?'All 15 bosses caught! ':'')+'You earned $100 and the '+seals[bossIndex(i)]+' badge for this battle. '
+ else if(fresh&&i>=groveFirst)text+=groveCount()===groveDex.length?'All of Fernwood’s new Rizguys caught! ':groveCount()+'/'+groveDex.length+' Fernwood Rizguys caught. '
  else if(fresh&&i>=215&&i<sharkID)text+=isleCount()===50?'All 50 island Rizguys caught! ':isleCount()+'/50 island Rizguys caught. '
  else if(fresh&&i>=115)text+=cityCount()===101?'All 101 city newcomers caught! ':cityCount()+'/101 city newcomers caught. '
  else if(fresh&&i>=60)text+=spaceCount()===50?'All 50 space Rizguys caught! ':spaceCount()+'/50 space Rizguys caught. '
@@ -3822,8 +3901,101 @@ function danielShark(g,e){
  }
  })
 }
+function groveModel(g,j,e){
+ let k=j===33?11:j%11,c='#'+groveDex[j][4],a='#'+groveDex[j][5],dark='#243042'
+ let y=k===2?30:k===4?34:k===11?46:43
+ let r=k===2?26:k===11?26:21
+ let sp=(x,y,z,u,v,w,size,col=a)=>rod(g,[x,y,z],[u,v,w],size,col,.04,7)
+ if(e)g.scale.setScalar(1.12)
+ if(k===11){
+ tube(g,0,32,0,21,57,c,.83,9)
+ for(let u=0;u<7;u++)low(g,Math.cos(u)*19,65+u%2*7,Math.sin(u)*16,22,18,20,e?(u%2?'#ffae30':'#d85b2d'):(u%2?a:'#398957'))
+ }else{
+ ball(g,0,24,-5,19,18,k===0?27:19,c)
+ ball(g,0,21,9,14,14,12,a)
+ }
+ ball(g,0,y,8,r,k===2?15:18,18,c)
+ bothSides(d=>{
+ ball(g,12*d,7,6,9,7,12,c)
+ if(k===0||k===7)ball(g,12*d,7,-19,8,7,10,c)
+ if(k===0||k===7||k===8||k===5){
+ ball(g,d*18,y+13,6,6,k===8?23:11,6,c).rotation.z=-d*.52
+ ball(g,d*19,y+14,10,3,k===8?19:8,3,a).rotation.z=-d*.52
+ }
+ switch(k){
+ case 0:
+ rod(g,[d*10,55,4],[d*24,76,-1],3,a,.65)
+ sp(18*d,67,1,16*d,81,2,3)
+ sp(19*d,70,1,34*d,74,3,3)
+ ball(g,d*10,39,22,6,4,6,ivory);break
+ case 1:
+ for(let n of [-1,1]){
+ ball(g,d*29,36+13*n,-8,16,24,5,a).rotation.z=-d*n*.8
+ ball(g,d*34,36+14*n,-3,9,11,4,c)
+ ball(g,d*35,36+14*n,1,5,6,2,ivory)
+ }
+ rod(g,[d*6,54,9],[d*13,71,10],1.3,dark);ball(g,d*13,71,10,4,4,4,a);break
+ case 2:
+ ball(g,d*20,15,-7,12,13,17,c);ball(g,13*d,41,14,11,11,11,c)
+ for(let v=0;v<3;v++)ball(g,d*(8+5*v),4,16,3,3,7,a);break
+ case 3:
+ for(let n=0;n<7;n++)sp(d*11,31,-8,d*(25+11*Math.sin(n)),6+10*n,-26+13*Math.cos(n),8,n%2?a:c)
+ break
+ case 4:
+ ball(g,d*18,21,9,6,9,7,c);break
+ case 5:
+ sp(19*d,35,-6,51*d,60,-9,11);sp(20*d,35,-8,48*d,19,-2,10)
+ ball(g,31*d,35,-5,14,16,5,c);sp(6*d,39,25,6*d,31,26,2,ivory);break
+ case 6:
+ ball(g,d*11,29,-12,14,22,14,a)
+ for(let n=0;n<3;n++)rod(g,[d*13,18+n*8,0],[d*29,10+n*10,2],3,dark)
+ sp(4*d,55,14,15*d,78,20,5);break
+ case 7:
+ for(let n=0;n<7;n++)low(g,d*18,29+Math.sin(n)*10,Math.cos(n)*15,10,9,10,ivory)
+ ring(g,d*20,49,15,12,a).scale.z=3
+ ball(g,d*20,48,15,7,7,7,a);break
+ case 8:
+ ball(g,d*12,69,3,7,17,6,c).rotation.z=-d*.21
+ ball(g,d*12,70,8,4,13,3,a).rotation.z=-d*.21
+ ball(g,d*17,23,12,6,12,7,c);break
+ case 9:
+ for(let n=0;n<4;n++)sp(d*13,30,1,d*(45-n*4),42-n*8,-8,7,n%2?a:c)
+ sp(d*6,53,6,d*12,67,-9,6);break
+ case 10:
+ ball(g,d*7,32,-15,17,22,22,a)
+ ring(g,d*24,32,-15,12,c).rotation.y=pi/2
+ rod(g,[d*10,48,9],[d*15,66,9],2,c)
+ ball(g,d*15,66,9,5,5,5,a);break
+ case 11:
+ rod(g,[d*15,40,0],[d*39,28,5],9,c)
+ rod(g,[d*39,28,5],[d*44,55,9],6,c)
+ low(g,d*44,55,9,13,14,12,e?gold:a)
+ sp(d*12,13,0,d*32,1,-5,8,c)
+ }
+ if(e){
+ sp(d*13,31,-8,d*39,52,-23,7,gold)
+ sp(d*16,31,-8,d*42,35,-24,6,a)
+ low(g,d*15,31,17,6,6,6,gold)
+ }
+ })
+ if(k===4){
+ ball(g,0,52,3,33,15,29,a)
+ for(let n=0;n<7;n++)ball(g,Math.sin(n)*21,62,Math.cos(n)*17+3,5,4,5,c)
+ }
+ if(k===9)sp(0,42,21,0,35,40,7,gold)
+ eyes(g,k===2?42:y,24,k===2?13:10,4)
+ if(j<11||k===11)bothSides(d=>ball(g,d*4,y+13,22,3,7,2,a).rotation.z=-d*.8)
+ else if(j<22)sp(0,y+9,24,0,y+22,18,4,gold)
+ else low(g,0,y+11,23,4,6,3,flash)
+ if(e){
+ let h=k===4?66:k===11?82:y+20
+ tube(g,0,h,5,10,5,gold,1,8)
+ for(let n=-1;n<=1;n++)sp(n*6,h,11,n*9,h+11,11,4,gold)
+ }
+}
 function monster(i,e=false){
  return cached('m'+i+e,g=>{
+ if(i>=groveFirst){groveModel(g,i-groveFirst,e);return}
  if(i===sharkID){danielShark(g,e);return}
  if(i>=115){boroughModel(g,i,e);return}
  if(isBoss(i)){bossModel(g,bossIndex(i),e);return}
