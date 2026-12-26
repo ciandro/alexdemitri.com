@@ -64,6 +64,7 @@ input{accent-color:#ffe333;width:37%;cursor:pointer;touch-action:none!important}
 #stick{width:24vmin;height:24vmin;bottom:20%;left:5vw}
 #nub{position:absolute;inset:25%;background:#fff9;border-radius:50%}
 #touch button[data-act=fire]{right:5vw;bottom:23%;width:15vmin;height:15vmin;background:#ffe13bd9;color:#10274f;font-size:5vmin}
+#touch button[data-act=slide]{left:calc(5vw + 7vmin);bottom:calc(20% + 25.3vmin);font-size:2.12vmin;letter-spacing:.02em}
 #touch button[data-act=jump]{right:3vw;bottom:48%}
 #touch button[data-act=turn]{right:12vw;bottom:61%;font-size:2.73vmin}
 #touch button[data-act=wall]{right:17vw;bottom:20%}
@@ -707,7 +708,7 @@ body.usePad button:focus,body.usePad input:focus{outline:.22rem solid #fff;outli
 <div id="gunFound" role="status" hidden><img id="dropArt" alt=""><div><span id="dropStatus"></span><b id="dropName" class="display"></b><small id="dropInfo"></small></div></div>
 <button id="openCase" hidden><kbd>G</kbd> OPEN GUN BOX</button>
 <div id="touch" class="layer" hidden><div id="stick"><div id="nub"></div></div>
-<button data-act="undo" aria-label="Undo build">↶</button><button data-act="fire" aria-label="Shoot"><svg><use href="#target"/></svg></button><button data-act="turn" aria-label="Turn around">180°</button><button data-act="jump" aria-label="Jump">↑</button><button data-act="wall" aria-label="Wall">▥</button><button data-act="ramp" aria-label="Ramp">◢</button><button data-act="swap" aria-label="Swap blaster">⇄</button><button data-act="pause" aria-label="Pause">Ⅱ</button></div>
+<button data-act="slide" aria-label="Running slide">SLIDE</button><button data-act="undo" aria-label="Undo build">↶</button><button data-act="fire" aria-label="Shoot"><svg><use href="#target"/></svg></button><button data-act="turn" aria-label="Turn around">180°</button><button data-act="jump" aria-label="Jump">↑</button><button data-act="wall" aria-label="Wall">▥</button><button data-act="ramp" aria-label="Ramp">◢</button><button data-act="swap" aria-label="Swap blaster">⇄</button><button data-act="pause" aria-label="Pause">Ⅱ</button></div>
 <div id="dialog" class="layer" hidden><div class="panel"><h2 id="title"></h2><div id="inputTabs"><button id="showKeys">CONTROLS</button><button id="showPad"><svg><use href="#pad"/></svg> CONTROLLER</button></div>
 <div id="padOptions" hidden>
  <div id="padStatus" role="status"></div>
@@ -2052,18 +2053,19 @@ function blaster(p,col,energy,kind=0){
  fuse(a);return a
 }
 function animatePilot(a,t,speed){
- let v=a.skin,phase=t*12+a.id*2,walk=min(1,speed/6),air=!a.floor
+ let v=a.skin,phase=a.stride??t*12+a.id*2,slide=a.crouch||0,land=a.compress||0
+ let walk=min(1,speed/6)*(1-slide),air=!a.floor
  v.m.position.set(a.x,a.y,a.z);v.m.rotation.y=a.yaw
- v.model.position.y=abs(sin(phase))*.043*walk+(air?.064:-.039)
+ v.model.position.y=abs(sin(phase))*.043*walk+(air?.064:-.039)-slide*.64-land
  v.body.rotation.y=sin(phase+.55)*.108*walk
  blinkHead(v.head,t+a.id*.417)
  v.head.rotation.y=-v.body.rotation.y*.82
- v.model.rotation.z=cos(phase)*.036*walk
+ v.model.rotation.z=cos(phase)*.036*walk+(a.lean||0)
  v.body.position.x=cos(phase)*.021*walk
- v.body.rotation.x=walk*.095+min(a.kick*1.3,.09)
+ v.body.rotation.x=walk*.095+min(a.kick*1.3,.09)+land*.57-slide*.24
  v.head.rotation.x=clamp(-a.aim*.65,-.32,.4)
  let dip=a.reload>0?sin(PI*clamp(a.reload/weapons[gun].reload,0,1))*.64:0
- v.gunPivot.rotation.x=-a.aim-a.kick+dip
+ v.gunPivot.rotation.x=-a.aim-a.kick+dip+slide*.24-land*.57
  v.gunPivot.rotation.z=-dip*.64
  if(v.shortArms){
   let short=weapons[gun].family<=1
@@ -2083,6 +2085,12 @@ function animatePilot(a,t,speed){
   leg.rotation.x=air?(i?.51:-.69):sin(phase+PI*i)*walk*.629-.131*walk+side*.136*(1-walk)
   foot.rotation.z=-leg.rotation.z*.77
   foot.rotation.x=air?.75:.108+max(0,-cos(phase+PI*i))*.91*walk
+  if(!air){
+   let bend=Math.acos(clamp(1-land,0,1))
+   leg.rotation.x=lerp(leg.rotation.x-bend,i?-1.55:-1.36,slide)
+   foot.rotation.x=lerp(foot.rotation.x+2*bend,i?.48:2.46,slide)
+   leg.rotation.z+=side*.19*slide
+  }
  })
 }
 let hero,portrait=group(stage)
@@ -3548,6 +3556,7 @@ function newActor(id,x,z,peer=null,squad=null){
  arena.add(skin.m)
  let y=height(x,z)
  let a={x,y,z,id,name:names[id%names.length],skin,hp:100,shield:id?15:50,dead:false,yaw:id?rnd(0,TAU):PI,aim:0,vx:0,vz:0,vy:0,floor:true,boost:true,kick:0,cd:rnd(.25,1.75),hurt:0,lastHit:-5,parts:9,kos:0,reload:0,mag:weapons.map(w=>w.cap),build:0,power:0,rest:0,autoTop:false,strafe:rnd(-1,1),turn:rnd(0,1.45),think:0,foe:null,processed:false,shadow:shadow(arena,1.92,1.36),detour:0,dodge:1}
+ resetMotion(a)
  a.team=team??0
  actors.push(a)
  if(id===0){
@@ -3697,54 +3706,21 @@ function surface(x,z,limit){
  }
  return f
 }
-function move(a,dx,dz,step){
- let x=a.x+dx,z=a.z+dz,r=.38,oldX=a.x,oldZ=a.z
- for(let rows of [nearby(x,z),blocks])for(let o of rows){
-  let px=o.w+r-abs(x-o.x),pz=o.d+r-abs(z-o.z)
-  if(px<=0||pz<=0||a.y+(o.overhead?2.28:1.87)<o.base||a.y+.39>=at(o,x,z))continue
-  if(px<pz)x+=x>=o.x?px:-px;else z+=z>=o.z?pz:-pz
- }
- for(let b of actors){
-  if(rules.online||b===a||b.dead||abs(b.y-a.y)>1.95)continue
-  let d=hyp(x-b.x,z-b.z)
-  if(d>0&&d<.95){x+=(x-b.x)*(.95-d)*.58/d;z+=(z-b.z)*(.95-d)*.58/d}
- }
- let rad=hyp(x,z)
- if(rad>WORLD_RADIUS){x*=WORLD_RADIUS/rad;z*=WORLD_RADIUS/rad}
- a.x=x;a.z=z
- let ground=surface(x,z,a.y+.42)
- if(mapId===3&&a.vy>0)for(let o of nearby(x,z)){
-  if(o.overhead&&abs(o.x-x)<o.w+r&&abs(o.z-z)<o.d+r&&a.y<o.base&&a.y+2.29+a.vy*step>=o.base){
-   a.vy=0;a.y=min(a.y,o.base-2.29)
-  }
- }
- if(a.drop){a.vy=-6.5;if(a.y-ground<3.6)a.vy=-5.6}
- else a.vy-=21*step
- a.y+=a.vy*step
- if(a.y<=ground){
-  if(a.drop){a.drop=false;a.cd=0;landed();sound(1,.22,.7)}
-  a.y=ground;a.floor=true;a.boost=true;a.vy=0
- }else a.floor=false
- if(mapId===3)useCityLift(a)
- let speed=hyp(a.x-oldX,a.z-oldZ)/step
- placeActor(a,speed)
- return speed
-}
 // First contact with the ground or any piece of cover along a ray.
-function cast(x,y,z,dx,dy,dz,maxD,land=true,skip=null){
+function cast(x,y,z,dx,dy,dz,maxD,land=true,skip=null,pad=0){
  let d=maxD,wall=null
  for(let rows of [rayCover(x,z,dx,dz,d),blocks])for(let o of rows){
   if(o===skip)continue
-  let xx=o.x-x,zz=o.z-z
-  if(abs(xx)>d+o.w||abs(zz)>d+o.d)continue
-  let ax=(xx-o.w)/(dx||1e-8),bx=(xx+o.w)/(dx||1e-8),az=(zz-o.d)/(dz||1e-8),bz=(zz+o.d)/(dz||1e-8)
+  let xx=o.x-x,zz=o.z-z,w=o.w+pad,depth=o.d+pad
+  if(abs(xx)>d+w||abs(zz)>d+depth)continue
+  let ax=(xx-w)/(dx||1e-8),bx=(xx+w)/(dx||1e-8),az=(zz-depth)/(dz||1e-8),bz=(zz+depth)/(dz||1e-8)
   let lo=max(0,min(ax,bx),min(az,bz)),hi=min(d,max(ax,bx),max(az,bz))
   if(hi<lo)continue
-  let ay=(o.base-y)/(dy||1e-8),by=(o.top-y)/(dy||1e-8)
+  let ay=(o.base-pad-y)/(dy||1e-8),by=(o.top+pad-y)/(dy||1e-8)
   lo=max(lo,min(ay,by));hi=min(hi,max(ay,by))
   if(lo>hi||lo>=d)continue
   if(o.ramp){
-   let dif=y+dy*lo-at(o,x+dx*lo,z+dz*lo)
+   let dif=y-pad+dy*lo-at(o,x+dx*lo,z+dz*lo)
    if(dif>0){
     let rate=(dx*o.dx+dz*o.dz)*.59-dy
     if(rate<=0)continue
@@ -3753,7 +3729,18 @@ function cast(x,y,z,dx,dy,dz,maxD,land=true,skip=null){
   }
   d=lo;wall=o
  }
- if(land)for(let t=.38;t<d;t+=.52)if(y+dy*t<max(0,height(x+t*dx,z+t*dz))){d=t;wall=null;break}
+ if(land){
+  const below=t=>y+dy*t<max(0,height(x+t*dx,z+t*dz))+pad
+  let last=0
+  for(let t=min(.48,d);d>0;t=min(t+.48,d)){
+   if(below(t)){
+    for(let i=0;i<5;i++){let mid=(last+t)*.5;if(below(mid))t=mid;else last=mid}
+    d=t;wall=null;break
+   }
+   if(t===d)break
+   last=t
+  }
+ }
  return {d,wall}
 }
 function clearLine(a,b){
@@ -3803,26 +3790,178 @@ function breakCover(o,n){
  o.hp-=n
  if(o.hp<=0){free(o.m);blocks.splice(blocks.indexOf(o),1);burst(V(o.x,o.base+1,o.z),0x6dfeff,13)}
 }
-function jump(){
- if(mode!=='play'||player.dead||rules.range||player.drop||waitingForStart())return
- let p=player
- if(p.floor||p.boost){
-  if(!p.floor){p.boost=false;p.burn=.34;sound(0,.18,1.68)}
-  p.vy=8.93;p.floor=false
- }
-}
 function setCamera(step){
  let p=player
  zoom=lerp(zoom,scope&&!p.drop?1:0,1-Math.exp(-step*16))
  let fx=sin(yaw),fz=cos(yaw),right=1.01-zoom*.17,len=4.37-zoom*1.48+(p.drop?1:0)
- let target=V(p.x,p.y+1.812,p.z),d=V(-fz*right-fx*cos(pitch)*len,-sin(pitch)*len+.245,fx*right-fz*cos(pitch)*len),dist=d.length()
+ let eye=p.y+1.812-p.crouch*.64-p.compress*.76
+ p.eye=step&&p.floor&&p.eye!==null?clamp(lerp(p.eye,eye,1-Math.exp(-step*25)),eye-.14,eye+.14):eye
+ let target=V(p.x,p.eye,p.z),d=V(-fz*right-fx*cos(pitch)*len,-sin(pitch)*len+.245,fx*right-fz*cos(pitch)*len),dist=d.length()
  d.normalize()
- let gap=rules.range?dist:cast(target.x,target.y,target.z,d.x,d.y,d.z,dist).d
- let pos=target.clone().addScaledVector(d,gap<dist?max(.045,gap-.21):dist)
+ let gap=rules.range?dist:cast(target.x,target.y,target.z,d.x,d.y,d.z,dist,true,null,.18).d
+ // Retract immediately at obstructions and ease back out once clear.
+ p.boom=step&&p.boom?min(gap,lerp(p.boom,gap,1-Math.exp(-step*10))):gap
+ let pos=target.clone().addScaledVector(d,max(.038,p.boom))
  pos.y=max(pos.y,height(pos.x,pos.z)+.18)
  p.skin.m.visible=pos.distanceTo(target)>1.37
- cam.position.copy(pos);cam.rotation.order='YXZ';cam.rotation.set(pitch+rnd(-shake,shake),yaw-PI+rnd(-shake,shake),0)
+ cam.position.copy(pos);cam.rotation.order='YXZ';cam.rotation.set(pitch+p.recoil+rnd(-shake,shake),yaw-PI+rnd(-shake,shake),-p.lean*.075*(1-zoom))
  cam.fov=(ratio<1?77:65)-zoom*(weapons[gun].zoom??(weapons[gun].id===3?39:21));cam.updateProjectionMatrix();cam.updateMatrixWorld()
+}
+
+// Motion uses metres and seconds at 75 fixed steps per second.
+const runnerRadius=.38,runnerHeight=2.29,gravity=21
+function resetMotion(a){
+ Object.assign(a,{slide:0,slideReady:0,launch:0,crouch:0,edgeGrace:0,queuedJump:0,stride:0,lean:0,compress:0,compressionSpeed:0,
+  recoil:0,recoilRate:0,boom:0,eye:null,skid:0})
+}
+function slide(){
+ let p=player
+ if(mode!=='play'||rules.range||waitingForStart()||p.dead||p.drop||!p.floor||p.slideReady>clock)return
+ let s=hyp(p.vx,p.vz)
+ if(s<4){announce('RUN TO SLIDE',.75);return}
+ p.slide=.84;p.slideReady=clock+1.38
+ let boost=min(15.8,s+3.9)/s
+ p.vx*=boost;p.vz*=boost
+ sound(1,.18,.68)
+}
+function jump(){
+ if(mode!=='play'||player.dead||rules.range||player.drop||waitingForStart())return
+ let p=player
+ if(p.floor||p.edgeGrace>0){
+  p.vy=9.04;p.edgeGrace=0;p.launch=.14
+ }else if(p.boost){
+  p.boost=false;p.burn=.34;p.vy=9.04;sound(0,.18,1.68)
+ }else{p.queuedJump=.14;return}
+ p.queuedJump=p.slide=0;p.floor=false
+}
+function accelerate(a,x,z,step){
+ let wanted=hyp(x,z),speed=hyp(a.vx,a.vz)
+ if(a.slide>0&&a.floor&&speed>3){
+  // Steer across the current velocity. Braking dissipates kinetic energy.
+  let u=a.vx/speed,v=a.vz/speed,turn=clamp((z*u-x*v)*.117,-1.2,1.2)*step
+  let brake=x*u+z*v< -2?25:8.3
+  speed=max(0,speed-brake*step)
+  a.vx=(u*cos(turn)-v*sin(turn))*speed
+  a.vz=(u*sin(turn)+v*cos(turn))*speed
+  a.slide=max(0,a.slide-step)
+  return
+ }
+ a.slide=0
+ let dx=x-a.vx,dz=z-a.vz,d=hyp(dx,dz)
+ const grounded=a.floor||a.drop
+ if(!grounded&&wanted<.05){
+  let drag=Math.exp(-.42*step)
+  a.vx*=drag;a.vz*=drag;return
+ }
+ let rate=a.drop?34:!a.floor?(a.launch>0&&speed<7.6?54:18):wanted<.05?65:a.vx*x+a.vz*z<0?76:52
+ let gain=min(1,rate*step/max(d,.001))
+ a.vx+=dx*gain;a.vz+=dz*gain
+}
+// A circular footprint rounds off corners. Project the inward component of
+// velocity onto the contact plane so glancing hits continue along a wall.
+function separateWall(a,o,stepUp){
+ const r=runnerRadius,dx=a.x-o.x,dz=a.z-o.z
+ if(abs(dx)>=o.w+r||abs(dz)>=o.d+r||a.y+runnerHeight<=o.base+.001||a.y+stepUp>=at(o,a.x,a.z))return false
+ let nx=dx-clamp(dx,-o.w,o.w),nz=dz-clamp(dz,-o.d,o.d),sq=nx*nx+nz*nz
+ if(sq>=r*r)return false
+ let depth=r
+ if(sq>.00000001){
+  let d=Math.sqrt(sq);depth-=d;nx/=d;nz/=d
+ }else if(o.w-abs(dx)<o.d-abs(dz)){
+  depth+=o.w-abs(dx);nx=dx<0?-1:1;nz=0
+ }else{
+  depth+=o.d-abs(dz);nz=dz<0?-1:1;nx=0
+ }
+ a.x+=nx*depth;a.z+=nz*depth
+ let inward=min(0,a.vx*nx+a.vz*nz)
+ a.vx-=inward*nx;a.vz-=inward*nz
+ return true
+}
+function moveHorizontal(a,dx,dz,stepUp){
+ // Bound displacement even at jet and ring boost speeds.
+ let parts=max(1,Math.ceil(hyp(dx,dz)/.18))
+ for(let i=0;i<parts;i++){
+  a.x+=dx/parts;a.z+=dz/parts
+  if(!rules.online||rules.battle&&!party.slot&&a.bot)for(let b of actors){
+   if(b===a||b.dead||abs(b.y-a.y)>1.93)continue
+   let x=a.x-b.x,z=a.z-b.z,d=x*x+z*z
+   if(d>0&&d<.82*.82){
+    let amount=min(.09,.55*(.82-Math.sqrt(d)))/Math.sqrt(d)
+    a.x+=x*amount;a.z+=z*amount
+   }
+  }
+  for(let pass=0;pass<3;pass++){
+   let hit=false
+   for(let o of nearby(a.x,a.z))if(separateWall(a,o,stepUp))hit=true
+   for(let o of blocks)if(separateWall(a,o,stepUp))hit=true
+   if(!hit)break
+  }
+  let rad=hyp(a.x,a.z)
+  if(rad>WORLD_RADIUS){
+   const x=a.x/rad,z=a.z/rad,out=max(0,a.vx*x+a.vz*z)
+   a.x=x*WORLD_RADIUS;a.z=z*WORLD_RADIUS;a.vx-=x*out;a.vz-=z*out
+  }
+ }
+}
+function flex(a,step){
+ a.crouch=lerp(a.crouch,a.slide>0?1:0,1-Math.exp(-step*18))
+ a.compressionSpeed+=(-175*a.compress-21*a.compressionSpeed)*step
+ a.compress=clamp(a.compress+a.compressionSpeed*step,0,.29)
+ a.recoilRate+=(-235*a.recoil-26*a.recoilRate)*step
+ a.recoil=clamp(a.recoil+a.recoilRate*step,0,.07)
+}
+function move(a,dx,dz,step){
+ let was=a.floor&&a.vy<=0,oldX=a.x,oldY=a.y,oldZ=a.z
+ let stepUp=was?.385:.018
+ moveHorizontal(a,dx,dz,stepUp)
+ let ground=surface(a.x,a.z,a.y+stepUp)
+ if(a.drop)a.vy=a.y-ground<3.6?-5.6:-6.5
+ else a.vy=max(-38,a.vy-gravity*step)
+ let y=a.y+a.vy*step
+ if(a.vy>0){
+  for(let list of [nearby(a.x,a.z),blocks])for(let o of list){
+   if(o.base<a.y+runnerHeight-.002||o.base>y+runnerHeight)continue
+   let x=max(0,abs(a.x-o.x)-o.w),z=max(0,abs(a.z-o.z)-o.d)
+   if(x*x+z*z<runnerRadius*runnerRadius){y=o.base-runnerHeight;a.vy=0}
+  }
+ }
+ let speed=hyp(a.x-oldX,a.z-oldZ)/step
+ if(a.vy<=0&&(y<=ground||was&&a.y-ground<.26)){
+  const impact=-a.vy
+  if(a.drop){a.drop=false;a.cd=0;landed();sound(1,.22,.7)}
+  else if(!was&&impact>6){
+   a.compressionSpeed=min(9,impact*.5)
+   if(a===player){
+    sound(1,clamp(impact*.016,.09,.38),1.17-min(.48,impact*.02))
+    if(impact>12)kickDust(a,7)
+   }
+  }
+  if(was&&a.slide>0&&speed>2){
+   let slope=clamp((ground-oldY)/(speed*step),-.95,.95)
+   let next=clamp(speed-gravity*slope*step,0,18)
+   a.vx*=next/speed;a.vz*=next/speed
+   if(a===player&&clock>=a.skid){a.skid=clock+.067;kickDust(a,2)}
+  }
+  a.y=ground;a.floor=true;a.boost=true;a.vy=0;a.edgeGrace=.105
+  if(a===player&&a.queuedJump>0)jump()
+ }else{
+  a.y=y;a.floor=false;a.edgeGrace=max(0,a.edgeGrace-step)
+  if(!was)a.slide=0
+ }
+ a.queuedJump=max(0,a.queuedJump-step);a.launch=max(0,a.launch-step)
+ if(mapId===3)useCityLift(a)
+ if(a.floor)a.stride+=speed*step*1.7
+ const sideways=cos(a.yaw)*a.vx-sin(a.yaw)*a.vz
+ a.lean=lerp(a.lean,clamp(sideways*.014,-.16,.16),1-Math.exp(-step*9))
+ flex(a,step);placeActor(a,speed)
+ return speed
+}
+function kickDust(a,count){
+ const c=mapId===2?0xd1f5ff:mapId===3?0xaebcce:mapId===1?0xffbe84:0xe6d698
+ for(let i=0;i<count;i++){
+  let r=rnd(.035,.092),m=box(arena,c,a.x+rnd(-.24,.24),a.y+.09,a.z+rnd(-.24,.24),r,r,r)
+  effects.push({m,time:rnd(.18,.36),v:V(rnd(-1.8,1.8)-a.vx*.17,rnd(.7,2.22),rnd(-1.8,1.8)-a.vz*.17)})
+ }
 }
 
 // The regular shop stays separate from the guns discovered in matches.
@@ -4097,6 +4236,134 @@ function caseWeapon(parent,w){
  return g
 }
 
+// Shots are swept along a short segment of their flight each tick.
+// Keep the two ends of a segment inclusive so a fast shot cannot skip a hit.
+function runnerHit(p,v,len,source,travel,fromGun){
+ if(rules.sandbox)return null
+ const flat=v.x*v.x+v.z*v.z
+ let result=null
+ for(let a of actors){
+  if(a===source||a.dead||a.immune>clock||sameTeam(a,source)||a.drop&&!fromGun)continue
+  let dx=a.x-p.x,dz=a.z-p.z
+  if(abs(dx)>len+1.4||abs(dz)>len+1.4)continue
+  let center=flat>1e-8?(v.x*dx+v.z*dz)/flat:0
+  let radius=fromGun?.535+min(.32,max(0,travel+center)*.021)+(touch?.39:0):.565
+  let missX=dx-v.x*center,missZ=dz-v.z*center
+  let chord=radius*radius-missX*missX-missZ*missZ
+  if(chord<0)continue
+  let span=Math.sqrt(chord/max(flat,1e-8))
+  let lo=max(0,center-span),hi=min(len,center+span)
+  let bottom=a.y+.018,top=a.y+(fromGun?2.46:2.31)-a.crouch*.64
+  if(abs(v.y)<1e-7){
+   if(p.y<bottom||p.y>top)continue
+  }else{
+   let t0=(bottom-p.y)/v.y,t1=(top-p.y)/v.y
+   lo=max(lo,min(t0,t1));hi=min(hi,max(t0,t1))
+  }
+  if(lo>hi||lo>=len)continue
+  len=lo;result={a,d:lo,head:p.y+v.y*lo>a.y+1.57-a.crouch*.64}
+ }
+ return result
+}
+function gunSpeed(w){
+ if(w.pellets)return 88
+ return w.foundGun?[109,131,118,88,166,183,161,224,270,155][w.family]:[169,88,118,262,158,88][w.id]
+}
+function shootRound(source,end,w,first,remote=false){
+ const start=V(source.x,source.y+1.38-source.crouch*.64,source.z)
+ const delta=end.clone().sub(start),speed=gunSpeed(w)
+ if(delta.lengthSq()<.0001)return
+ // Zero the sights nearby. Long shots still arc under gravity.
+ const drop=12,lift=drop*.5*min(22,delta.length())/speed
+ let velocity=delta.normalize().multiplyScalar(speed)
+ velocity.y+=lift
+ const power=!remote&&source.power>0
+ let color=power?0xff86ff:w.color
+ const m=group(arena,start.x,start.y,start.z)
+ let width=w.pellets?.024:.043
+ box(m,neon(color),0,0,-.5,width,width,1)
+ if(first)ball(m,neon(0xfff5cb),0,0,0,.06,.06,.066)
+ shots.push({m,a:source,w,color,first,power,remote,life:source.life,v:velocity,drop,range:w.range,travel:0})
+}
+function aimShot(origin,dir,w,first){
+ let p=player,wall=cast(origin.x,origin.y,origin.z,dir.x,dir.y,dir.z,w.range+4)
+ let focus=runnerHit(origin,dir,wall.d,p,0,true)
+ let end=origin.clone().addScaledVector(dir,focus?focus.d:wall.d)
+ const dx=end.x-p.x,dz=end.z-p.z
+ if(dx*dir.x+dz*dir.z<0)end.set(p.x+dir.x,p.y+1.38-p.crouch*.64+dir.y,p.z+dir.z)
+ if(rules.online&&first)shareShot(end)
+ shootRound(p,end,w,first)
+}
+function enemyFire(a,b){
+ let gap=distance(a,b),t=gap/38
+ let start=V(a.x,a.y+1.31,a.z),noise=b===player||rules.battle&&!b.bot?.21+.023*gap:.13+gap*.012
+ let end=V(b.x+rnd(-noise,noise)+b.vx*t*.58,b.y+1.18-b.crouch*.64+rnd(-noise,noise)+4*t*t,b.z+rnd(-noise,noise)+b.vz*t*.58)
+ let v=end.sub(start).normalize()
+ if(rules.battle){a.shot++;a.trace=v.toArray().map(x=>Math.round(x*1000))}
+ showBolt(a,start,v)
+}
+function showBolt(a,start,v){
+ let m=group(arena,start.x,start.y,start.z)
+ let blue=rules.team&&!a.team
+ ball(m,neon(blue?0x46f1ff:0xff9533),0,0,0,.111,.111,.43)
+ halo(m,blue?0x218eff:0xff4514,0,0,0,.68,.68,1)
+ shots.push({a,m,v:v.multiplyScalar(38),drop:8,range:59,travel:0,life:a.life,remote:!!(rules.battle&&party.slot),color:blue?0x46f1ff:0xff9533,first:true})
+ a.kick=.16
+ let near=distance(a,player)
+ if(near<35)sound(0,.23*(1-near/35),.87)
+}
+function impactRound(s,target,wall){
+ const pos=s.m.position
+ if(s.first&&distance(pos,player)<85)burst(pos,target?.head?0xffdd3b:s.color,target?4:5)
+ if(s.remote)return
+ if(!target){breakCover(wall,s.w?s.w.damage*1.25:18);return}
+ let a=target.a
+ if(!s.w){damage(a,a===player||rules.battle&&!a.bot?7:11,s.a);return}
+ let n=Math.round(s.w.damage*(target.head?1.53:1)*(s.power?1.34:1))
+ if(rules.online)friendHit(a,n,target.head)
+ else damage(a,n,s.a,target.head)
+ if(a.number)a.number.text+=n
+}
+function updateShots(step){
+ for(let i=shots.length-1;i>=0;i--){
+  let s=shots[i],p=s.m.position,v=s.v
+  if(s.life!==s.a.life||s.a.dead&&s.w){s.m.removeFromParent();shots.splice(i,1);continue}
+  const delta=v.clone().multiplyScalar(step)
+  delta.y-=.5*s.drop*step*step
+  v.y-=s.drop*step
+  let len=min(s.range-s.travel,delta.length())
+  const dir=delta.normalize()
+  let hit=cast(p.x,p.y,p.z,dir.x,dir.y,dir.z,len)
+  let target=runnerHit(p,dir,hit.d,s.a,s.travel,!!s.w)
+  let distanceMoved=target?target.d:hit.d
+  p.addScaledVector(dir,distanceMoved);s.travel+=distanceMoved
+  const impact=target||hit.d<len
+  if(impact)impactRound(s,target,hit.wall)
+  if(impact||s.travel>=s.range-.0001){
+   s.m.removeFromParent();shots.splice(i,1)
+   if(mode!=='play'&&!simulatingParty())return
+  }else{
+   s.m.lookAt(p.clone().add(dir))
+   if(s.w)s.m.scale.z=min(s.travel,s.w.pellets?.89:2.9)
+  }
+ }
+}
+function debrisStep(e,step){
+ let p=e.m.position,v=e.v
+ v.y-=step*17
+ let from=p.y
+ p.addScaledVector(v,step)
+ if(v.y<0){
+  let floor=surface(p.x,p.z,from+.045)+.024
+  if(p.y<floor&&floor<from+.09){
+   p.y=floor;v.y*=-.36;v.x*=.64;v.z*=.64
+   if(v.y<.55)v.set(0,0,0)
+  }
+ }
+ e.m.rotation.x+=step*v.z*3;e.m.rotation.z-=step*v.x*3
+ e.m.scale.multiplyScalar(1-step*3.2)
+}
+
 function burst(pos,c,n=9){
  for(let i=0;i<n;i++){
   let w=rnd(.047,.16),m=box(arena,neon(c),pos.x,pos.y,pos.z,w,w,w)
@@ -4159,9 +4426,10 @@ function fire(){
  if(p.cd>0||p.reload>0||p.drop)return
  if(p.mag[gun]<=0){reload();return}
  p.rest=0;p.mag[gun]--;p.cd=w.delay*(p.power>0?.72:1);p.kick=w.kick??(w.pellets||w.id===3?.19:w.id===2?.063:.094)
- shake=w.pellets||w.id===3?.013:.004
+ shake=w.pellets||w.id===3?.008:.002
+ if(!rules.range)p.recoilRate+=min(.87,p.kick*3.4)*(scope?.55:1)
  sound(0,w.pellets||w.id===3||w.family===8?.74:.49,(w.foundGun?[1.28,.91,1.5,.7,1.16,1.03,1.25,.86,.61,.97][w.family]:[1.16,.73,1.39,.62,.95,.82][w.id])*rnd(.96,1.04))
- let o=cam.position.clone(),dir=cam.getWorldDirection(V()),origin=V(-cos(yaw)*-.204+sin(yaw)*.9,p.y+1.24+sin(pitch)*.67,sin(yaw)*-.204+cos(yaw)*.9)
+ let o=cam.position.clone(),dir=cam.getWorldDirection(V()),origin=V(-cos(yaw)*-.204+sin(yaw)*.9,p.y+1.24-p.crouch*.64+sin(pitch)*.67,sin(yaw)*-.204+cos(yaw)*.9)
  origin.x+=p.x;origin.z+=p.z
  if(w.foundGun){
   const model=gun?p.skin.second:p.skin.gun
@@ -4171,75 +4439,9 @@ function fire(){
  for(let k=0;k<(w.pellets||1);k++){
   let sp=k?(w.id===5?.042:.083):0,v=dir.clone().add(V(rnd(-sp,sp),rnd(-sp,sp),rnd(-sp,sp))).normalize()
   if(rules.range){hitDisc(o,v,origin,w);continue}
-  let {d,wall}=cast(o.x,o.y,o.z,v.x,v.y,v.z,w.range+4),target=null,head=false
-  for(let a of actors){
-   if(!a.id||a.dead||sameTeam(a,p)||a.immune>clock||rules.online&&rules.sandbox)continue
-   let dx=a.x-o.x,dz=a.z-o.z,t=(v.x*dx+v.z*dz)/(v.x*v.x+v.z*v.z)
-   if(t<.5||t>d+.08)continue
-   let y=o.y+t*v.y-a.y,miss=hyp(dx-t*v.x,dz-t*v.z)
-   let radius=(y>1.56?.58:.51)+min(t*.021,.32)+(touch?.42:0)
-   if(miss<=radius&&y>-.2&&y<2.52){target=a;d=t;head=y>1.57}
-  }
-  let end=o.clone().addScaledVector(v,d)
-  // Test the path from the pilot as well as the aiming camera.
-  let muzzle=V(p.x,p.y+1.4,p.z),to=end.clone().sub(muzzle),len=to.length()
-  to.normalize()
-  let gate=cast(muzzle.x,muzzle.y,muzzle.z,to.x,to.y,to.z,len,false)
-  if(gate.d<len-.22){end=muzzle.addScaledVector(to,gate.d);target=null;wall=gate.wall}
-  if(rules.online&&!k)shareShot(end)
-  if(target){
-   let n=Math.round(w.damage*(head?1.53:1)*(p.power>0?1.34:1))
-   if(rules.online)friendHit(target,n,head);else damage(target,n,p,head)
-   if(target.number)target.number.text+=n
-   if(!k)burst(end,head?0xffdd3b:w.color,4)
-  }else{
-   breakCover(wall,w.damage*1.25)
-   if(d<w.range+3&&!k)burst(end,w.color,4)
-  }
-  streak(origin,end,p.power>0?0xff86ff:w.color,w.pellets?.018:.028)
-  if(mode!=='play')break
+  aimShot(o,v,w,!k)
  }
  if(!p.mag[gun])reload()
-}
-function enemyFire(a,b){
- let gap=distance(a,b),t=gap/38
- let start=V(a.x,a.y+1.31,a.z),noise=b===player||rules.battle&&!b.bot?.21+.023*gap:.13+gap*.012
- let end=V(b.x+rnd(-noise,noise)+b.vx*t*.58,b.y+1.18+rnd(-noise,noise),b.z+rnd(-noise,noise)+b.vz*t*.58)
- let v=end.sub(start).normalize()
- if(rules.battle){a.shot++;a.trace=v.toArray().map(x=>Math.round(x*1000))}
- showBolt(a,start,v)
-}
-function showBolt(a,start,v){
- let m=group(arena,start.x,start.y,start.z)
- let blue=rules.team&&!a.team
- ball(m,neon(blue?0x46f1ff:0xff9533),0,0,0,.111,.111,.43)
- halo(m,blue?0x218eff:0xff4514,0,0,0,.68,.68,1)
- m.lookAt(start.clone().add(v))
- shots.push({a,m,v,life:1.55})
- a.kick=.16
- let near=distance(a,player)
- if(near<35)sound(0,.23*(1-near/35),.87)
-}
-function updateShots(step){
- for(let i=shots.length-1;i>=0;i--){
-  let s=shots[i],p=s.m.position,v=s.v,len=step*38
-  s.life-=step
-  let hit=cast(p.x,p.y,p.z,v.x,v.y,v.z,len,false)
-  if(hit.d<len){
-   s.life=0;if(!rules.battle||!party.slot)breakCover(hit.wall,18)
-   if(distance(p,player)<24)burst(p,0xff9933,3)
-  }else{
-   p.addScaledVector(v,len)
-   if(p.y<height(p.x,p.z))s.life=0
-   for(let b of actors){
-    if(b.dead||b===s.a||b.drop||b.immune>clock||sameTeam(b,s.a))continue
-    if(p.y>b.y+.06&&p.y<b.y+2.31&&dist2(p,b)<.57*.57){
-     damage(b,b===player||rules.battle&&!b.bot?7:11,s.a);s.life=0;break
-    }
-   }
-  }
-  if(s.life<=0){s.m.removeFromParent();shots.splice(i,1)}
- }
 }
 function ai(a,step){
  a.think-=step;a.turn-=step;a.detour-=step
@@ -4287,9 +4489,9 @@ function ai(a,step){
   dx=sin(ang);dz=cos(ang)
  }
  let speed=(escape?5.84:b?3.49:rules.team?5.1:clock<22?2.23:3.8)/max(1,hyp(dx,dz))
- a.vx=dx*speed;a.vz=dz*speed
+ accelerate(a,dx*speed,dz*speed,step)
  let motion=move(a,a.vx*step,a.vz*step,step)
- if(motion<.92&&hyp(a.vx,a.vz)>1.8&&a.detour<0){
+ if(motion<.92&&hyp(dx,dz)*speed>1.8&&a.detour<0){
   a.detour=rnd(.54,1.21);a.dodge=Math.random()<.5?-1:1
   if(a.floor)a.vy=8.4
  }
@@ -4319,9 +4521,8 @@ function control(step){
  if(!rules.battle&&p.drop&&p.y-height(p.x,p.z)<3.45)pitch=lerp(pitch,-.123,step*5)
  if(!rules.battle&&p.drop&&hyp(side,forward)<.1)forward=.187
  p.yaw=yaw;p.aim=pitch
- let gain=1-Math.exp(-step*14)
- p.vx=lerp(p.vx,(sin(yaw)*forward-cos(yaw)*side)*speed,gain);p.vz=lerp(p.vz,(cos(yaw)*forward+sin(yaw)*side)*speed,gain)
- if(rules.range){p.vx=p.vz=0;placeActor(p,0)}
+ accelerate(p,(sin(yaw)*forward-cos(yaw)*side)*speed,(cos(yaw)*forward+sin(yaw)*side)*speed,step)
+ if(rules.range){p.vx=p.vz=0;flex(p,step);placeActor(p,0)}
  else move(p,p.vx*step,p.vz*step,step)
  setCamera(step)
  if(firing)fire()
@@ -4374,7 +4575,7 @@ function update(step){
  }
  for(let i=effects.length-1;i>=0;i--){
   let e=effects[i];e.time-=step
-  if(e.v){e.v.y-=step*14;e.m.position.addScaledVector(e.v,step);e.m.rotation.x+=step*5;e.m.scale.multiplyScalar(1-step*3.7)}
+  if(e.v){debrisStep(e,step)}
   if(e.time<=0){e.m.removeFromParent();effects.splice(i,1)}
  }
  for(let list of [feeds,numbers])for(let i=list.length-1;i>=0;i--){
@@ -4771,7 +4972,7 @@ function drawHUD(){
   textLabel(padActive?'LEFT STICK   Steer':touch?'Drag to steer':'W A S D   to steer',cx,pos+28,17,white,'center',true)
  }else if(noticeT>0)textLabel(notice,cx,pos,21,yellow,'center',true,true)
  if(!touch&&uw>790&&!waitingForStart()&&!rules.range&&!rules.race&&clock<18&&!p.drop&&!p.dead&&!nearCase){
-  let hint=clock<6?'Mouse or arrows   Turn      •      X   Turn around':clock<10?'WASD   Move      •      Hold left click   Aim      •      Space   Fire':clock<14?'C   Jump      •      C ×2   Jet jump      •      Shift   Sprint':rules.build?'Q   Wall      •      E   Ramp      •      Esc   Pause':rules.online&&!rules.battle?'FIRST TO 5 KOs':'NO BUILD   •   USE COVER'
+  let hint=clock<6?'Mouse or arrows   Turn      •      X   Turn around':clock<10?'WASD   Move      •      Hold left click   Aim      •      Space   Fire':clock<14?'C   Jump     •     C ×2   Jet jump     •     Shift   Sprint     •     V   Slide':rules.build?'Q   Wall      •      E   Ramp      •      Esc   Pause':rules.online&&!rules.battle?'FIRST TO 5 KOs':'NO BUILD   •   USE COVER'
   if(padActive)hint=padLabel(1)+'   Aim       •       '+padLabel(0)+'   Fire       •       '+padLabel(2)+'   Jump'
   textLabel(hint,cx+63,uh-103,15,white,'center',true)
  }
@@ -5270,6 +5471,7 @@ function teamKO(a,killer){
  }
 }
 function returnToGame(a){
+ resetMotion(a)
  let [x,z]=teamSpot(a.team),s=roundState
  Object.assign(a,{x,z,y:height(x,z),yaw:Math.atan2(s.x-x,s.z-z),aim:0,vx:0,vy:0,vz:0,hp:100,shield:a.id&&(!rules.battle||a.bot)?15:50,
   dead:false,floor:true,drop:false,lastHit:clock,immune:clock+1.5,foe:null,think:0,waypoint:null,onLift:false,detour:0,
@@ -5888,6 +6090,7 @@ function makeSpawns(pads){
 }
 function spawnMe(first){
  const p=player,r=party,spots=r.spawn
+ resetMotion(p)
  const n=r.slots.indexOf(r.slot)
  let pt=spots[n]
  if(!first){
@@ -5936,6 +6139,7 @@ function sendFrame(){
  let pieces=rules.build?ownBlocks().map(b=>[cm(b.x),cm(b.base),cm(b.z),(Math.round(Math.atan2(b.dx,b.dz)*2/PI)+4)%4,+b.ramp]):[]
  const f={pose:[cm(p.x),cm(p.y),cm(p.z),Math.round((yaw%TAU)*1000),Math.round(pitch*1000),weapons[gun].id,+p.floor,r.shots,...r.end,rules.battle&&p.dead?max(0,p.life-1):p.life],
   hits:r.hits,pieces,rings:rules.race?roundState.score:0}
+ if(!rules.range)f.pose.push(+(p.slide>0))
  if(rules.range)f.pops=r.pops
  if(rules.battle&&!r.slot){
   f.world=actors.map(unitSnapshot)
@@ -6005,15 +6209,14 @@ function receiveFrame(data){
   if(!q||q[11]!==s.life){if(s.life){a.dead=true;a.skin.m.visible=a.shadow.visible=false}continue}
   let dest={x:q[0]/100,y:q[1]/100,z:q[2]/100,yaw:q[3]/1000,aim:q[4]/1000}
   if(was||!a.dest||distance(a,dest)>9||abs(a.y-dest.y)>9)Object.assign(a,dest)
-  a.dest=dest;a.skin.m.visible=!rules.race||distance(a,player)>1.32;a.floor=!!q[6]
+  a.dest=dest;a.skin.m.visible=!rules.race||distance(a,player)>1.32;a.floor=!!q[6];a.slide=q[12]||0
   if(!rules.race&&q[5]!==a.weapon){
    a.weapon=q[5];free(a.skin.gun)
    a.skin.gun=makeGun(a.skin.gunPivot,a.weapon);a.skin.gun.scale.setScalar(.94)
   }
   if(q[7]!==a.seen){
    a.seen=q[7];a.kick=.15
-   let from=V(a.x,a.y+1.36,a.z),end=V(q[8]/100,q[9]/100,q[10]/100)
-   streak(from,end,catalog[a.weapon].color,.038)
+   shootRound(a,V(q[8]/100,q[9]/100,q[10]/100),catalog[a.weapon],true,true)
    if(distance(a,player)<46)sound(0,.16,.97)
   }
  }
@@ -6030,7 +6233,9 @@ function movePeer(a,step){
  let s=1-Math.exp(-step*12.6),speed=min(12,distance(a,d)*9)
  a.x=lerp(a.x,d.x,s);a.z=lerp(a.z,d.z,s);a.y=lerp(a.y,d.y,s)
  a.aim=lerp(a.aim,d.aim,s);a.yaw+=Math.atan2(sin(d.yaw-a.yaw),cos(d.yaw-a.yaw))*s
- placeActor(a,speed)
+ a.vx=clamp((d.x-a.x)*11,-18,18);a.vz=clamp((d.z-a.z)*11,-18,18)
+ if(a.floor)a.stride+=speed*step*1.7
+ flex(a,step);placeActor(a,speed)
  if(!a.skin.m.visible)a.shadow.visible=false
 }
 function friendResults(){
@@ -6176,7 +6381,7 @@ function applyPeerPose(a,q){
  if(!q||q[11]!==a.life||a.dead)return
  const dest={x:q[0]/100,y:q[1]/100,z:q[2]/100,yaw:q[3]/1000,aim:q[4]/1000}
  if(!a.dest||distance(a,dest)>9||abs(a.y-dest.y)>9)Object.assign(a,dest)
- a.dest=dest;a.floor=!!q[6];a.drop=clock<3&&!a.floor
+ a.dest=dest;a.floor=!!q[6];a.slide=q[12]||0;a.drop=clock<3&&!a.floor
  a.skin.m.visible=true
  if(q[5]!==a.weapon){
   a.weapon=q[5];free(a.skin.gun)
@@ -6184,7 +6389,7 @@ function applyPeerPose(a,q){
  }
  if(q[7]!==a.seen){
   a.seen=q[7];a.kick=.15
-  streak(V(a.x,a.y+1.36,a.z),V(q[8]/100,q[9]/100,q[10]/100),catalog[a.weapon].color,.038)
+  shootRound(a,V(q[8]/100,q[9]/100,q[10]/100),catalog[a.weapon],true,true)
   if(distance(a,player)<46)sound(0,.16,.97)
  }
 }
@@ -6241,6 +6446,7 @@ function applyUnit(a,u){
  if(revived||a.bot&&(!a.dest||distance(a,dest)>8||abs(a.y-dest.y)>9)){
   Object.assign(a,dest);a.skin.m.visible=true
  }
+ if(revived)resetMotion(a)
  if(revived&&a===player){
   Object.assign(a,{floor:true,drop:false,vy:0,vx:0,vz:0,onLift:false,boost:true,parts:9,power:0,build:0,cd:.2,kick:0,reload:0,mag:weapons.map(w=>w.cap)})
   zoom=0;yaw=a.yaw;pitch=-.11;threat=null;placeActor(a,0);setCamera(0);announce('BACK IN   •   '+teamName(a.team)+' TEAM',1.4)
@@ -6328,12 +6534,17 @@ function receiveRange(data){
  s.score=m.scores[r.slot].points
 }
 
-const padActions=['Shoot','Aim','Jump / jet','Open gun box','Swap gun','Reload','Wall','Ramp','Sprint','Turn around','Full map','Undo build']
+const padActions=['Shoot','Aim','Jump / jet','Open gun box','Swap gun','Reload','Wall','Ramp','Sprint','Turn around','Full map','Undo build','Slide']
 const padButtons=['A / ×','B / ○','X / □','Y / △','LB / L1','RB / R1','LT / L2','RT / R2','View','Menu','L3','R3','D-pad ↑','D-pad ↓','D-pad ←','D-pad →']
-const defaultPad=()=>({speed:100,zone:15,invert:false,buttons:[7,6,0,2,3,1,4,5,10,11,12,13]})
+const defaultPad=()=>({speed:100,zone:15,invert:false,buttons:[7,6,0,2,3,1,4,5,10,11,12,13,14]})
 const validBinding=i=>Number.isInteger(i)&&i>=0&&i<=15&&i!==9&&i!==8
-if(!stats.pad||!Array.isArray(stats.pad.buttons)||stats.pad.buttons.length!==12||!stats.pad.buttons.every(validBinding)||
-   new Set(stats.pad.buttons).size!==12||!Number.isInteger(stats.pad.speed)||!Number.isInteger(stats.pad.zone))stats.pad=defaultPad()
+// Keep existing bindings when adding slide to the controller layout.
+if(Array.isArray(stats.pad?.buttons)&&stats.pad.buttons.length===12){
+ let free=[14,15,...defaultPad().buttons].find(i=>!stats.pad.buttons.includes(i))
+ stats.pad.buttons.push(free)
+}
+if(!stats.pad||!Array.isArray(stats.pad.buttons)||stats.pad.buttons.length!==padActions.length||!stats.pad.buttons.every(validBinding)||
+   new Set(stats.pad.buttons).size!==padActions.length||!Number.isInteger(stats.pad.speed)||!Number.isInteger(stats.pad.zone))stats.pad=defaultPad()
 stats.pad.speed=clamp(stats.pad.speed,30,180);stats.pad.zone=clamp(stats.pad.zone,5,35)
 let padActive=false,padTab=false,binding=-1,connectedPad=-1,prevPad=[],nextNav=0,lastNav='',padAim=false
 let padMove={x:0,y:0,shoot:false,sprint:false}
@@ -6470,7 +6681,7 @@ function readPad(){
  if(padTab&&mode!=='play'&&mode!=='end'){
   $('stickLeft').style.transform='translate('+x*97+'%,'+y*97+'%)'
   $('stickRight').style.transform='translate('+u*97+'%,'+v*97+'%)'
-  for(let i=0;i<12;i++)$('padBinds').children[i].classList.toggle('pressed',down[p.buttons[i]])
+  for(let i=0;i<padActions.length;i++)$('padBinds').children[i].classList.toggle('pressed',down[p.buttons[i]])
  }
  if(document.hidden)return
  if(edge.some(Boolean)||hyp(x,y)>.14||hyp(u,v)>.14)usePad(true)
@@ -6508,6 +6719,7 @@ function readPad(){
  if(pressed(9))turnAround()
  if(pressed(10)&&!rules.range)overview=!overview
  if(pressed(11))undoBlock()
+ if(pressed(12))slide()
 }
 
 let last=0,lockWanted=false,requesting=false,edgeTurn=0,lastMouse=null
@@ -6537,7 +6749,7 @@ function syncPanels(){
    $('stick').hidden=!!rules.range
    for(let b of document.querySelectorAll('[data-act]')){
     let act=b.dataset.act
-    b.hidden=!!(act==='undo'&&!rules.sandbox||['wall','ramp'].includes(act)&&!rules.build||rules.race&&['fire','swap'].includes(act)||rules.range&&['jump','turn'].includes(act))
+    b.hidden=!!(act==='undo'&&!rules.sandbox||['wall','ramp'].includes(act)&&!rules.build||rules.race&&['fire','swap'].includes(act)||rules.range&&['jump','turn','slide'].includes(act))
    }
   }
   return
@@ -6563,6 +6775,7 @@ function syncPanels(){
  if(end)$('stats').innerHTML=results[2].map(([n,label])=>'<div><b>'+n+'</b> '+label+'</div>').join('')
  else{
   let keys=touch?[['Full map','Tap map'],['Open gold box','Tap prompt'],['Move','Stick'],['Look','Swipe'],['Turn around','180°'],['Shoot','◎'],['Jet jump','↑ twice'],['Wall','▥'],['Ramp','◢'],['Switch','⇄'],['Pause','Ⅱ']]:[['Move','W A S D'],['Look','Mouse'],['Turn','← / →'],['Turn around','X'],['Shoot','Space'],['Aim / zoom','Hold left click'],['Jump / jet','C / C ×2'],['Sprint','Shift'],['Wall','Q'],['Ramp','E'],['Swap blaster','1 / 2'],['Reload early','R'],['Open gold box','G'],['Full map','B'],['Pause','Esc / P'],['Sound','M']]
+  if(!rules.range)keys.splice(touch?7:8,0,['Running slide',touch?'SLIDE':'V'])
   if(!rules.build)keys=keys.filter(([name])=>name!=='Wall'&&name!=='Ramp')
   if(rules.sandbox)keys.push(['Undo build',touch?'↶':'Z'])
   if(rules.race)keys=keys.filter(([name])=>!['Open gold box','Shoot','Aim / zoom','Switch','Swap blaster','Reload early'].includes(name))
@@ -6651,6 +6864,7 @@ addEventListener('keydown',e=>{
   case 'Escape':case 'KeyP':pause();break
   case 'Space':fire();break
   case 'KeyC':jump();break
+  case 'KeyV':slide();break
   case 'KeyX':turnAround();break
   case 'KeyQ':build(false);break
   case 'KeyE':build(true);break
@@ -6724,6 +6938,7 @@ for(let btn of document.querySelectorAll('[data-act]')){
   btn.setPointerCapture(e.pointerId)
   if(act==='undo')undoBlock()
   if(act==='jump')jump()
+  if(act==='slide')slide()
   if(act==='turn')turnAround()
   if(act==='pause')pause()
   if(act==='swap')equip(1-gun)
@@ -6737,7 +6952,7 @@ for(let btn of document.querySelectorAll('[data-act]')){
 }
 changeSuit(stats.suit);syncPanels()
 function frame(t){
- dt=min(.1,(t-last)/1000||.016);last=t;now+=dt
+ dt=min(.16,(t-last)/1000||.016);last=t;now+=dt
  readPad()
  let show=mode==='menu'||mode==='help'
  if(show){titleCam();poseHero()}

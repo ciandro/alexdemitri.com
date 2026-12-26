@@ -37,7 +37,10 @@ function vector(v: unknown, bounds: number[]): v is number[] {
 }
 function validFrame(f: Frame) {
   // Centimetres, milliradians, gun, grounded, shot counter, impact, life.
-  return f && vector(f.pose,[-28000,-30000,-28000,-6284,-1600,55,1,100000,-60000,-65000,-60000,500]) &&
+  const pose=[-28000,-30000,-28000,-6284,-1600,55,1,100000,-60000,-65000,-60000,500]
+  // The optional final bit carries the runner's slide pose.
+  if (f?.pose?.length===13) pose.push(1)
+  return f && vector(f.pose,pose) &&
     Array.isArray(f.hits) && [4,12,18,maxSlots].includes(f.hits.length) && f.hits.every(h=>vector(h,[500,100000])) &&
     Array.isArray(f.pieces) && f.pieces.length <= 64 && f.pieces.every(p=>vector(p,[-28000,-30000,-28000,3,1])) &&
     int(f.rings,0,10) &&
