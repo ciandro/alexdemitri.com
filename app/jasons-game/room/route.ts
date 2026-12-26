@@ -10,14 +10,14 @@ type Score = {
 }
 type Match = {
   start: number, winner: number | null, scores: (Score | null)[],
-  targets?: number[][], teams?: number[], looks?: (number[] | null)[]
+  targets?: number[][], teams?: number[], sides?: (number|null)[], looks?: (number[] | null)[]
 }
 type Frame = {
   pose: number[], hits: number[][], pieces: number[][], rings: number,
   world?: number[][], taken?: number[], pops?: number[]
 }
 type Member = {
-  owner: string, epoch: string, at: number, slot: number, look: number[],
+  owner: string, epoch: string, at: number, slot: number, side?: number, look: number[],
   options: number[], match: Match | null, round: number, frame: Frame | null
 }
 function reply(body: object, status = 200) {
@@ -55,7 +55,7 @@ function battleScore(m: Match, host: Member, kind: number, now: number) {
     const s=m.scores[id]
     if (s) Object.assign(s,{hp,life,points,until:m.start+revive,last:killer-1})
     if (hp>0) living.push(id)
-    teams[u[21]]+=points
+    teams[m.sides?.[id]??u[21]]+=points
   }
   if (kind===4) {
     m.teams=teams
@@ -139,7 +139,7 @@ export async function POST(req: Request) {
       !['join','sync','leave','start','reset'].includes(data.action)) return reply({},400)
   const {action,code,options,look,frame}=data
   if (action!=='leave' && (!vector(look,[4,4,7,7,3,6]) || !vector(options,[6,3,4]) ||
-      (frame!=null&&!validFrame(frame)))) return reply({},400)
+      (data.side!==undefined&&!int(data.side,0,1)) || (frame!=null&&!validFrame(frame)))) return reply({},400)
   const owner=createHash('sha256').update(data.key).digest('hex')
   try {
     const cache=getCache({namespace:'jasons-game-rooms-v1'})
@@ -163,7 +163,7 @@ export async function POST(req: Request) {
     if (action!=='join' && vector(versions,slots.map(()=>Number.MAX_SAFE_INTEGER))) {
       for (const i of slots) {
         const stale=versions[i]>(members[i]?.at??0)
-        if (stale && (i===0 || i===slot || (!members[i] && now-versions[i]<2000))) return reply({retry:true})
+        if (stale && (i===0 || i===slot || (action==='start' && options[0]===4 && members[i]) || (!members[i] && now-versions[i]<2000))) return reply({retry:true})
       }
       if (slot<0) return reply({error:'closed'},410)
     }
@@ -182,14 +182,20 @@ export async function POST(req: Request) {
     if (!slot) host=p
     if (!host) return reply({error:'closed'},410)
     if ((action==='start'||action==='reset') && slot!==0) return reply({error:'host'},403)
+    const switching=!host.match && data.side!==undefined && p.side!==data.side
     if (!host.match) {
+      // Each player owns just their own selection. Freeze the full lineup at launch.
+      if (switching) p.side=data.side
       p.look=look
       if (!slot) host.options=options
     }
     if (action==='start' && !host.match && members.filter(Boolean).length>=2) {
       host.match={start:now+4200,winner:null,scores:members.map(a=>a?score():null),looks:members.map(a=>a?.look??null)}
       if (options[0]===6) host.match.targets=Array.from({length:5},()=>[0,0,-1,0])
-      if (options[0]===4) host.match.teams=[0,0]
+      if (options[0]===4) {
+        host.match.teams=[0,0]
+        host.match.sides=members.map(a=>a?(a.side??0):null)
+      }
     }
     if (action==='reset' && host.match && data.round===host.match.start) host.match=null
     const m=host.match
@@ -205,7 +211,7 @@ export async function POST(req: Request) {
       }
       p.round=m.start
     }
-    const write=action!=='sync'||now-p.at>=120
+    const write=switching||action!=='sync'||now-p.at>=120
     if (write) {
       const last=p.at
       p.at=now
@@ -224,7 +230,7 @@ export async function POST(req: Request) {
     return reply({epoch:host.epoch,slot,options:host.options,match:host.match,now,
       world:host.match && host.round===host.match.start?host.frame?.world:undefined,
       taken:host.match && host.round===host.match.start?host.frame?.taken:undefined,
-      players:members.map(a=>a?{at:a.at,look:a.look,pose:a.round===host!.match?.start?a.frame?.pose:null,
+      players:members.map(a=>a?{at:a.at,side:a.side??0,look:a.look,pose:a.round===host!.match?.start?a.frame?.pose:null,
         hits:slot===0 && a.round===host!.match?.start?a.frame?.hits:undefined,
         pieces:a.round===host!.match?.start?a.frame?.pieces:[]}:null)})
   } catch {

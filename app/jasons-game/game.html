@@ -476,6 +476,21 @@ input{accent-color:#ffe333;width:37%;cursor:pointer;touch-action:none!important}
 #friendTypes button[aria-pressed=true]{background:#41e9ff;color:#0d254c}
 #friendTypes button:enabled:hover,#roomPlace button:enabled:hover{box-shadow:inset 0 0 0 .12em white}
 #roomDesc{margin:.61em 0 .82em;text-align:center;color:#c5e9ff;font-size:.97em;min-height:1.3em}
+#teamPicker{display:grid;grid-template-columns:1fr 1.18fr 1.18fr;align-items:center;gap:.45em;margin:.62em 0 .75em}
+#teamPicker strong{font-size:1em;letter-spacing:.03em;text-align:center;color:#c5e9ff}
+#teamPicker button{display:flex;justify-content:center;align-items:center;position:relative;font-size:1.12em;min-height:2.36em;border-radius:.43em;color:white}
+#teamPicker button[data-side="0"],#playerCards b[data-side="0"]{background:#135cc5}
+#teamPicker button[data-side="1"],#playerCards b[data-side="1"]{background:#c52a42}
+#teamPicker button[aria-pressed=true]{box-shadow:inset 0 0 0 .15em #fff27b}
+#teamPicker button:hover{filter:brightness(1.2)}
+#teamPicker svg{width:1em;height:1em;position:absolute;left:.66em;top:50%;transform:translateY(-50%);color:#fff27b}
+#teamPicker button[aria-pressed=false] svg{display:none}
+#playerCards b[data-side]{font-size:.77em;letter-spacing:.04em;border-radius:.28em;padding:.06em .51em;line-height:1.28;color:white}
+#playerCards .onTeam img{height:3.12em;width:3.12em}
+#playerCards .onTeam{gap:.09em}
+#playerCards .onTeam[data-color="0"]{background:linear-gradient(155deg,#247acb,#05265b)}
+#playerCards .onTeam[data-color="1"]{background:linear-gradient(155deg,#b93b57,#481637)}
+#friends:has(#teamPicker:not([hidden])) .friendPanel{padding-block:1.12em}
 #roomPlace{display:grid;grid-template-columns:2.25em 1fr 2.25em 2.25em 1fr 2.25em;align-items:center;background:#071d42;border-radius:.58em;overflow:hidden;text-align:center}
 #roomPlace strong{font-size:.88em;color:white}
 #roomPlace button{background:#1c4676;color:var(--yellow);font-size:1.85em;line-height:1;padding:.08em 0 .25em}
@@ -601,6 +616,11 @@ body.usePad button:focus,body.usePad input:focus{outline:.22rem solid #fff;outli
     <button data-party="2">RING RUSH</button><button data-party="6">TARGET POP</button><button data-party="1">FREE BUILD</button>
    </div>
    <div id="roomDesc"></div>
+   <div id="teamPicker" role="group" aria-label="Choose your Team Clash team" hidden>
+    <strong>YOUR TEAM</strong>
+    <button data-side="0" aria-pressed="true"><svg aria-hidden="true"><use href="#check"/></svg>BLUE</button>
+    <button data-side="1" aria-pressed="false"><svg aria-hidden="true"><use href="#check"/></svg>RED</button>
+   </div>
    <div id="roomPlace">
     <button id="rMapPrev" aria-label="Previous map">‹</button><strong id="roomMap"></strong><button id="rMapNext" aria-label="Next map">›</button>
     <button id="rSpotPrev" aria-label="Previous landing">‹</button><strong id="roomSpot"></strong><button id="rSpotNext" aria-label="Next landing">›</button>
@@ -3523,11 +3543,12 @@ const dist2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2
 const outside=a=>rules.storm&&distance(a,zone)>zone.r
 function announce(t,sec=1.85){notice=t;noticeT=sec}
 function newActor(id,x,z,peer=null,squad=null){
- let skin=pilot(peer?peer[0]:id?(id+1)%suits.length:stats.suit,false,!!id,null,rules.team&&id?(squad??Number(id>=5)):null,peer)
+ const team=rules.team?(squad??(id?Number(id>=5):null)):null
+ let skin=pilot(peer?peer[0]:id?(id+1)%suits.length:stats.suit,false,!!id,null,team,peer)
  arena.add(skin.m)
  let y=height(x,z)
  let a={x,y,z,id,name:names[id],skin,hp:100,shield:id?15:50,dead:false,yaw:id?rnd(0,TAU):PI,aim:0,vx:0,vz:0,vy:0,floor:true,boost:true,kick:0,cd:rnd(.25,1.75),hurt:0,lastHit:-5,parts:9,kos:0,reload:0,mag:weapons.map(w=>w.cap),build:0,power:0,rest:0,autoTop:false,strafe:rnd(-1,1),turn:rnd(0,1.45),think:0,foe:null,processed:false,shadow:shadow(arena,1.92,1.36),detour:0,dodge:1}
- a.team=rules.team&&id>=5?1:0
+ a.team=team??0
  actors.push(a)
  if(id===0){
   a.y+=17;a.floor=false;a.drop=true;a.boosters=[]
@@ -3631,7 +3652,7 @@ function newMatch(){
  ][mapId]
  if(landingIndex())pads=sitePads(landingIndex())
  setupRound(pads)
- player=newActor(0,...pads[0])
+ player=newActor(0,...pads[0],null,rules.online&&rules.team?party.match.sides?.[party.slot]??0:null)
  if(rules.online)setupOnline(pads)
  else{
   for(let i=1;i<alive;i++)newActor(i,...roundSpawn(i,pads))
@@ -4557,6 +4578,7 @@ function paintRadar(){
  }
 }
 const white='#fff',dark='#0a2044e6',yellow='#ffe444',cyan='#55eeff',pink='#e9a8ff'
+const teamTint=side=>side?'#ff9089':cyan
 let U=1,uw,uh
 function rect(x,y,w,h,r,c){
  ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=c;ctx.fill()
@@ -4689,15 +4711,16 @@ function drawHUD(){
   if(!pt)continue
   let x=pt.x,y=pt.y
   if(sameTeam(p,a)||rules.online&&(rules.sandbox||rules.race)){
+   const tint=rules.team?teamTint(a.team):cyan
    poly([[x,y-9],[x+8,y],[x,y+9],[x-8,y]],dark)
-   poly([[x,y-6],[x+5,y],[x,y+6],[x-5,y]],cyan)
-   if(distance(a,p)<26)textLabel(a.name,x,y-17,14,cyan,'center',true)
+   poly([[x,y-6],[x+5,y],[x,y+6],[x-5,y]],tint)
+   if(distance(a,p)<26)textLabel(a.name,x,y-17,14,tint,'center',true)
    continue
   }
   if(!clearLine(p,a))continue
-  if(rules.online&&!a.bot)textLabel(a.name,x,y-26,15,yellow,'center',true)
-  poly([[x-6,y-1],[x+6,y-1],[x,y+6]],'#842733')
-  poly([[x-5,y-2],[x+5,y-2],[x,y+4]],'#ff4b37')
+  if(rules.online&&!a.bot)textLabel(a.name,x,y-26,15,rules.team?teamTint(a.team):yellow,'center',true)
+  poly([[x-6,y-1],[x+6,y-1],[x,y+6]],rules.team&&!a.team?'#0b4269':'#842733')
+  poly([[x-5,y-2],[x+5,y-2],[x,y+4]],rules.team&&!a.team?cyan:'#ff4b37')
   if(a.hurt>0||clock-a.lastHit<2.5||distance(p,a)<17){
    rect(x-24,y-12,48,7,3,dark)
    rect(x-22,y-10,44*a.hp/100,3,1,'#ff5f42')
@@ -5252,7 +5275,7 @@ function returnToGame(a){
  alive++;a.skin.m.visible=true
  if(!a.id){
   yaw=a.yaw;pitch=-.11;zoom=0;threat=null;shake=hurt=0
-  setCamera(0);announce('BACK IN   •   BLUE TEAM',1.4)
+  setCamera(0);announce('BACK IN   •   '+teamName(a.team)+' TEAM',1.4)
  }
  placeActor(a,0)
 }
@@ -5266,7 +5289,7 @@ function undoBlock(){
 function landed(){
  let s=roundState
  if(s.begin===null)s.begin=clock
- let t=rules.team?'BLUE TEAM   •   FIRST TO 15 KOs':rules.race?'GO!   •   FOLLOW THE RINGS':rules.blitz?'NO BUILD   •   WATCH THE STORM':rules.sandbox?(padActive?padLabel(6)+'   WALL     '+padLabel(7)+'   RAMP':touch?'BUILD FREELY   •   ↶ UNDO':'Q   WALL     E   RAMP     Z   UNDO'):mapId===3?'WALK INSIDE   •   YELLOW PADS GO UP':'LAST PLAYER STANDING WINS'
+ let t=rules.team?teamName(player.team)+' TEAM   •   FIRST TO 15 KOs':rules.race?'GO!   •   FOLLOW THE RINGS':rules.blitz?'NO BUILD   •   WATCH THE STORM':rules.sandbox?(padActive?padLabel(6)+'   WALL     '+padLabel(7)+'   RAMP':touch?'BUILD FREELY   •   ↶ UNDO':'Q   WALL     E   RAMP     Z   UNDO'):mapId===3?'WALK INSIDE   •   YELLOW PADS GO UP':'LAST PLAYER STANDING WINS'
  announce(t,2.35)
 }
 function updateRound(step){
@@ -5512,7 +5535,7 @@ function gameStatus(x){
   textLabel(clock<180?'FIRST TO 15     •     '+timer(Math.ceil(180-clock)):'TIE    •    NEXT KO WINS',x+95,85,16,white,'center',true)
   if(p.dead){
    rect(uw/2-127,uh/2-31,254,62,12,dark)
-   textLabel('BACK IN  '+max(1,Math.ceil(p.revive-clock)),uw/2,uh/2,29,cyan,'center',false,true)
+   textLabel('BACK IN  '+max(1,Math.ceil(p.revive-clock)),uw/2,uh/2,29,teamTint(p.team),'center',false,true)
   }
  }else if(rules.sandbox){
   counter(x,141,'BUILDS',blocks.length,cyan)
@@ -5535,7 +5558,8 @@ function gameStatus(x){
 function drawContacts(k,full=false){
  for(let a of actors)if(a.id&&!a.dead&&(sameTeam(a,player)||distance(a,player)<46||alive<=4)){
   let friend=sameTeam(a,player)||rules.online&&(rules.race||rules.sandbox)
-  dot(k*a.x,k*a.z,full?4.2:3.5,friend?'#143668':'#801637');dot(k*a.x,k*a.z,full?3:2.44,friend?cyan:'#ff6754')
+  let blue=rules.team?!a.team:friend
+  dot(k*a.x,k*a.z,full?4.2:3.5,blue?'#143668':'#801637');dot(k*a.x,k*a.z,full?3:2.44,blue?cyan:'#ff6754')
  }
  if(rules.race){
   let route=roundState.course.slice(roundState.score)
@@ -5598,7 +5622,7 @@ const friendGames=[
  {name:'FREE BUILD',id:'build',tip:'Build together without damage. Each player can place 64 pieces.',sandbox:true,build:true},
  {name:'RING RUSH',id:'rush',tip:'First through 10 rings wins. Jump through the high rings!',race:true},
  {...games[0],battle:true,tip:'16 players. Build and outlast your friends and rivals.'},
- {...games[1],battle:true,tip:'You’re all on blue. Win the 5 vs 5 fight with 15 KOs.'},
+ {...games[1],battle:true,tip:'5 vs 5. First team to 15 KOs wins. Diamonds mark allies.'},
  {...games[2],battle:true,tip:'10 players. A fast storm, one winner and no builds.'},
  {...games[4],tip:'Most points in 45 seconds wins. Gold targets score 3.'}
 ]
@@ -5633,16 +5657,24 @@ $('friendsButton').onclick=()=>{
  if(localFile){window.location.href=liveGame+'#friends';return}
  openFriends()
 }
+const teamName=side=>side?'RED':'BLUE'
 function paintParty(){
  let r=party,hosting=r.slot===0,n=partyCount(),[kind,map,spot]=r.options
  $('roomWaiting').hidden=$('roomFooter').hidden=false
  $('roomEntry').hidden=$('roomBack').hidden=true
  $('showCode').textContent=r.code
- let roster=JSON.stringify([r.slot,r.looks])
+ let teams=kind===4,sides=r.members.map((p,i)=>i===r.slot?r.side:p?.side??0)
+ $('teamPicker').hidden=!teams
+ $('roomDesc').hidden=teams
+ for(let b of $('teamPicker').querySelectorAll('button')){
+  b.setAttribute('aria-pressed',String(Number(b.dataset.side)===r.side))
+  b.disabled=!!r.starting
+ }
+ let roster=JSON.stringify([r.slot,r.looks,teams?sides:null])
  if(r.roster!==roster){
   r.roster=roster
   $('playerCards').innerHTML=r.members.map((p,i)=>p?
-   '<div class="'+(i===r.slot?'mine':'')+'">'+(i===0?'<svg class="captain" aria-label="Host"><use href="#crown"/></svg>':'')+'<img alt="" src="'+faces[p.look[0]]+'"><span>'+(i===r.slot?'YOU':partyName(i))+'</span></div>':
+   '<div data-color="'+sides[i]+'" class="'+(teams?'onTeam ':'')+(i===r.slot?'mine':'')+'">'+(i===0?'<svg class="captain" aria-label="Host"><use href="#crown"/></svg>':'')+'<img alt="" src="'+faces[p.look[0]]+'"><span>'+(i===r.slot?'YOU':partyName(i))+'</span>'+(teams?'<b data-side="'+sides[i]+'">'+teamName(sides[i])+'</b>':'')+'</div>':
    '<div class="emptySeat"><svg><use href="#twoPlayers"/></svg><span>OPEN</span></div>').join('')
  }
  for(let b of document.querySelectorAll('[data-party]')){
@@ -5656,7 +5688,7 @@ function paintParty(){
  $('roomMessage').textContent=n===1?'Waiting for a friend to enter your code…':hosting?n+' / 4 players connected. Start when everyone is here.':'Waiting for the host to start…'
  $('roomStart').textContent=hosting?(r.pending==='start'?'STARTING…':'START GAME'):'WAITING FOR HOST'
  $('roomStart').disabled=!hosting||n<2||!!r.pending
- $('roomNote').textContent=hosting?'You’re the host. Leaving closes the room.':'The host chooses the map and game.'
+ $('roomNote').textContent=teams?'Pick opposite teams to battle or the same team to play together.':hosting?'You’re the host. Leaving closes the room.':'The host chooses the map and game.'
 }
 function scheduleSync(r,delay){
  clearTimeout(r.timer)
@@ -5665,7 +5697,7 @@ function scheduleSync(r,delay){
 function roomCommand(action){
  if(!party||party.slot!==0)return
  party.pending=action
- if(action==='start')paintParty()
+ if(action==='start'){party.starting=true;paintParty()}
  scheduleSync(party,0)
 }
 function roomOption(field,n){
@@ -5677,6 +5709,12 @@ function roomOption(field,n){
  sound(1,.23,1.22);paintParty();scheduleSync(party,0)
 }
 for(let b of document.querySelectorAll('[data-party]'))b.onclick=()=>roomOption(0,Number(b.dataset.party))
+for(let b of $('teamPicker').querySelectorAll('button'))b.onclick=()=>{
+ const r=party
+ if(!r||r.start||r.starting||r.options[0]!==4)return
+ r.side=Number(b.dataset.side)
+ sound(1,.24,r.side?.95:1.23);paintParty();scheduleSync(r,0)
+}
 $('rMapPrev').onclick=()=>roomOption(1,-1)
 $('rMapNext').onclick=()=>roomOption(1,1)
 $('rSpotPrev').onclick=()=>roomOption(2,-1)
@@ -5720,7 +5758,7 @@ function joinParty(code){
  $('roomJoin').disabled=$('createRoom').disabled=$('roomCode').disabled=true
  $('roomMessage').textContent='Connecting to room…'
  let key=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
- party={code,key,slot:-1,map:mapId,original:rules,epoch:null,options:[max(0,friendGames.findIndex(g=>g.id===rules.id)),mapId,landingIndex()],
+ party={code,key,slot:-1,side:0,starting:false,map:mapId,original:rules,epoch:null,options:[max(0,friendGames.findIndex(g=>g.id===rules.id)),mapId,landingIndex()],
   start:0,created:performance.now(),lastVisible:performance.now(),lastOK:performance.now(),offset:0,fail:0,members:[],looks:[],pending:null}
  roomSync(party)
 }
@@ -5735,7 +5773,7 @@ async function roomSync(r){
  const action=r.pending||(r.epoch?'sync':'join')
  r.pending=null
  const sent=performance.now()
- const body={code:r.code,key:r.key,epoch:r.epoch,action,options:r.options,look:playerLook(),round:r.start}
+ const body={code:r.code,key:r.key,epoch:r.epoch,action,side:r.side,options:r.options,look:playerLook(),round:r.start}
  if(r.epoch)body.versions=r.members.map(p=>p?.at||0)
  if(r.start&&player&&mode!=='end'){
   if(rules.battle&&document.hidden&&mode==='pause'&&!r.slot)catchUpMatch()
@@ -5767,7 +5805,9 @@ async function roomSync(r){
    if(data.players[i]&&r.members[i]?.at>data.players[i].at)data.players[i]=r.members[i]
   }
   r.epoch=data.epoch;r.slot=data.slot;r.lastOK=t;r.fail=0;r.members=data.players
+  if(action==='start')r.starting=false
   if(r.slot!==0||data.match)r.options=data.options
+  if(!data.match&&r.options[0]===4)wait=480
   if(!data.match){
    if(r.start)returnToRoom()
    r.looks=data.players.map(p=>p?.look||null)
@@ -5791,7 +5831,7 @@ async function roomSync(r){
   wait=min(1300,330*r.fail)
  }finally{
   r.busy=false;r.inflight=null
-  if(party===r)scheduleSync(r,r.pending&&action!==r.pending?0:wait)
+  if(party===r)scheduleSync(r,r.side!==body.side||r.pending&&action!==r.pending?0:wait)
  }
 }
 if(!localFile&&location.hash==='#friends')setTimeout(()=>{if(mode==='menu'&&pageTab==='lobby')openFriends()},50)
@@ -5849,10 +5889,14 @@ function spawnMe(first){
   }
  }
  let aim=first?spots[n?0:1]:actors.find(a=>a!==p&&!a.dead)||spots[0]
+ if(rules.team){
+  const opponent=r.slots.findIndex(i=>(r.match.sides?.[i]??0)!==p.team)
+  aim=spots[opponent]||{x:roundState.x,z:roundState.z,y:pt.y}
+ }
  let d=max(1,distance(pt,aim))
  yaw=Math.atan2(aim.x-pt.x,aim.z-pt.z)+Math.atan2(1.01,d)
  pitch=Math.atan2(aim.y-pt.y-.74,d+4)
- if(rules.sandbox||rules.team){yaw=PI;pitch=-.11}
+ if(rules.sandbox){yaw=PI;pitch=-.11}
  Object.assign(p,pt,{floor:true,drop:false,dead:false,hp:100,shield:0,vy:0,vx:0,vz:0,yaw,aim:pitch,kick:0,cd:.12,rest:0,boost:true,reload:0,mag:weapons.map(w=>w.cap)})
  p.skin.m.visible=true;threat=null;zoom=shake=hurt=0
  placeActor(p,0);setCamera(0)
@@ -5861,7 +5905,7 @@ function setupOnline(pads){
  const r=party
  r.slots=r.looks.flatMap((look,i)=>look?[i]:[])
  if(!rules.range)r.spawn=makeSpawns(pads)
- if(rules.team)blueSpawns(r.spawn)
+ if(rules.team)teamSpawns(r)
  Object.assign(player,{slot:r.slot,life:0,name:partyName(r.slot),shield:0})
  if(rules.range){startRange();roundState.begin=0;return}
  if(rules.race){startRace();roundState.begin=0}
@@ -5869,7 +5913,7 @@ function setupOnline(pads){
  for(let [j,i] of r.slots.entries()){
   if(i===r.slot)continue
   let spot=rules.race?r.spawn[0]:r.spawn[j]
-  const a=newActor(i+1,spot.x,spot.z,r.looks[i])
+  const a=newActor(i+1,spot.x,spot.z,r.looks[i],r.match.sides?.[i]??0)
   Object.assign(a,{slot:i,life:0,name:partyName(i),shield:0,weapon:0,seen:0,yaw:rules.race?yaw:j?0:PI})
   if(rules.race)a.skin.gunPivot.visible=false
  }
@@ -5967,7 +6011,7 @@ function receiveFrame(data){
  if(!rules.battle)alive=partyCount()
  if(m.winner!==null){
   if(mode==='pause')mode='play'
-  finish(m.winner===(rules.team?0:r.slot))
+  finish(m.winner===(rules.team?(player.team?-2:0):r.slot))
  }
 }
 function movePeer(a,step){
@@ -5984,7 +6028,7 @@ function friendResults(){
  let r=party,m=r.match,w=m.winner
  if(rules.team){
   let [blue,red]=m.teams
-  return [w===0?'BLUE WINS!':'RED WINS!', 'All friends played on blue.',[[blue,'BLUE'],[red,'RED'],[player.kos,'YOUR KOs']]]
+  return [w===0?'BLUE WINS!':'RED WINS!', 'You played on '+teamName(player.team).toLowerCase()+'.',[[blue,'BLUE'],[red,'RED'],[player.kos,'YOUR KOs']]]
  }
  if(rules.storm){
   let name=actors.find(a=>a.slot===w)?.name
@@ -6028,27 +6072,39 @@ function onlineHud(x){
 // supplies and knockouts, with one snapshot for all the other runners.
 function matchTime(){return max(0,(partyTime()-party.start)/1000)}
 function simulatingParty(){return rules.online&&(rules.battle||rules.range)&&mode==='pause'}
-function blueSpawns(spots){
- const {x,z}=spots[0]
- const picked=[spots[0]]
- for(let j=1;j<4;j++){
-  for(let n=0;n<96;n++){
-   let a=n*2.4,d=4+Math.floor(n/12)*1.7,u=x+sin(a)*d,v=z+cos(a)*d
-   if(!clearPlace(u,v,1.3)||height(u,v)<.72||picked.some(b=>hyp(b.x-u,b.z-v)<3.6))continue
-   spots[j]={x:u,y:height(u,v),z:v};picked.push(spots[j]);break
+function teamSpawns(r){
+ // Choose two clear bases on opposite sides of the selected landing spot.
+ // Every browser searches in the same order, even if the host is on red.
+ const blue=r.spawn[0],taken=[]
+ let red=r.spawn[1],best=Infinity
+ for(let d=38;d>=28;d-=2)for(let offset=-14;offset<=14;offset+=2){
+  const x=blue.x+offset,z=blue.z-d,y=height(x,z),pt={x,y,z}
+  if(y<.8||!clearPlace(x,z,1.4))continue
+  let cost=abs(offset)+38-d+(clearLine(blue,pt)?0:45)
+  if(cost<best){red=pt;best=cost}
+ }
+ const bases=[blue,red]
+ for(let [j,slot] of r.slots.entries()){
+  let side=r.match.sides?.[slot]??0,{x,z}=bases[side]
+  for(let n=0;n<128;n++){
+   let a=PI/2+n*2.4,d=n?4+Math.floor((n-1)/12)*1.7:0,u=x+sin(a)*d,v=z+cos(a)*d
+   if(!clearPlace(u,v,1.1)||height(u,v)<.72||taken.some(b=>hyp(b.x-u,b.z-v)<3.6))continue
+   r.spawn[j]={x:u,y:height(u,v),z:v};break
   }
+  taken.push(r.spawn[j])
  }
 }
 function fillBattle(pads){
  let r=party,total=rules.blitz||rules.team?10:16
  for(let a of actors){
-  a.team=0;a.shield=50
-  if(!a.id||!rules.team)a.yaw=!a.id?yaw:PI
+  a.shield=50
+  a.yaw=!a.id?yaw:rules.team&&a.team?0:PI
   a.y=height(a.x,a.z)+17;a.floor=false;a.drop=true
  }
+ const blueNeeded=5-actors.filter(a=>!a.team).length
  for(let j=0;j<total-r.slots.length;j++){
-  let n=j+r.slots.length,team=rules.team&&n>=5?1:0
-  let [x,z]=r.slot?[pads[0][0],pads[0][1]]:roundSpawn(n,pads)
+  let n=j+r.slots.length,team=rules.team&&j>=blueNeeded?1:0
+  let [x,z]=r.slot?[pads[0][0],pads[0][1]]:rules.team?teamSpot(team):roundSpawn(n,pads)
   let a=newActor(j+5,x,z,null,team)
   Object.assign(a,{slot:j+4,bot:true,team,name:names[j+1],life:0})
   if(r.slot)a.dead=true
@@ -6178,7 +6234,7 @@ function applyUnit(a,u){
  }
  if(revived&&a===player){
   Object.assign(a,{floor:true,drop:false,vy:0,vx:0,vz:0,onLift:false,boost:true,parts:9,power:0,build:0,cd:.2,kick:0,reload:0,mag:weapons.map(w=>w.cap)})
-  zoom=0;yaw=a.yaw;pitch=-.11;threat=null;placeActor(a,0);setCamera(0);announce('BACK IN   •   BLUE TEAM',1.4)
+  zoom=0;yaw=a.yaw;pitch=-.11;threat=null;placeActor(a,0);setCamera(0);announce('BACK IN   •   '+teamName(a.team)+' TEAM',1.4)
  }
  if(!a.bot)return
  a.floor=!!u[6];a.dest=dest
@@ -6225,11 +6281,12 @@ function battleHud(x,left,who){
  const r=party,team=rules.team
  gameStatus(x)
  let y=team||uw<690||touch&&uw<=810?110:85
- textLabel('ROOM  '+r.code+'    •    '+who,x,y,14,white,'left',true)
+ textLabel('ROOM  '+r.code+'    •    '+(team?teamName(player.team)+' TEAM':who),x,y,14,team?teamTint(player.team):white,'left',true)
  for(let [j,k] of r.slots.entries()){
   const a=actors.find(p=>p.slot===k)
   if(!a||!r.members[k])continue
-  textLabel((a===player?'YOU':a.name)+'    '+(a.dead?'OUT':a.kos+' KO'),x,y+22+j*19,14,a.dead?'#ffaca7':k===r.slot?yellow:white,'left',true)
+  const label=(a===player?'YOU':a.name)+(team?'  •  '+teamName(a.team):'')
+  textLabel(label+'    '+(a.dead?(team?'RESPAWNING':'OUT'):a.kos+' KO'),x,y+22+j*19,14,team?teamTint(a.team):a.dead?'#ffaca7':k===r.slot?yellow:white,'left',true)
  }
  const msg=performance.now()-r.lastOK>3000?'RECONNECTING…':left>0?rules.name+'   •   '+Math.ceil(left):''
  if(msg){
