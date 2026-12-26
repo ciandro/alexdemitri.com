@@ -5994,6 +5994,13 @@ async function roomSync(r){
   const res=await r.inflight
   const data=await res.json()
   if(party!==r)return
+  // Two near-simultaneous joins can briefly both see an empty code. If the
+  // other lobby won, rejoin it once. Never move an established group.
+  if(data.anotherLobby&&action==='sync'&&r.slot===0&&!r.established&&!r.rejoined&&!r.start&&sent-r.created<7500){
+   r.rejoined=true;r.epoch=null;r.slot=-1;r.roster=null
+   paintParty();$('roomMessage').textContent='Joining your friend…'
+   wait=320;return
+  }
   if(data.retry||res.status===410&&r.epoch&&performance.now()-r.lastOK<2450){
    if(performance.now()-r.lastOK>12000)throw Error('Room unavailable')
    if(action==='start'||action==='reset')r.pending=action
@@ -6013,12 +6020,18 @@ async function roomSync(r){
    if(data.players[i]&&r.members[i]?.at>data.players[i].at)data.players[i]=r.members[i]
   }
   r.epoch=data.epoch;r.slot=data.slot;r.lastOK=t;r.fail=0;r.members=data.players
+  if(partyCount()>1||data.match)r.established=true
   if(action==='start')r.starting=false
   if(r.slot!==0||data.match)r.options=data.options
   if(!data.match&&r.options[0]===4)wait=480
   if(!data.match){
    if(r.start)returnToRoom()
    r.looks=data.players.map(p=>p?.look||null)
+   if(action==='join'&&r.slot===0&&partyCount()===1){
+    // Let the first room write propagate before revealing its code.
+    await new Promise(resolve=>setTimeout(resolve,350))
+    if(party!==r)return
+   }
    paintParty()
   }else{
    if(r.start!==data.match.start){

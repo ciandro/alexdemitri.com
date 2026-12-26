@@ -164,7 +164,8 @@ export async function POST(req: Request) {
       if (slot>=0 && (!data.epoch||data.epoch===host?.epoch)) await cache.delete(name(slot))
       return reply({})
     }
-    if (action!=='join' && (!host || data.epoch!==host.epoch)) return reply({error:'closed'},410)
+    if (action!=='join' && (!host || data.epoch!==host.epoch))
+      return reply({error:'closed',anotherLobby:!!host && !host.match},410)
     // A different server instance can briefly see a pre-start or pre-reset
     // copy. Never overwrite a newer scoreboard or reuse a seat on that read.
     const versions=data.versions
