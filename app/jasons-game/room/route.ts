@@ -19,7 +19,7 @@ type Match = {
 }
 type Frame = {
   pose: number[], hits: number[][], pieces: number[][], rings: number,
-  world?: number[][], taken?: number[], pops?: number[]
+  thunder?: number[], world?: number[][], taken?: number[], pops?: number[]
 }
 type Member = {
   owner: string, epoch: string, at: number, slot: number, side?: number, expanded?: boolean, look: number[],
@@ -39,9 +39,15 @@ function validFrame(f: Frame) {
   // Centimetres, milliradians, gun, grounded, shot counter, impact, life.
   const pose=[-28000,-30000,-28000,-6284,-1600,105,1,100000,-60000,-65000,-60000,500]
   // Optional slide flag, followed on snow by skis (1) or one of 40 chairs (2–41).
-  if (f?.pose?.length===13 || f?.pose?.length===14) pose.push(1)
-  if (f?.pose?.length===14) pose.push(41)
+  const length=f?.pose?.length
+  if (length>=13) pose.push(1)
+  if (length>=14) pose.push(41)
+  if (length===17) {
+    if (f.pose[13]!==1 || !int(f.pose[14],1,3) || !int(f.pose[16],300,1000)) return false
+    pose.push(3,1000,1000)
+  }
   return f && vector(f.pose,pose) &&
+    (f.thunder===undefined || vector(f.thunder,[1,500,-60000,-65000,-60000])) &&
     Array.isArray(f.hits) && [4,12,18,maxSlots].includes(f.hits.length) && f.hits.every(h=>vector(h,[500,100000])) &&
     Array.isArray(f.pieces) && f.pieces.length <= 64 && f.pieces.every(p=>vector(p,[-28000,-30000,-28000,3,1])) &&
     int(f.rings,0,10) &&
@@ -228,6 +234,10 @@ export async function POST(req: Request) {
     else if (data.round===m.start && frame) {
       const kind=host.options[0]
       p.frame={pose:frame.pose,hits:frame.hits,pieces:[1,3,4].includes(kind)?frame.pieces:[],rings:frame.rings}
+      if (frame.thunder) {
+        if (slot!==0 || ![0,3,4,5].includes(kind)) return reply({error:'host'},403)
+        p.frame.thunder=frame.thunder
+      }
       if (kind===6 && frame.pops) p.frame.pops=frame.pops
       if (!slot && kind>=3 && kind<=5 && frame.world){
         p.frame.world=frame.world
@@ -252,6 +262,7 @@ export async function POST(req: Request) {
       }
     }
     return reply({epoch:host.epoch,slot,options:host.options,match:host.match,now,
+      thunder:host.match && host.round===host.match.start?host.frame?.thunder:undefined,
       world:host.match && host.round===host.match.start?host.frame?.world:undefined,
       taken:host.match && host.round===host.match.start?host.frame?.taken:undefined,
       players:members.map(a=>a?{at:a.at,expanded:!!a.expanded,side:a.side??0,look:a.look,pose:a.round===host!.match?.start?a.frame?.pose:null,
