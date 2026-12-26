@@ -37,7 +37,7 @@ function vector(v: unknown, bounds: number[]): v is number[] {
 }
 function validFrame(f: Frame) {
   // Centimetres, milliradians, gun, grounded, shot counter, impact, life.
-  const pose=[-28000,-30000,-28000,-6284,-1600,55,1,100000,-60000,-65000,-60000,500]
+  const pose=[-28000,-30000,-28000,-6284,-1600,105,1,100000,-60000,-65000,-60000,500]
   // The optional final bit carries the runner's slide pose.
   if (f?.pose?.length===13) pose.push(1)
   return f && vector(f.pose,pose) &&
@@ -146,7 +146,7 @@ export async function POST(req: Request) {
       typeof data.key!=='string'||!/^[0-9a-f]{32}$/.test(data.key) ||
       !['join','sync','leave','start','reset'].includes(data.action)) return reply({},400)
   const {action,code,options,look,frame}=data
-  if (action!=='leave' && (!vector(look,[4,4,7,7,3,6]) || !vector(options,[6,3,4]) ||
+  if (action!=='leave' && (!vector(look,[4,4,7,7,3,6]) || !vector(options,[6,4,4]) ||
       (data.side!==undefined&&!int(data.side,0,1)) || (frame!=null&&!validFrame(frame)))) return reply({},400)
   const owner=createHash('sha256').update(data.key).digest('hex')
   try {
